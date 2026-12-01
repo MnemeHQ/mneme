@@ -51,6 +51,31 @@ The harness must compute the input and policy hashes **before** starting OPA,
 and the stdout/stderr/decision hashes from the captured bytes. It must not
 accept a separately authored log as a substitute.
 
+## Trust assumption
+
+Phase 0 has **no independent authentication of execution provenance**. The
+harness, OPA binary, policy bundle, inputs and adapter all live in the same
+experiment trust domain, pinned by the owner. A direct record establishes only
+that the pinned harness captured a process invocation whose bytes are internally
+consistent.
+
+It does **not** prove:
+
+- that the process ran on a particular host, account or time;
+- that the harness binary was not substituted or modified;
+- that a third party observed the execution;
+- that a compromised or fabricated harness could not produce a consistent
+  record;
+- that the run is suitable for CI, production or external assurance.
+
+Hashes detect later byte changes relative to the pinned harness. Internally
+consistent hashes are **not** independent authentication of execution
+provenance. They are not a signature, transparency log, hardware attestation or
+independent witness. The only Phase 0 mitigation is independent review and
+recomputation from the stored inputs and policy; that still cannot prove the
+original execution occurred. Accordingly, `execution_observed` is a
+harness-local claim, not independently authenticated provenance.
+
 ## Invariants
 
 - `capture` is `direct`; absent, fabricated or inconsistent capture is

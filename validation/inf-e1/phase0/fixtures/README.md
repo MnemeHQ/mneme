@@ -25,6 +25,15 @@ Terraform output. A synthetic fixture derived from a generated plan must record
 applicable, the mutation script/tool digest. Generated and synthetic hashes are
 kept separate and are never substituted for one another.
 
+## Inventory scope
+
+[`EXCLUSIONS.json`](EXCLUSIONS.json) is the closed list of resource types that
+are explicitly excluded from Phase 0 decision coverage. It is not a safety
+claim. Any managed type not in the supported set and not on that list is
+`unknown_or_unsupported` and must produce `UNEVALUATED` coverage; it must not
+disappear from the expected inventory. The exclusion list is reviewed data, not
+a name-prefix heuristic.
+
 ## Reduced shape
 
 ```json

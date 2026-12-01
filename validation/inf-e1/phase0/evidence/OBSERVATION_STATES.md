@@ -53,6 +53,11 @@ The adapter must re-check these conditions independently. It may not trust a
 `capture: direct` boolean or a hash alone. If any check fails, the state is
 `no_observation`.
 
+These checks establish consistency with the pinned offline harness, not
+independent authentication of execution provenance. The harness and the record
+are in the same trust domain; see the
+[harness trust assumption](../harness/README.md#trust-assumption).
+
 ## Evidence fields
 
 The evidence record carries:
@@ -60,6 +65,7 @@ The evidence record carries:
 ```json
 {
   "claim": "no_observation",
+  "trust_assumption": "harness_local_not_independently_authenticated",
   "execution": {
     "capture": "absent",
     "reason": "no direct harness record"
@@ -72,6 +78,7 @@ or, only for a qualifying run:
 ```json
 {
   "claim": "execution_observed",
+  "trust_assumption": "harness_local_not_independently_authenticated",
   "execution": {
     "capture": "direct",
     "harness_sha256": "...",

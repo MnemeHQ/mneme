@@ -12,6 +12,7 @@ only with a qualifying direct harness capture.
 {
   "schema": "mneme.inf-e1.evidence/v0",
   "claim": "no_observation",
+  "trust_assumption": "harness_local_not_independently_authenticated",
   "execution": {
     "capture": "absent",
     "reason": "no direct harness record"
@@ -63,12 +64,19 @@ only with a qualifying direct harness capture.
   },
   "coverage_completeness": {
     "status": "incomplete",
+    "applicability_status": "invalid",
     "expected_keys": [],
     "observed_keys": [],
     "missing": [],
     "duplicates": [],
     "contradictions": [],
-    "unexpected": []
+    "unexpected": [],
+    "invalid_applicability": []
+  },
+  "inventory": {
+    "supported": [],
+    "explicitly_excluded": [],
+    "unknown_or_unsupported": []
   },
   "outcome": {
     "classification": "NO_VERIFIED_PASS",
@@ -90,9 +98,15 @@ only with a qualifying direct harness capture.
 
 - `claim` is exactly `no_observation` or `execution_observed`. Never
   `relevant_enforcement_observed`.
+- `trust_assumption` is exactly
+  `harness_local_not_independently_authenticated`. Its absence invalidates any
+  execution claim; no Phase 0 evidence record may imply independent
+  authentication.
 - `execution_observed` requires a qualifying direct capture as defined in
   [`OBSERVATION_STATES.md`](OBSERVATION_STATES.md). Absent, fabricated,
-  post-hoc or inconsistent execution evidence is `no_observation`.
+  post-hoc or inconsistent execution evidence is `no_observation`. Even a
+  qualifying record is harness-local, not independently authenticated; see the
+  [harness trust assumption](../harness/README.md#trust-assumption).
 - `canonical_rule_id` is `null`; the external OPA entrypoint is not a Mneme
   `rule_id`.
 - `decision_version_id` and `content_digest` come from a human-approved
@@ -101,9 +115,20 @@ only with a qualifying direct harness capture.
 - `decision_policy_binding.status` must be `valid` for PASS. `stale`, `missing`
   or `unbound` blocks PASS. A decision-version or policy-digest change
   invalidates the prior binding; see [`../policy/BINDING.md`](../policy/BINDING.md).
-- `coverage_completeness.status` must be `complete` for PASS. Missing,
-  duplicate, contradictory or unexpected coverage is incomplete and never PASS;
-  see [`COVERAGE.md`](COVERAGE.md).
+- `coverage_completeness.status` must be `complete` and
+  `coverage_completeness.applicability_status` must be `valid` for PASS.
+  Missing, duplicate, contradictory or unexpected coverage is incomplete and
+  never PASS; an unjustified `EXCLUDED` is invalid and never PASS. Supported
+  deletion cases, including U4, require explicit coverage records with
+  `change_action: delete` and `reason_code: supported_delete_no_post_state`;
+  empty coverage never establishes PASS. See [`COVERAGE.md`](COVERAGE.md).
+- Inventory classification is explicit: `supported`, `explicitly_excluded` from
+  [`../fixtures/EXCLUSIONS.json`](../fixtures/EXCLUSIONS.json), or
+  `unknown_or_unsupported`. Unknown types produce `UNEVALUATED` coverage and
+  never disappear from the expected inventory.
+- Additional negative regression specifications are in
+  [`REGRESSIONS.md`](REGRESSIONS.md); they do not alter the frozen 23-case
+  matrix or its outcomes.
 - `plan_provenance.class` is mandatory. `toolchain_generated` is required for a
   PASS. `synthetic_fault_injection` may test a BLOCK or UNEVALUATED path, but it
   is never represented as genuine Terraform output and never supports a PASS.
@@ -127,5 +152,5 @@ a qualifying direct capture:
 | subject | partial: plan hash; no Git SHA inside the plan; synthetic provenance is distinct |
 | decision | missing until canonical fixture memory is read and bound |
 | rule | missing: no canonical `rule_id` |
-| applicability | bound only with complete, consistent coverage |
+| applicability | bound only with complete coverage and valid applicability outcomes |
 | outcome | partial: rule-level result; host result is out of Phase 0 |

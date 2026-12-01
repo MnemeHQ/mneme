@@ -52,6 +52,15 @@ A valid binding also carries:
 The approver must be a named human owner, not an agent or bot. An unapproved,
 self-asserted or placeholder binding is `unbound` and cannot support PASS.
 
+## Ordering
+
+The external policy is implemented and hashed **before** the human approves the
+binding. The approval must name the exact decision version, external entrypoint
+and policy digest that will be loaded. Approval of a placeholder, an earlier
+policy revision or a digest that does not exist yet is invalid. Any policy
+change requires a new digest and a new human approval; a prior approval never
+carries forward.
+
 ## Binding record template
 
 ```json

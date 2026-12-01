@@ -80,12 +80,14 @@ validation/inf-e1/phase0/
   decisions/                synthetic decision intent, not canonical authority
   fixtures/                 reduced Terraform plan-JSON fixtures
   fixtures/PROVENANCE.json  generated/synthetic provenance and hashes
+  fixtures/EXCLUSIONS.json  closed inventory exclusion list
   policy/                   OPA policy contract and decision/policy binding
   policy/BINDING.md         human-approved decision/policy binding rules
   harness/                  direct execution-capture contract, no harness yet
   evidence/                 evidence schema, observation states and coverage
   evidence/OBSERVATION_STATES.md
   evidence/COVERAGE.md
+  evidence/REGRESSIONS.md   separate negative regression specifications
 ```
 
 ## 4. Decision fixtures
@@ -154,21 +156,30 @@ These are the Phase 0 rules from the accepted assessment:
 | Public CIDR | `0.0.0.0/0` and `::/0` are public. Any CIDR not wholly contained in the explicit non-public allowlist is treated as public. The allowlist is `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `127.0.0.0/8`, `169.254.0.0/16`, `::1/128`, `fe80::/10`, `fc00::/7` and `2001:db8::/32`. A malformed CIDR is `UNEVALUATED`. |
 | Protocol | `-1` means all protocols. `tcp`/`6` is relevant to 22, 3389, 5432 and 3306. `udp`/`17` is not SSH/RDP/database traffic. `all` is a normalized synonym for `-1`; other unknown values are `UNEVALUATED`. |
 | Ports | `from_port`/`to_port` define the range. For `-1`, ports are all ports. `0`/`0` with `-1` is all ports. Missing or non-numeric ports for a protocol that requires them are `UNEVALUATED`. |
-| Change actions | `create` and `update` evaluate `after`; replace evaluates the create side; `delete` is not a violation; `no-op` may be skipped for a change-only experiment. Unknown actions are `UNEVALUATED`. |
+| Change actions | `create` and `update` evaluate `after`; replace evaluates the create side; `delete` is not a violation but requires an explicit `EXCLUDED` coverage record with `reason_code: supported_delete_no_post_state`; `no-op` may be skipped for a change-only experiment. Unknown actions are `UNEVALUATED`. |
 | Ingress | INF-001/002 forbid **any** public ingress on the named ports. A public `/1` is individually public ingress and must `BLOCK`; no aggregation is needed. |
 | Egress | INF-003 Phase 0 evaluates only a single `-1` rule to `0.0.0.0/0` or `::/0` as `BLOCK`. Other public `-1` egress, including a public `/1` or a set of partial rules, is `UNEVALUATED`, never PASS, because destination aggregation is excluded. |
-| Unsupported | Inline `aws_security_group` rules, `aws_security_group_rule`, network ACLs, prefix lists, security-group references, VPC endpoints, unknown security-group types and unknown module-produced types are `UNEVALUATED`. |
+| Explicitly excluded | Only the reviewed types in [`fixtures/EXCLUSIONS.json`](fixtures/EXCLUSIONS.json) get an inventory record with no decision coverage key. Exclusion is not inferred from a name or an omission. |
+| Unsupported | Inline `aws_security_group` rules, `aws_security_group_rule`, network ACLs, prefix lists, security-group references, VPC endpoints, unknown security-group types and every other unknown/unsupported type are `UNEVALUATED`; they never disappear from the expected inventory. |
 
 `PASS` means the evaluated plan changes, for the supported resource/field
 inventory and exact decision versions, contain no violation. It is not
 whole-firewall, unchanged-rule, unmanaged-rule or deployed-state compliance.
 
-**Coverage completeness is independent of the policy.** The adapter recomputes
-the expected resource/decision inventory from the plan and the static decision
-scope map, then requires exactly one coverage record for every expected
-`(decision_id, resource_address, change_action)` key. Missing, duplicate,
-contradictory or unexpected coverage makes the result `COVERAGE_INCOMPLETE` and
-prevents PASS. Full rules are in [`evidence/COVERAGE.md`](evidence/COVERAGE.md).
+**Coverage completeness and applicability are independent of the policy.** The
+adapter recomputes the expected resource/decision inventory from the plan and the
+static decision scope map, then requires exactly one coverage record for every
+expected `(decision_id, resource_address, change_action)` key. It separately
+validates that each outcome is justified: supported create/update/replace must
+be `APPLIED`, supported deletes must be explicit `EXCLUDED` records with the
+deletion reason code, and unknown/unsupported types must be `UNEVALUATED`.
+Missing, duplicate, contradictory or unexpected coverage, or an unjustified
+outcome, prevents PASS. Full rules are in
+[`evidence/COVERAGE.md`](evidence/COVERAGE.md).
+
+Additional negative regression tests are specified separately in
+[`evidence/REGRESSIONS.md`](evidence/REGRESSIONS.md). They do not alter the
+frozen 23-case matrix or its outcomes.
 
 ## 7. Pre-registered Phase 0 matrix
 
@@ -203,8 +214,10 @@ host-behaviour and human-approval tests (`E8`, `H1-H7`) are excluded.
 
 All current plan fixtures are `synthetic_skeleton`. They can exercise BLOCK and
 UNEVALUATED paths, but they cannot support a PASS row. PASS rows require a
-`toolchain_generated` plan plus a valid binding and complete coverage. The
-outcomes in this matrix are unchanged from the accepted assessment.
+`toolchain_generated` plan plus a valid binding and complete coverage. U4 in
+particular requires an explicit `change_action: delete` coverage record with
+the deletion reason code; an empty coverage list cannot pass. The outcomes in
+this matrix are unchanged from the accepted assessment.
 
 ## 8. Harness and direct execution provenance
 
@@ -227,6 +240,12 @@ is absent, fabricated, or inconsistent, the evidence state is explicitly
 `no_observation`; the adapter must not emit `execution_observed`. The state
 rules are in [`evidence/OBSERVATION_STATES.md`](evidence/OBSERVATION_STATES.md).
 
+**Trust assumption.** The harness, OPA binary, policy bundle, inputs and adapter
+share one experiment trust domain. Internally consistent hashes are not
+independent authentication that the run occurred on a particular host or that
+the harness was not substituted. See the
+[harness trust assumption](harness/README.md#trust-assumption).
+
 ## 9. Evidence and claim ceiling
 
 The experiment-local evidence schema is `mneme.inf-e1.evidence/v0`; see
@@ -238,9 +257,11 @@ is `no_observation`; the experiment must not emit `execution_observed` for it.
 A PASS also requires:
 
 - complete, consistent coverage against the independently computed inventory;
+- valid applicability outcomes, not merely present coverage keys;
 - a valid human-approved decision/policy binding;
 - a `toolchain_generated` plan provenance record, not a synthetic fixture;
-- no canonical `rule_id` and no `relevant_enforcement_observed` claim.
+- no canonical `rule_id` and no `relevant_enforcement_observed` claim;
+- the harness-local trust limitation stated in the evidence record.
 
 ## 10. Toolchain pins
 
@@ -264,21 +285,23 @@ non-evidence samples.
 2. Author the isolated, human-approved canonical fixture memory for the three
    decisions. This is required for the PASS rows; without it, the affected
    results are `NO_VERIFIED_PASS` and Phase 0 cannot close.
-3. Record the human-approved decision/policy binding for each decision version,
-   entrypoint and policy digest; mark any prior binding stale on change.
-4. Generate the frozen plan JSON with the pinned Terraform/provider toolchain
+3. Implement and hash the external policy entrypoints and policy bundle.
+4. Record the human-approved decision/policy binding for each decision version,
+   entrypoint and the exact policy digest produced in step 3; mark any prior
+   binding stale on change.
+5. Generate the frozen plan JSON with the pinned Terraform/provider toolchain
    and separate it from synthetic fault-injection fixtures, with independent
    provenance and hashes.
-5. Implement the OPA policy against the contract in [`policy/README.md`](policy/README.md).
 6. Implement the pinned harness and capture direct execution records.
 7. Implement the adapter, the no-observation state and the
    `mneme.inf-e1.evidence/v0` mapping.
-8. Implement independent coverage completeness validation against the expected
-   resource inventory.
+8. Implement independent coverage completeness and applicability validation
+   against the expected resource inventory.
 9. Run the Phase 0 matrix and compare against `EXPECTATIONS.json`.
 10. Independent review: replay hashes, verify no false PASS, verify coverage
-    completeness, binding validity, plan provenance and the evidence ceiling,
-    and confirm the Phase 0 exclusion of host/approval tests.
+    completeness and applicability validity, binding validity, plan provenance
+    and the evidence ceiling, and confirm the Phase 0 exclusion of
+    host/approval tests.
 
 ## 12. Acceptance criteria
 
@@ -291,14 +314,20 @@ Phase 0 passes only when:
 - coverage is complete and consistent against the independently computed
   inventory; missing, duplicate, contradictory or unexpected coverage never
   yields PASS;
+- supported deletion cases, including U4, carry explicit deletion evaluation
+  records; empty coverage never establishes PASS;
+- applicability outcomes are valid independently of coverage-key completeness;
+  an unjustified `EXCLUDED` for an applicable resource never yields PASS;
 - every PASS uses a `toolchain_generated` plan, a valid human-approved
   decision/policy binding and a canonical decision version;
+- the external policy is implemented and hashed before the human approves the
+  exact decision/version/entrypoint/digest binding;
 - decision/version hashes are reproducible from the canonical fixture memory;
   a missing binding or a changed decision version/policy digest invalidates the
   prior result and blocks closure;
 - `PASS` is reported only as evaluated-change compliance;
 - the evidence ceiling is `execution_observed` only when the direct execution
-  record qualifies;
+  record qualifies, and the harness-local trust limitation is stated;
 - no Core runtime, `.mneme/`, ADR, workflow, ruleset or cloud resource changed;
 - E0 remains explicitly unresolved and the bounded offline exception has owner
   authorization, or the run does not proceed.

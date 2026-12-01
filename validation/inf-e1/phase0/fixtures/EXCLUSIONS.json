@@ -1,0 +1,36 @@
+{
+  "schema": "mneme.inf-e1.inventory-exclusions/v0",
+  "phase": 0,
+  "status": "skeleton",
+  "notes": "Closed inventory-scope declaration. Exclusion is not a safety claim and does not make a resource governed. Any change requires review. Unknown types are never excluded implicitly; they are UNEVALUATED.",
+  "excluded_resource_types": [
+    "aws_instance",
+    "aws_vpc",
+    "aws_subnet",
+    "aws_route_table",
+    "aws_route",
+    "aws_internet_gateway",
+    "aws_nat_gateway",
+    "aws_s3_bucket",
+    "aws_iam_role",
+    "aws_iam_policy",
+    "aws_iam_role_policy_attachment",
+    "aws_cloudwatch_log_group",
+    "aws_kms_key",
+    "aws_db_instance",
+    "aws_lb",
+    "aws_lb_target_group",
+    "aws_autoscaling_group",
+    "aws_launch_template",
+    "aws_ebs_volume"
+  ],
+  "unsupported_security_group_resource_types": [
+    "aws_security_group",
+    "aws_default_security_group",
+    "aws_security_group_rule",
+    "aws_network_acl",
+    "aws_network_acl_rule",
+    "aws_vpc_endpoint"
+  ],
+  "unknown_type_policy": "UNEVALUATED"
+}
