@@ -3,6 +3,9 @@
 **Status:** PROPOSED — **charter and fixture skeleton only**. No OPA or Terraform
 execution, no CI integration, no cloud resources, no Core runtime change, no
 ADR change and no `.mneme/` change.
+**Specification revision:** 2026-12-01 — adds explicit no-observation evidence,
+independent coverage completeness, generated-versus-synthetic plan provenance,
+human-approved decision/policy binding, and the unresolved E0 prerequisite.
 **Date:** 2026-12-01
 **Parent:** [INF-E1.0 compatibility assessment](../../../docs/plans/2026-12-01-inf-e1-0-terraform-firewall-governance-compatibility.md),
 merged at `ecc021e76197a0dbabfd78f571022b69306a389b` (PR #855).
@@ -46,8 +49,27 @@ Out of scope:
 - apply-path blocking (Phase 3);
 - any Core runtime, `DecisionRetriever`, `ConflictDetector`, benchmark, ADR or
   `.mneme/` change;
+- any new Mneme rule type, canonical external-control `rule_id`, or Decision
+  Index schema change;
 - any claim of `relevant_enforcement_observed`;
 - any claim that the whole firewall or deployed state is compliant.
+
+## 2a. E0 prerequisite (unresolved)
+
+E0 in [MnemeHQ/mneme-enterprise#32](https://github.com/MnemeHQ/mneme-enterprise/issues/32)
+is the problem and commercial validation prerequisite: buyer interviews,
+existing-policy-stack comparison, a concrete painful workflow and a design
+partner. Its checklist remains unresolved. This Phase 0 charter does **not**
+satisfy E0, does not claim commercial validation, and does not assert an E1
+go-ahead.
+
+Phase 0 is proposed only as a **bounded offline technical exception** to the
+issue’s “E1 only after credible E0 signal” sequencing. Owner authorisation for
+that exception is required and is not recorded here. Until it is granted, no
+execution beyond this fixture skeleton is authorized.
+
+This charter is the local record of that unresolved prerequisite. Enterprise #32
+remains the parent record and is not modified by this change.
 
 ## 3. Fixture layout
 
@@ -57,9 +79,13 @@ validation/inf-e1/phase0/
   EXPECTATIONS.json         machine-readable Phase 0 matrix
   decisions/                synthetic decision intent, not canonical authority
   fixtures/                 reduced Terraform plan-JSON fixtures
-  policy/                   OPA policy contract, no executable policy yet
+  fixtures/PROVENANCE.json  generated/synthetic provenance and hashes
+  policy/                   OPA policy contract and decision/policy binding
+  policy/BINDING.md         human-approved decision/policy binding rules
   harness/                  direct execution-capture contract, no harness yet
-  evidence/                 experimental evidence schema and claim ceiling
+  evidence/                 evidence schema, observation states and coverage
+  evidence/OBSERVATION_STATES.md
+  evidence/COVERAGE.md
 ```
 
 ## 4. Decision fixtures
@@ -79,6 +105,13 @@ decision record and the adapter must read its real `version_id` and
 `content_digest`. Until then, decision binding is missing and the result cannot
 be a verified PASS.
 
+A valid Phase 0 result also requires the human-approved
+[decision/policy binding](policy/BINDING.md): canonical decision version +
+external policy entrypoint + policy digest, approved by a named human. A change
+to the decision version or the policy digest invalidates the binding. The
+binding is experiment-local metadata; it is not a canonical Mneme rule type and
+does not change the Decision Index schema.
+
 ## 5. Plan fixtures
 
 The checked-in plan JSON is a **reduced, hand-authored skeleton** for reviewing
@@ -86,6 +119,21 @@ shape and semantics. It is not Terraform output and must not be cited as
 toolchain-generated evidence. Phase 0 execution replaces it with frozen
 `terraform show -json` output produced once by the pinned toolchain, with the
 exact Terraform/provider versions and hashes recorded.
+
+Two evidence-use classes are mandatory and must never be conflated:
+
+| Class | Meaning | Evidence use |
+|---|---|---|
+| `toolchain_generated` | Output of the pinned `terraform plan` + `terraform show -json` toolchain, with generation metadata and hashes | May support a Phase 0 execution claim. |
+| `synthetic_fault_injection` | Deliberately authored or mutated fixture for a negative/edge case, with base-plan and mutation provenance | May test evaluator behavior; must not be represented as genuine Terraform output or as proof that a real plan had that shape. |
+| `synthetic_skeleton` | Hand-authored pre-execution skeleton, not genuine output and not yet a deliberate mutation | Non-evidence only. |
+
+All current skeleton fixtures are `synthetic_skeleton` (not genuine output).
+Their provenance is recorded in [`fixtures/PROVENANCE.json`](fixtures/PROVENANCE.json).
+Generated and synthetic fixtures keep separate hashes: a generated plan’s
+`plan_json_sha256` is never substituted for a synthetic fixture hash, and a
+synthetic fixture’s `base_plan_sha256` is recorded when it is derived from a
+generated plan. See [`fixtures/README.md`](fixtures/README.md).
 
 Every fixture describes:
 
@@ -114,6 +162,13 @@ These are the Phase 0 rules from the accepted assessment:
 `PASS` means the evaluated plan changes, for the supported resource/field
 inventory and exact decision versions, contain no violation. It is not
 whole-firewall, unchanged-rule, unmanaged-rule or deployed-state compliance.
+
+**Coverage completeness is independent of the policy.** The adapter recomputes
+the expected resource/decision inventory from the plan and the static decision
+scope map, then requires exactly one coverage record for every expected
+`(decision_id, resource_address, change_action)` key. Missing, duplicate,
+contradictory or unexpected coverage makes the result `COVERAGE_INCOMPLETE` and
+prevents PASS. Full rules are in [`evidence/COVERAGE.md`](evidence/COVERAGE.md).
 
 ## 7. Pre-registered Phase 0 matrix
 
@@ -146,6 +201,11 @@ host-behaviour and human-approval tests (`E8`, `H1-H7`) are excluded.
 | U5 | Rule replaced with a violating rule | BLOCK |
 | U6 | Inline `aws_security_group` update that removes a rule | UNEVALUATED, not PASS |
 
+All current plan fixtures are `synthetic_skeleton`. They can exercise BLOCK and
+UNEVALUATED paths, but they cannot support a PASS row. PASS rows require a
+`toolchain_generated` plan plus a valid binding and complete coverage. The
+outcomes in this matrix are unchanged from the accepted assessment.
+
 ## 8. Harness and direct execution provenance
 
 Phase 0 requires a pinned offline harness that invokes OPA and captures the
@@ -163,15 +223,24 @@ Hashes alone are not execution evidence. The record must include:
 - decision-output SHA-256.
 
 A separately authored or post-hoc execution log does not qualify. If the record
-is absent or inconsistent, the result is `UNEVALUATED`.
+is absent, fabricated, or inconsistent, the evidence state is explicitly
+`no_observation`; the adapter must not emit `execution_observed`. The state
+rules are in [`evidence/OBSERVATION_STATES.md`](evidence/OBSERVATION_STATES.md).
 
 ## 9. Evidence and claim ceiling
 
 The experiment-local evidence schema is `mneme.inf-e1.evidence/v0`; see
 [`evidence/README.md`](evidence/README.md). The maximum claim is
-`execution_observed` with partial binding. The experiment must not emit
-`relevant_enforcement_observed` because the external OPA control has no
-canonical Mneme `rule_id`.
+`execution_observed` with partial binding, and only when a qualifying direct
+execution record exists. Absent, fabricated or inconsistent execution evidence
+is `no_observation`; the experiment must not emit `execution_observed` for it.
+
+A PASS also requires:
+
+- complete, consistent coverage against the independently computed inventory;
+- a valid human-approved decision/policy binding;
+- a `toolchain_generated` plan provenance record, not a synthetic fixture;
+- no canonical `rule_id` and no `relevant_enforcement_observed` claim.
 
 ## 10. Toolchain pins
 
@@ -195,13 +264,21 @@ non-evidence samples.
 2. Author the isolated, human-approved canonical fixture memory for the three
    decisions. This is required for the PASS rows; without it, the affected
    results are `NO_VERIFIED_PASS` and Phase 0 cannot close.
-3. Generate the frozen plan JSON with the pinned Terraform/provider toolchain.
-4. Implement the OPA policy against the contract in [`policy/README.md`](policy/README.md).
-5. Implement the pinned harness and capture direct execution records.
-6. Implement the adapter and `mneme.inf-e1.evidence/v0` mapping.
-7. Run the Phase 0 matrix and compare against `EXPECTATIONS.json`.
-8. Independent review: replay hashes, verify no false PASS, verify the evidence
-   ceiling and the Phase 0 exclusion of host/approval tests.
+3. Record the human-approved decision/policy binding for each decision version,
+   entrypoint and policy digest; mark any prior binding stale on change.
+4. Generate the frozen plan JSON with the pinned Terraform/provider toolchain
+   and separate it from synthetic fault-injection fixtures, with independent
+   provenance and hashes.
+5. Implement the OPA policy against the contract in [`policy/README.md`](policy/README.md).
+6. Implement the pinned harness and capture direct execution records.
+7. Implement the adapter, the no-observation state and the
+   `mneme.inf-e1.evidence/v0` mapping.
+8. Implement independent coverage completeness validation against the expected
+   resource inventory.
+9. Run the Phase 0 matrix and compare against `EXPECTATIONS.json`.
+10. Independent review: replay hashes, verify no false PASS, verify coverage
+    completeness, binding validity, plan provenance and the evidence ceiling,
+    and confirm the Phase 0 exclusion of host/approval tests.
 
 ## 12. Acceptance criteria
 
@@ -209,13 +286,22 @@ Phase 0 passes only when:
 
 - every Phase 0 row in `EXPECTATIONS.json` is classified as expected;
 - unknown, unsupported, incomplete, stale or hash-only input is never PASS;
-- the direct execution record is present and internally consistent;
+- absent, fabricated or inconsistent execution evidence is explicitly
+  `no_observation`, never `execution_observed`;
+- coverage is complete and consistent against the independently computed
+  inventory; missing, duplicate, contradictory or unexpected coverage never
+  yields PASS;
+- every PASS uses a `toolchain_generated` plan, a valid human-approved
+  decision/policy binding and a canonical decision version;
 - decision/version hashes are reproducible from the canonical fixture memory;
-  a missing canonical decision binding is not a verified PASS and blocks Phase 0
-  closure;
+  a missing binding or a changed decision version/policy digest invalidates the
+  prior result and blocks closure;
 - `PASS` is reported only as evaluated-change compliance;
-- the evidence ceiling is `execution_observed`;
-- no Core runtime, `.mneme/`, ADR, workflow, ruleset or cloud resource changed.
+- the evidence ceiling is `execution_observed` only when the direct execution
+  record qualifies;
+- no Core runtime, `.mneme/`, ADR, workflow, ruleset or cloud resource changed;
+- E0 remains explicitly unresolved and the bounded offline exception has owner
+  authorization, or the run does not proceed.
 
 ## 13. Open decisions
 
@@ -227,10 +313,13 @@ Phase 0 passes only when:
 - The precise reduced-plan schema and how the adapter rejects extra/unknown
   fields.
 - The evidence redaction boundary and retention location.
+- E0 resolution in Enterprise #32 and owner authorization for the bounded
+  offline technical exception.
 
 ## 14. Related records
 
 - [INF-E1.0 assessment](../../../docs/plans/2026-12-01-inf-e1-0-terraform-firewall-governance-compatibility.md)
+- [E0/E1 roadmap discovery, MnemeHQ/mneme-enterprise#32](https://github.com/MnemeHQ/mneme-enterprise/issues/32)
 - [ADR-029](../../../docs/adr/ADR-029-enforcement-evidence-binding-semantics.md)
 - [ADR-030](../../../docs/adr/ADR-030-canonical-decision-persistence-version-identity-and-stable-rule-lineage.md)
 - [ADR-031](../../../docs/adr/ADR-031-decision-governance-semantics.md)

@@ -15,6 +15,13 @@ The policy bundle must be loaded from the trusted fixture base, hash-pinned, and
 run with a restricted capabilities set. Built-ins with external effects, such
 as `http.send`, are not allowed. The harness must run without network access.
 
+Before any run, the decision version and policy digest must be bound by a
+human-approved [decision/policy binding](BINDING.md). A decision-version or
+policy-digest change invalidates the prior binding. Coverage must be complete
+against the independently computed inventory in
+[`../evidence/COVERAGE.md`](../evidence/COVERAGE.md); a policy-provided summary
+cannot make coverage complete.
+
 ## Required output
 
 Each entrypoint returns a **total decision object**, not a bare `deny` set:
@@ -50,6 +57,12 @@ Each entrypoint returns a **total decision object**, not a bare `deny` set:
 unknown-status result is `UNEVALUATED`. An empty `deny` set is not a PASS by
 itself.
 
+The `coverage` array must contain one explicit record for every expected
+`(decision_id, resource_address, change_action)` key. It must not use a
+summary, count, wildcard or policy-supplied inventory to represent coverage.
+Missing, duplicate, contradictory or unexpected coverage is
+`COVERAGE_INCOMPLETE`, never PASS.
+
 ## Classification rules
 
 - Supported resources: `aws_vpc_security_group_ingress_rule` and
@@ -72,6 +85,7 @@ itself.
 ## Non-goals
 
 - No new Mneme rule type.
+- No Decision Index schema change.
 - No canonical `rule_id` for the OPA policy.
 - No `relevant_enforcement_observed` claim.
 - No network or cloud access.

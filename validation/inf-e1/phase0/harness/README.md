@@ -7,12 +7,17 @@ in this skeleton.
 
 ## Inputs
 
-- one reduced/frozen plan JSON fixture;
+- one reduced/frozen plan JSON fixture, with an explicit provenance class:
+  `toolchain_generated` or `synthetic_fault_injection`;
 - one pinned OPA binary or container image;
 - one pinned policy bundle;
 - one expected decision entrypoint;
 - a fresh, empty working directory;
 - no network, no cloud credentials, no user secrets.
+
+The harness must reject a missing or ambiguous plan provenance class. A
+synthetic fault-injection fixture may be evaluated, but its evidence must not
+claim that a genuine Terraform plan had that shape.
 
 ## Direct execution record
 
@@ -48,14 +53,20 @@ accept a separately authored log as a substitute.
 
 ## Invariants
 
-- `capture` is `direct`; `absent` means no verified PASS.
+- `capture` is `direct`; absent, fabricated or inconsistent capture is
+  `no_observation`, never `execution_observed`.
+- The plan provenance class is recorded; synthetic fixtures are never described
+  as genuine Terraform output.
 - The process runs with no network access.
 - The input and policy paths are resolved inside the gate-owned fixture root.
 - OPA is invoked with an exact argv and a timeout.
 - A non-zero exit, timeout, signal, empty stdout or malformed decision is
-  `UNEVALUATED`.
+  `UNEVALUATED`; an absent or inconsistent execution record is
+  `no_observation`.
 - The harness does not execute Terraform and does not generate plans.
 - The harness does not write `.mneme/` or any Core runtime state.
+
+See [`../evidence/OBSERVATION_STATES.md`](../evidence/OBSERVATION_STATES.md).
 
 ## Outputs
 
