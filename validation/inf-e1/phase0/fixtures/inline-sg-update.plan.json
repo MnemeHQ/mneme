@@ -1,0 +1,45 @@
+{
+  "format_version": "1.2",
+  "terraform_version": "1.17.0",
+  "applyable": true,
+  "complete": true,
+  "errored": false,
+  "resource_changes": [
+    {
+      "address": "aws_security_group.inline_update",
+      "mode": "managed",
+      "type": "aws_security_group",
+      "name": "inline_update",
+      "provider_name": "aws",
+      "change": {
+        "actions": ["update"],
+        "before": {
+          "name": "inline-update",
+          "description": "unsupported inline rule representation",
+          "vpc_id": "vpc-0123456789abcdef0",
+          "ingress": [
+            {
+              "from_port": 22,
+              "to_port": 22,
+              "protocol": "tcp",
+              "cidr_blocks": ["0.0.0.0/0"],
+              "ipv6_cidr_blocks": [],
+              "prefix_list_ids": [],
+              "security_groups": [],
+              "self": false
+            }
+          ],
+          "egress": []
+        },
+        "after": {
+          "name": "inline-update",
+          "description": "unsupported inline rule representation",
+          "vpc_id": "vpc-0123456789abcdef0",
+          "ingress": [],
+          "egress": []
+        },
+        "after_unknown": {}
+      }
+    }
+  ]
+}

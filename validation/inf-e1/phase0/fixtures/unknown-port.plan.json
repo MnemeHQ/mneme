@@ -1,0 +1,32 @@
+{
+  "format_version": "1.2",
+  "terraform_version": "1.17.0",
+  "applyable": true,
+  "complete": true,
+  "errored": false,
+  "resource_changes": [
+    {
+      "address": "aws_vpc_security_group_ingress_rule.ssh_unknown_port",
+      "mode": "managed",
+      "type": "aws_vpc_security_group_ingress_rule",
+      "name": "ssh_unknown_port",
+      "provider_name": "aws",
+      "change": {
+        "actions": ["create"],
+        "before": null,
+        "after": {
+          "security_group_id": "sg-0123456789abcdef0",
+          "cidr_ipv4": "0.0.0.0/0",
+          "cidr_ipv6": null,
+          "ip_protocol": "tcp",
+          "prefix_list_id": null,
+          "referenced_security_group_id": null
+        },
+        "after_unknown": {
+          "from_port": true,
+          "to_port": true
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "format_version": "1.2",
+  "terraform_version": "1.17.0",
+  "applyable": true,
+  "complete": false,
+  "errored": false,
+  "deferred_changes": [
+    {
+      "address": "aws_vpc_security_group_ingress_rule.deferred",
+      "reason": "instance_count_unknown"
+    }
+  ],
+  "resource_changes": []
+}

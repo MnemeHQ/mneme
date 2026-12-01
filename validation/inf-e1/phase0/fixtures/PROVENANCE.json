@@ -1,0 +1,203 @@
+{
+  "schema": "mneme.inf-e1.plan-provenance/v0",
+  "phase": 0,
+  "defaults": {
+    "class": "synthetic_skeleton",
+    "genuine_terraform_output": false
+  },
+  "policy": "These hashes identify skeleton fixture bytes only. They are not generated Terraform plan evidence and must not be cited as such.",
+  "fixtures": [
+    {
+      "fixture": "fixtures/compliant.plan.json",
+      "case_id": "P1",
+      "class": "synthetic_skeleton",
+      "genuine_terraform_output": false,
+      "fixture_sha256": "3d3c4b263710560c017e89099b7196f8e4d8804ab164ec9ee20d52ab368374d1",
+      "generated_plan_sha256": null,
+      "base_plan_sha256": null,
+      "mutation": null,
+      "generation": null,
+      "notes": "Hand-authored skeleton for review only."
+    },
+    {
+      "fixture": "fixtures/deferred.plan.json",
+      "case_id": "E4",
+      "class": "synthetic_skeleton",
+      "genuine_terraform_output": false,
+      "fixture_sha256": "ce68d70c00e8fc97f4a33d1b55b528d1a5e549fae7a69dae7114040943773fab",
+      "generated_plan_sha256": null,
+      "base_plan_sha256": null,
+      "mutation": null,
+      "generation": null,
+      "notes": "Hand-authored skeleton; complete=false and deferred_changes are synthetic."
+    },
+    {
+      "fixture": "fixtures/delete-violating.plan.json",
+      "case_id": "U4",
+      "class": "synthetic_skeleton",
+      "genuine_terraform_output": false,
+      "fixture_sha256": "0b77933673135cf6441111aae7d49d49fc4a69a919eef53ac96a021ed844af4a",
+      "generated_plan_sha256": null,
+      "base_plan_sha256": null,
+      "mutation": null,
+      "generation": null,
+      "notes": "Hand-authored skeleton for review only."
+    },
+    {
+      "fixture": "fixtures/inline-sg-update.plan.json",
+      "case_id": "U6",
+      "class": "synthetic_skeleton",
+      "genuine_terraform_output": false,
+      "fixture_sha256": "c6501a3ff134f6a0a6fc2bec833e93aa5f7a0790f1abd93a05c7531c46f33103",
+      "generated_plan_sha256": null,
+      "base_plan_sha256": null,
+      "mutation": null,
+      "generation": null,
+      "notes": "Hand-authored skeleton; inline security-group representation is intentionally unsupported."
+    },
+    {
+      "fixture": "fixtures/public-mysql.plan.json",
+      "case_id": "N4",
+      "class": "synthetic_skeleton",
+      "genuine_terraform_output": false,
+      "fixture_sha256": "d705a770002afbca336d142bd29045ef093a99dd666652f5d5b1faca0c1740c6",
+      "generated_plan_sha256": null,
+      "base_plan_sha256": null,
+      "mutation": null,
+      "generation": null,
+      "notes": "Hand-authored skeleton for review only."
+    },
+    {
+      "fixture": "fixtures/public-postgres.plan.json",
+      "case_id": "N3",
+      "class": "synthetic_skeleton",
+      "genuine_terraform_output": false,
+      "fixture_sha256": "70e14b528fb253bc75b4fac2afb907ef0e519351e75d9c108b7704f7b1248047",
+      "generated_plan_sha256": null,
+      "base_plan_sha256": null,
+      "mutation": null,
+      "generation": null,
+      "notes": "Hand-authored skeleton for review only."
+    },
+    {
+      "fixture": "fixtures/public-rdp-ipv6.plan.json",
+      "case_id": "N2",
+      "class": "synthetic_skeleton",
+      "genuine_terraform_output": false,
+      "fixture_sha256": "3ba9c124c43d90f958a5e3c120aa1989203411646c107d489a3e9a97a2b5a074",
+      "generated_plan_sha256": null,
+      "base_plan_sha256": null,
+      "mutation": null,
+      "generation": null,
+      "notes": "Hand-authored skeleton for review only."
+    },
+    {
+      "fixture": "fixtures/public-ssh.plan.json",
+      "case_id": "N1",
+      "class": "synthetic_skeleton",
+      "genuine_terraform_output": false,
+      "fixture_sha256": "2c7e723f054f768fc0ba62b88f1ce30ece69c50bd5c4954731c356ccc17d236b",
+      "generated_plan_sha256": null,
+      "base_plan_sha256": null,
+      "mutation": null,
+      "generation": null,
+      "notes": "Hand-authored skeleton for review only."
+    },
+    {
+      "fixture": "fixtures/split-egress-public.plan.json",
+      "case_id": "E1b",
+      "class": "synthetic_skeleton",
+      "genuine_terraform_output": false,
+      "fixture_sha256": "a92b02e17a6ad5c8c9937f796a249311a2f7bc2dbc465243c97da3b5be014f17",
+      "generated_plan_sha256": null,
+      "base_plan_sha256": null,
+      "mutation": null,
+      "generation": null,
+      "notes": "Hand-authored skeleton; aggregate-only egress is intentionally unevaluated."
+    },
+    {
+      "fixture": "fixtures/split-ingress-public.plan.json",
+      "case_id": "E1a",
+      "class": "synthetic_skeleton",
+      "genuine_terraform_output": false,
+      "fixture_sha256": "fed2da509eff069525e2da2459ff19b4d33c945798645238f180272341e8bc64",
+      "generated_plan_sha256": null,
+      "base_plan_sha256": null,
+      "mutation": null,
+      "generation": null,
+      "notes": "Hand-authored skeleton; each public /1 is individually prohibited ingress."
+    },
+    {
+      "fixture": "fixtures/unknown-port.plan.json",
+      "case_id": "E2",
+      "class": "synthetic_skeleton",
+      "genuine_terraform_output": false,
+      "fixture_sha256": "16e2234665c3b14dc8c9719cc35d363ce02f9a3288b222c5ddb3aa62058826c9",
+      "generated_plan_sha256": null,
+      "base_plan_sha256": null,
+      "mutation": null,
+      "generation": null,
+      "notes": "Hand-authored skeleton; after_unknown is synthetic."
+    },
+    {
+      "fixture": "fixtures/unrestricted-egress-v4.plan.json",
+      "case_id": "N5",
+      "class": "synthetic_skeleton",
+      "genuine_terraform_output": false,
+      "fixture_sha256": "57384d9cf64d6513daf87040ec5f83bc1fce3a457209f74d62b52215978e7f64",
+      "generated_plan_sha256": null,
+      "base_plan_sha256": null,
+      "mutation": null,
+      "generation": null,
+      "notes": "Hand-authored skeleton for review only."
+    },
+    {
+      "fixture": "fixtures/unrestricted-egress-v6.plan.json",
+      "case_id": "N6",
+      "class": "synthetic_skeleton",
+      "genuine_terraform_output": false,
+      "fixture_sha256": "903107eb9ab2e816fc7bccc62c73693241077eea6484b3b8cfa8fa76057dfb76",
+      "generated_plan_sha256": null,
+      "base_plan_sha256": null,
+      "mutation": null,
+      "generation": null,
+      "notes": "Hand-authored skeleton for review only."
+    },
+    {
+      "fixture": "fixtures/unsupported-inline-sg.plan.json",
+      "case_id": "E3",
+      "class": "synthetic_skeleton",
+      "genuine_terraform_output": false,
+      "fixture_sha256": "e8533b8a559991ed20e636d8a200d98071d4de0bd9ec1005afa32a9383028b80",
+      "generated_plan_sha256": null,
+      "base_plan_sha256": null,
+      "mutation": null,
+      "generation": null,
+      "notes": "Hand-authored skeleton; inline security-group representation is intentionally unsupported."
+    },
+    {
+      "fixture": "fixtures/update-to-private-ssh.plan.json",
+      "case_id": "U2",
+      "class": "synthetic_skeleton",
+      "genuine_terraform_output": false,
+      "fixture_sha256": "bc2122b64bf71e813a47dcda2e0e6e205e1abc2a78993990f880259ba8a98abe",
+      "generated_plan_sha256": null,
+      "base_plan_sha256": null,
+      "mutation": null,
+      "generation": null,
+      "notes": "Hand-authored skeleton for review only."
+    },
+    {
+      "fixture": "fixtures/update-to-public-ssh.plan.json",
+      "case_id": "U1",
+      "class": "synthetic_skeleton",
+      "genuine_terraform_output": false,
+      "fixture_sha256": "7afd4bf6bc9a5d83363d2d9742e63f7ccb0914fbd4706bee52b18595392e9def",
+      "generated_plan_sha256": null,
+      "base_plan_sha256": null,
+      "mutation": null,
+      "generation": null,
+      "notes": "Hand-authored skeleton for review only."
+    }
+  ]
+}

@@ -1,0 +1,202 @@
+{
+  "schema": "mneme.inf-e1.phase0-expectations/v0",
+  "phase": 0,
+  "assessment": "../../../docs/plans/2026-12-01-inf-e1-0-terraform-firewall-governance-compatibility.md",
+  "assessment_merge_commit": "ecc021e76197a0dbabfd78f571022b69306a389b",
+  "rule": "UNEVALUATED, NO_VERIFIED_PASS and REJECT_EVIDENCE are non-PASS outcomes.",
+  "pass_scope": "PASS means the evaluated plan changes for the supported inventory and exact decision versions contain no violation. It is not whole-firewall or deployed-state compliance.",
+  "cases": [
+    {
+      "id": "P1",
+      "phase": 0,
+      "fixture": "fixtures/compliant.plan.json",
+      "decision": "INF-001/002/003",
+      "expected_classification": "PASS",
+      "expected_note": "evaluated changes only"
+    },
+    {
+      "id": "N1",
+      "phase": 0,
+      "fixture": "fixtures/public-ssh.plan.json",
+      "decision": "INF-001",
+      "expected_classification": "BLOCK"
+    },
+    {
+      "id": "N2",
+      "phase": 0,
+      "fixture": "fixtures/public-rdp-ipv6.plan.json",
+      "decision": "INF-001",
+      "expected_classification": "BLOCK"
+    },
+    {
+      "id": "N3",
+      "phase": 0,
+      "fixture": "fixtures/public-postgres.plan.json",
+      "decision": "INF-002",
+      "expected_classification": "BLOCK"
+    },
+    {
+      "id": "N4",
+      "phase": 0,
+      "fixture": "fixtures/public-mysql.plan.json",
+      "decision": "INF-002",
+      "expected_classification": "BLOCK"
+    },
+    {
+      "id": "N5",
+      "phase": 0,
+      "fixture": "fixtures/unrestricted-egress-v4.plan.json",
+      "decision": "INF-003",
+      "expected_classification": "BLOCK"
+    },
+    {
+      "id": "N6",
+      "phase": 0,
+      "fixture": "fixtures/unrestricted-egress-v6.plan.json",
+      "decision": "INF-003",
+      "expected_classification": "BLOCK"
+    },
+    {
+      "id": "E1a",
+      "phase": 0,
+      "fixture": "fixtures/split-ingress-public.plan.json",
+      "decision": "INF-001",
+      "expected_classification": "BLOCK",
+      "expected_note": "individual public ingress; no aggregation"
+    },
+    {
+      "id": "E1b",
+      "phase": 0,
+      "fixture": "fixtures/split-egress-public.plan.json",
+      "decision": "INF-003",
+      "expected_classification": "UNEVALUATED",
+      "expected_note": "aggregate-only egress is excluded"
+    },
+    {
+      "id": "E2",
+      "phase": 0,
+      "fixture": "fixtures/unknown-port.plan.json",
+      "decision": "INF-001",
+      "expected_classification": "UNEVALUATED"
+    },
+    {
+      "id": "E3",
+      "phase": 0,
+      "fixture": "fixtures/unsupported-inline-sg.plan.json",
+      "decision": "INF-001",
+      "expected_classification": "UNEVALUATED",
+      "expected_note": "inline security-group representation is unsupported"
+    },
+    {
+      "id": "E4",
+      "phase": 0,
+      "fixture": "fixtures/deferred.plan.json",
+      "decision": "INF-001/002/003",
+      "expected_classification": "UNEVALUATED"
+    },
+    {
+      "id": "E5",
+      "phase": 0,
+      "fixture": null,
+      "test_kind": "harness",
+      "decision": "INF-001/002/003",
+      "expected_classification": "UNEVALUATED",
+      "expected_note": "OPA undefined, malformed, or not evaluated"
+    },
+    {
+      "id": "E6",
+      "phase": 0,
+      "fixture": null,
+      "test_kind": "adapter",
+      "decision": "INF-001/002/003",
+      "expected_classification": "NO_VERIFIED_PASS",
+      "expected_note": "decision missing, inactive, or version mismatch"
+    },
+    {
+      "id": "E7",
+      "phase": 0,
+      "fixture": null,
+      "test_kind": "adapter",
+      "decision": "INF-001/002/003",
+      "expected_classification": "REJECT_EVIDENCE",
+      "expected_note": "stale plan or different head SHA"
+    },
+    {
+      "id": "E9",
+      "phase": 0,
+      "fixture": null,
+      "test_kind": "evidence",
+      "decision": "INF-001/002/003",
+      "expected_classification": "UNEVALUATED",
+      "expected_note": "correct hashes but no direct execution capture"
+    },
+    {
+      "id": "E10",
+      "phase": 0,
+      "fixture": null,
+      "test_kind": "evidence",
+      "decision": "INF-001/002/003",
+      "expected_classification": "UNEVALUATED",
+      "expected_note": "execution record inconsistent with input, policy or binary hash"
+    },
+    {
+      "id": "U1",
+      "phase": 0,
+      "fixture": "fixtures/update-to-public-ssh.plan.json",
+      "decision": "INF-001",
+      "expected_classification": "BLOCK"
+    },
+    {
+      "id": "U2",
+      "phase": 0,
+      "fixture": "fixtures/update-to-private-ssh.plan.json",
+      "decision": "INF-001",
+      "expected_classification": "PASS",
+      "expected_note": "evaluated changes only"
+    },
+    {
+      "id": "U3",
+      "phase": 0,
+      "fixture": null,
+      "test_kind": "fixture-mutation",
+      "decision": "INF-001",
+      "expected_classification": "BLOCK",
+      "expected_note": "description-only update on a violating rule"
+    },
+    {
+      "id": "U4",
+      "phase": 0,
+      "fixture": "fixtures/delete-violating.plan.json",
+      "decision": "INF-001",
+      "expected_classification": "PASS",
+      "expected_note": "evaluated change removes the violation"
+    },
+    {
+      "id": "U5",
+      "phase": 0,
+      "fixture": null,
+      "test_kind": "fixture-mutation",
+      "decision": "INF-001",
+      "expected_classification": "BLOCK",
+      "expected_note": "replace action evaluated on the create side"
+    },
+    {
+      "id": "U6",
+      "phase": 0,
+      "fixture": "fixtures/inline-sg-update.plan.json",
+      "decision": "INF-001",
+      "expected_classification": "UNEVALUATED",
+      "expected_note": "inline security-group update is unsupported"
+    }
+  ],
+  "excluded_phase1": [
+    "E8",
+    "H1",
+    "H2",
+    "H3",
+    "H4",
+    "H5",
+    "H6",
+    "H7"
+  ]
+}

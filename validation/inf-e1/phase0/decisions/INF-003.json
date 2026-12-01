@@ -1,0 +1,20 @@
+{
+  "schema": "mneme.inf-e1.decision/v0",
+  "decision_id": "INF-003",
+  "fixture_version": "v1",
+  "authority": "synthetic-fixture-only",
+  "statement": "No unrestricted outbound internet access across all protocols and ports.",
+  "constraints": [
+    "Do not allow an all-protocol egress rule to 0.0.0.0/0.",
+    "Do not allow an all-protocol egress rule to ::/0.",
+    "Aggregate-only egress reachability is outside Phase 0 and must be UNEVALUATED."
+  ],
+  "external_control": {
+    "kind": "opa",
+    "entrypoint": "inf_e1/unrestricted_egress/decision",
+    "policy_version": "v1"
+  },
+  "canonical_decision_version_id": null,
+  "canonical_rule_id": null,
+  "notes": "Synthetic Phase 0 fixture. Not a Mneme product decision."
+}

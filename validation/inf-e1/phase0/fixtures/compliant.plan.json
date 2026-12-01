@@ -1,0 +1,75 @@
+{
+  "format_version": "1.2",
+  "terraform_version": "1.17.0",
+  "applyable": true,
+  "complete": true,
+  "errored": false,
+  "resource_changes": [
+    {
+      "address": "aws_vpc_security_group_ingress_rule.ssh_private",
+      "mode": "managed",
+      "type": "aws_vpc_security_group_ingress_rule",
+      "name": "ssh_private",
+      "provider_name": "aws",
+      "change": {
+        "actions": ["create"],
+        "before": null,
+        "after": {
+          "security_group_id": "sg-0123456789abcdef0",
+          "cidr_ipv4": "10.0.0.0/8",
+          "cidr_ipv6": null,
+          "from_port": 22,
+          "to_port": 22,
+          "ip_protocol": "tcp",
+          "prefix_list_id": null,
+          "referenced_security_group_id": null
+        },
+        "after_unknown": {}
+      }
+    },
+    {
+      "address": "aws_vpc_security_group_ingress_rule.postgres_private",
+      "mode": "managed",
+      "type": "aws_vpc_security_group_ingress_rule",
+      "name": "postgres_private",
+      "provider_name": "aws",
+      "change": {
+        "actions": ["create"],
+        "before": null,
+        "after": {
+          "security_group_id": "sg-0123456789abcdef0",
+          "cidr_ipv4": "10.0.0.0/8",
+          "cidr_ipv6": null,
+          "from_port": 5432,
+          "to_port": 5432,
+          "ip_protocol": "tcp",
+          "prefix_list_id": null,
+          "referenced_security_group_id": null
+        },
+        "after_unknown": {}
+      }
+    },
+    {
+      "address": "aws_vpc_security_group_egress_rule.https_private",
+      "mode": "managed",
+      "type": "aws_vpc_security_group_egress_rule",
+      "name": "https_private",
+      "provider_name": "aws",
+      "change": {
+        "actions": ["create"],
+        "before": null,
+        "after": {
+          "security_group_id": "sg-0123456789abcdef0",
+          "cidr_ipv4": "10.0.0.0/8",
+          "cidr_ipv6": null,
+          "from_port": 443,
+          "to_port": 443,
+          "ip_protocol": "tcp",
+          "prefix_list_id": null,
+          "referenced_security_group_id": null
+        },
+        "after_unknown": {}
+      }
+    }
+  ]
+}
