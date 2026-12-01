@@ -96,13 +96,13 @@ def test_e6_injects_missing_inactive_and_substituted_bindings(summary):
     assert entry["variants"][2]["decisions"]["INF-002"]["binding_status"] == "invalid"
 
 
-def test_e7_injects_subject_head_and_stale_plan_faults(summary):
+def test_e7_injects_revision_and_stale_plan_faults(summary):
     document, _ = summary
     entry = case(document, "E7")
-    assert [value["name"] for value in entry["variants"]] == ["head_mismatch", "stale_plan"]
+    assert [value["name"] for value in entry["variants"]] == ["revision_mismatch", "stale_plan"]
     assert all(value["final_classification"] == "REJECT_EVIDENCE" for value in entry["variants"])
-    assert entry["variants"][0]["subject"]["head_status"] == "mismatch"
-    assert entry["variants"][0]["subject"]["status"] == "mismatch"
+    assert entry["variants"][0]["subject"]["revision_status"] == "mismatch"
+    assert entry["variants"][0]["subject"]["observed_revision"] == "f" * 40
     assert entry["variants"][1]["provenance_verification"]["valid"] is False
     assert entry["variants"][1]["subject"]["status"] == "mismatch"
 
@@ -163,7 +163,7 @@ def test_final_mode_blocks_without_owner_approval(tmp_path):
         str(output),
         "--isolation-record",
         str(record_path),
-        "--expected-head",
+        "--expected-revision",
         "a" * 40,
     ])
     assert code == 2

@@ -1,9 +1,11 @@
 # Phase 0 implementation state
 
-**Status:** Implementation corrected after independent review. Development and
-regression execution pass. Final PASS evidence is **not** claimed and the final
-acceptance matrix has **not** been run: the candidate decision/policy binding is
-unbound pending owner approval.
+**Status:** Implementation corrected after independent review, including the
+R1 repository-revision and R2 owner-approval trust-boundary follow-ups.
+Development and targeted regression execution pass. Final PASS evidence is
+**not** claimed and the final acceptance matrix has **not** been run: the
+candidate decision/policy binding is still unbound and no owner approval has
+been supplied.
 
 The independent review's blocking findings B1-B6 are addressed in this tree:
 
@@ -15,6 +17,13 @@ The independent review's blocking findings B1-B6 are addressed in this tree:
 | B4 config/toolchain integrity | The config lock pins the policy bundle, entrypoint manifest, OPA capabilities, exclusions manifest, fixture provenance, toolchain lock, canonical decision memory and frozen expectations. Approved OPA/Terraform/provider hashes and every fixture provenance hash are enforced at execution time. |
 | B5 fail-closed execution | No execution-validity or subject defaults remain. Placeholder digests, missing fields, wrong argv/entrypoint/paths, hash mismatches, non-zero exits, signals, unordered timestamps and stdout/decision mismatches are rejected. Negative regression tests exercise the real verifier. |
 | B6 offline isolation | The final path is pinned `linux/amd64` OPA in `docker --network none`, with a measured DNS/TCP probe inside the same container. Native Windows execution records `native_unverified` and cannot produce final evidence. |
+
+The follow-up trust-boundary review's R1-R2 findings are also addressed:
+
+| Finding | Correction |
+|---|---|
+| R1 repository revision | The fallback from expected to observed revision is removed. The isolated wrapper independently verifies `HEAD` and a clean worktree, creates a tracked-files-only snapshot from that exact revision, records its SHA-256, and mounts it read-only. The matrix verifies the revision record, snapshot digest, clean flag and read-only mount before final eligibility. Missing, mismatched or dirty evidence blocks final eligibility. |
+| R2 approval trust anchor | An external owner-approval document must name the exact implementation revision, `experiment.lock.json` SHA-256, policy digest and the three canonical decision/version/entrypoint tuples. The committed candidate stays `unbound`; a valid external approval is transformed into a derived binding set for the final run. A changed config input or regenerated lock invalidates the approval. Approval evidence is mounted separately from the implementation snapshot. Structural validation and independently reviewed human approval are reported as separate fields. |
 
 ## Toolchain
 
@@ -83,10 +92,75 @@ exposes `http.send`, `net.lookup_ip_addr` or `opa.runtime`.
 | `adapter/binding.py` | canonical Decision Index resolution and binding validation |
 | `adapter/integrity.py` | toolchain, config-lock, capabilities and provenance enforcement |
 | `adapter/isolation.py` | isolation record verification and live probe |
-| `run_matrix.py` | frozen 23-case matrix runner with genuine fault injection |
+| `adapter/revision.py` | clean-revision verification, snapshot creation and digest binding |
+| `adapter/approval.py` | external owner-approval validation and derived binding set |
+| `run_matrix.py` | frozen 23-case matrix runner with genuine fault injection and final gates |
 | `fixture-memory/project_memory.json` | isolated canonical decision versions |
 | `policy/bindings/candidate.json` | unbound candidate decision/policy binding |
 | `experiment.lock.json` | approved evaluation-input lock (not an approval) |
+
+## Repository revision and execution snapshot
+
+The final run does not trust a caller-supplied observed revision. The isolated
+wrapper runs `git rev-parse HEAD` and `git status --porcelain
+--untracked-files=all` on the host, requires the expected full 40-hex revision
+and a clean worktree, and creates a tracked-files-only snapshot with
+`git archive` from that exact revision. The snapshot is mounted read-only at
+`/experiment`; the wrapper records the revision, clean flag, commit timestamp
+and snapshot SHA-256. The matrix recomputes the snapshot digest, requires the
+read-only mount (`/proc/self/mountinfo`) and rejects missing, mismatched, dirty
+or digest-mismatched records. A development run without a revision record is
+`unverified`, never silently promoted to the expected revision.
+
+## Owner approval trust anchor
+
+The final run requires an **external** owner-approval document, mounted
+separately from the implementation snapshot. It must contain:
+
+```json
+{
+  "schema": "mneme.inf-e1.owner-approval/v0",
+  "phase": 0,
+  "status": "approved",
+  "implementation_revision": "<40-hex reviewed revision>",
+  "config_lock_sha256": "<sha256 of experiment.lock.json>",
+  "policy_digest": "6e4f7616186bc7506fe66c0df1ac03d73e96867bd48dbe3a1359b118541016ce",
+  "bindings": [
+    {
+      "decision_id": "INF-001",
+      "decision_version_id": "dver-84c87cde38c20ab2669cdaa56d4f61e0",
+      "external_policy_entrypoint": "inf_e1/admin_ingress/decision"
+    },
+    {
+      "decision_id": "INF-002",
+      "decision_version_id": "dver-d073c2bc3c4dbde4372cff4ff6e8a11d",
+      "external_policy_entrypoint": "inf_e1/database_ingress/decision"
+    },
+    {
+      "decision_id": "INF-003",
+      "decision_version_id": "dver-7e230c574824d5c00bdfb64e6b203483",
+      "external_policy_entrypoint": "inf_e1/unrestricted_egress/decision"
+    }
+  ],
+  "approval": {
+    "approved_by": "<named human owner>",
+    "approved_at": "<RFC 3339 UTC, after the revision commit>",
+    "approval_reference": "<durable review reference>"
+  }
+}
+```
+
+The committed candidate binding is never rewritten by this document. The
+matrix validates the external approval against the candidate tuple and current
+configuration lock, then derives an in-memory/output binding set for that run.
+Changing an approved policy/config input or regenerating `experiment.lock.json`
+changes the lock digest and invalidates the approval. The approval document
+must be outside the snapshot; an approval path inside the snapshot is rejected.
+The tool validates structure and consistency only; the reviewer must separately
+confirm that the named human actually approved the tuple. Evidence records
+`human_approval_source: external_document` and
+`human_approval_authenticated: false`.
+
 
 ## Policy digest and binding
 
@@ -105,11 +179,15 @@ Candidate decision versions are unchanged:
 | INF-003 | `dver-7e230c574824d5c00bdfb64e6b203483` |
 
 The candidate binding has null approval fields and `status: unbound`. It is not
-authorization. A named owner must approve the exact tuple before a final
-PASS-producing matrix run. Any change to the policy digest or a decision
-version invalidates the candidate. The binding validator additionally rejects
-duplicate, stale, malformed, inactive, approval-before-policy-freeze and
-substituted bindings.
+authorization. A named owner must approve the external tuple
+`(implementation_revision, experiment.lock.json SHA-256, policy_digest,
+INF-001/002/003 decision_version_id + external_policy_entrypoint)` before a
+final PASS-producing matrix run. The current configuration-lock digest is
+`2cadff9080c99ade50e7cb0222d531a7ab4de218f455396fb62aaa271b108121`.
+Any change to the policy digest, a decision version or a pinned configuration
+input invalidates the candidate and the external approval. The binding
+validator additionally rejects duplicate, stale, malformed, inactive,
+approval-before-policy-freeze and substituted bindings.
 
 ## Genuine fault injection
 
@@ -151,17 +229,17 @@ python validation/inf-e1/phase0/harness/isolated.py --development \
   --opa-linux <pinned-linux-opa> \
   --terraform <pinned-terraform> \
   --provider-zip <pinned-provider-archive> \
-  --expected-head <head-sha> \
+  --expected-revision <reviewed-head-sha> \
   --output <temp-dir>
 ```
 
-Result: 23/23 development rows match inside `docker --network none`;
-`isolation.mode=docker_network_none`, `isolation.verified=true`, and the live
-probe inside the experiment container returned
-`dns=blocked:gaierror`, `tcp=blocked:OSError`. The subject head was `verified`
-against the supplied head SHA. `phase0_pass` remains `false` because the binding
-is unbound. A separate positive-control probe under `--network bridge` resolved
-DNS and connected to TCP 443, demonstrating the probe detects reachability.
+Result: 23/23 development rows match inside `docker --network none` from the
+read-only snapshot; `isolation.mode=docker_network_none`,
+`isolation.verified=true`, the live probe returned DNS/TCP blocked, and the
+revision record matched the snapshot digest and expected revision.
+`phase0_pass` remains `false` because no external owner approval is supplied.
+A separate positive-control probe under `--network bridge` resolved DNS and
+connected to TCP 443, demonstrating the probe detects reachability.
 
 Regression tests:
 
@@ -169,13 +247,14 @@ Regression tests:
 python -m pytest validation/inf-e1/phase0/adapter/tests -q
 ```
 
-Result at the current implementation: `67 passed`. The tests exercise the real
-binding validator, execution verifier, config/toolchain/provenance checks, the
-23-case matrix fault injections and the final-mode fail-closed gate.
+Result at the current implementation: `95 passed`. The tests exercise the real
+binding validator, revision/snapshot verifier, external owner-approval
+validator, execution verifier, config/toolchain/provenance checks, the 23-case
+matrix fault injections and the final-mode fail-closed gates.
 
-Final-mode fail-closed check: a `--final` invocation with the isolation record
-and approved toolchain hashes present still exits `2` before running the matrix,
-because `binding set status is 'unbound'`. No `summary.json` is written and no
+Final-mode fail-closed check: a `--final` invocation without a verified revision
+record, without the external owner approval, or while the candidate binding is
+unbound exits `2` before running the matrix. No `summary.json` is written and no
 PASS is claimed.
 
 ## Known limitations

@@ -37,9 +37,14 @@ only with a qualifying direct harness capture.
   "subject": {
     "repository": "...",
     "base_sha": "...",
-    "head_sha": "...",
-    "merge_base": "...",
-    "plan_binary_sha256": null,
+    "expected_revision": "...",
+    "observed_revision": "...",
+    "revision_status": "verified",
+    "revision_verified": true,
+    "snapshot_sha256": "...",
+    "snapshot_clean": true,
+    "snapshot_read_only": true,
+    "commit_timestamp": "...",
     "plan_json_sha256": "...",
     "opa_input_sha256": "...",
     "resource_address": "..."
@@ -155,6 +160,15 @@ only with a qualifying direct harness capture.
 - For a final run, `isolation.mode` is `docker_network_none`,
   `isolation.verified` is true, and the live probe shows DNS and TCP blocked.
   Native `native_unverified` evidence cannot support final PASS.
+- `subject` carries the expected and observed implementation revision, the
+  revision verification status, snapshot SHA-256, clean flag, read-only flag and
+  commit timestamp. There is no fallback from expected to observed revision.
+  Missing, mismatched or dirty revision evidence is non-PASS and blocks final
+  eligibility.
+- `decision_policy_binding.approval_evidence` distinguishes structural
+  validation from human approval. A final-run approval is an external document
+  naming the revision, configuration-lock hash, policy digest and three
+  decision tuples; the tool records that it did not authenticate the human.
 - `fault_injection` is non-null for E5/E6/E7/E9/E10 and identifies the injected
   input and the production path that rejected it. It is not an assigned
   classification.

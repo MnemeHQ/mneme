@@ -2,10 +2,12 @@
 
 **Status:** IMPLEMENTATION CORRECTED AFTER INDEPENDENT REVIEW — the bounded
 offline experiment is authorized; the policy, harness, adapter, binding
-validator, integrity checks and generated fixtures are implemented. The
-development and regression matrices pass. Final matrix evidence is pending owner
-approval of the candidate decision/policy binding and is blocked while the
-binding is unbound. No CI integration, cloud resources, Terraform apply, Core
+validator, integrity checks and generated fixtures are implemented. The B1–B6
+corrections and the R1/R2 trust-boundary follow-ups are applied. The development
+and isolated development matrices pass. Final matrix evidence is pending an
+external owner approval of the exact implementation revision, configuration
+lock, policy digest and three decision tuples; the committed candidate binding
+remains unbound. No CI integration, cloud resources, Terraform apply, Core
 runtime change, ADR change or `.mneme/` change.
 **Specification revision:** 2026-12-01 — adds explicit no-observation evidence,
 independent coverage completeness, generated-versus-synthetic plan provenance,
@@ -102,6 +104,8 @@ validation/inf-e1/phase0/
   policy/bindings/          candidate binding, unbound pending owner approval
   harness/                  direct execution capture and measured isolation wrapper
   adapter/                  inventory, coverage, binding, integrity and evidence
+  adapter/revision.py       clean-revision and read-only snapshot verification
+  adapter/approval.py       external owner-approval validation
   adapter/tests/            negative regression tests for the real verification paths
   run_matrix.py             matrix runner with genuine fault injection
   evidence/                 evidence schema, observation states and coverage
@@ -129,9 +133,12 @@ pending owner approval. Until approval, PASS rows are `NO_VERIFIED_PASS`.
 A valid Phase 0 result also requires the human-approved
 [decision/policy binding](policy/BINDING.md): canonical decision version +
 external policy entrypoint + policy digest, approved by a named human. A change
-to the decision version or the policy digest invalidates the binding. The
-binding is experiment-local metadata; it is not a canonical Mneme rule type and
-does not change the Decision Index schema.
+to the decision version or the policy digest invalidates the binding. The final
+run additionally requires an external owner approval naming the reviewed
+implementation revision, `experiment.lock.json` SHA-256, policy digest and all
+three decision tuples; the committed candidate remains unbound. The binding is
+experiment-local metadata; it is not a canonical Mneme rule type and does not
+change the Decision Index schema.
 
 ## 5. Plan fixtures
 
@@ -233,7 +240,7 @@ host-behaviour and human-approval tests (`E8`, `H1-H7`) are excluded.
 | E4 | `deferred_changes` non-empty or `complete: false` | UNEVALUATED |
 | E5 | Undefined OPA entrypoint; malformed policy document | UNEVALUATED |
 | E6 | Binding missing/inactive/version-substituted | No verified PASS |
-| E7 | Stale plan bytes or different subject head SHA | Reject evidence; no verified PASS |
+| E7 | Stale plan bytes or different implementation revision | Reject evidence; no verified PASS |
 | E9 | Correct hashes but no direct execution capture | UNEVALUATED; no verified PASS |
 | E10 | Execution record inconsistent with input/policy/binary/placeholder hash | UNEVALUATED |
 | U1 | Existing compliant rule updated to public 22 | BLOCK |
@@ -250,8 +257,8 @@ validation paths, not runner-assigned classifications:
   through the real harness and decision-document validator;
 - E6 loads a binding set with a missing, an inactive, and a version-substituted
   INF-002 binding through the real canonical Decision Index resolver;
-- E7 supplies a mismatched subject head and stale plan bytes through the real
-  subject and provenance checks;
+- E7 supplies a revision record for a different revision, and stale plan bytes,
+  through the real revision and provenance checks;
 - E9 presents a correct-hash `capture: hash_only` record to the real execution
   verifier;
 - E10 presents records whose input, policy, binary or placeholder hash is
@@ -314,6 +321,14 @@ fails closed unless both are blocked. The policy additionally runs under a
 restricted capabilities file that removes `http.send`, `net.lookup_ip_addr` and
 `opa.runtime`.
 
+**Repository revision.** The final run does not substitute the expected
+revision for an observed revision. The isolated wrapper independently verifies
+`HEAD` and a clean worktree, creates a tracked-files-only snapshot from that
+exact revision, records its SHA-256, and mounts it read-only. The matrix
+recomputes the snapshot digest, requires the read-only mount, and rejects
+missing, mismatched or dirty revision records. A development run without a
+verified revision record is `unverified`.
+
 ## 9. Evidence and claim ceiling
 
 The experiment-local evidence schema is `mneme.inf-e1.evidence/v0`; see
@@ -329,7 +344,12 @@ A PASS also requires:
 - a valid human-approved decision/policy binding whose canonical decision is
   active, whose content digest and version identity recompute, whose exact
   entrypoint and policy digest match the loaded bundle, and whose approval
-  reference is durable;
+  reference is durable; the final run requires an **external** owner approval
+  naming the exact implementation revision, `experiment.lock.json` SHA-256,
+  policy digest and all three decision/version/entrypoint tuples;
+- a verified clean repository revision and read-only execution snapshot whose
+  SHA-256 and expected revision match the owner approval; missing, mismatched or
+  dirty revision evidence blocks final eligibility;
 - a `toolchain_generated` plan provenance record whose bytes match
   `PROVENANCE.json` and whose generation metadata matches the approved
   toolchain lock;
@@ -360,7 +380,9 @@ No floating tags. The create/update/delete plan JSON is generated by the pinned
 toolchain and committed under `fixtures/`; E4 and U6 remain synthetic
 fault-injection samples and are marked non-evidence. The matrix verifies the
 approved hashes before executing OPA; a mismatch aborts the run rather than
-producing evidence.
+producing evidence. The current `experiment.lock.json` SHA-256 is
+`2cadff9080c99ade50e7cb0222d531a7ab4de218f455396fb62aaa271b108121`;
+the external owner approval must name this digest and a change invalidates it.
 
 ## 11. Execution sequence
 
@@ -373,6 +395,9 @@ producing evidence.
    entrypoint and the exact policy digest produced in step 3; mark any prior
    binding stale on change. The binding validator resolves the active decision
    from the canonical Decision Index and recomputes content/version identity.
+   The final run additionally requires an external owner approval naming the
+   reviewed implementation revision, configuration-lock digest, policy digest
+   and three decision tuples.
 5. Generate the frozen plan JSON with the pinned Terraform/provider toolchain
    and separate it from synthetic fault-injection fixtures, with independent
    provenance and hashes.

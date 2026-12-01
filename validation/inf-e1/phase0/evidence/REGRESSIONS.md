@@ -34,6 +34,12 @@ coverage, applicability, deletion, binding and provenance corrections.
 | R26 | A fixture's bytes differ from `PROVENANCE.json`, or the provenance document/fixture-set digest differs from the config lock | Matrix aborts or classifies as rejected evidence; no PASS. |
 | R27 | The capabilities file still exposes `http.send`, `net.lookup_ip_addr` or `opa.runtime` | Config-integrity failure; matrix aborts. |
 | R28 | The final run lacks measured `docker --network none` DNS/TCP blocking | Final preconditions fail; no PASS summary is written. |
+| R29 | The final run has no revision record, or the record revision differs from the expected revision | Final preconditions fail; no PASS; no observed-revision fallback. |
+| R30 | The revision record attests a dirty worktree or untracked source | Final preconditions fail. |
+| R31 | The execution snapshot digest differs from the revision record, or the snapshot is not mounted read-only | Final preconditions fail. |
+| R32 | The external owner approval is missing, or names the wrong implementation revision, configuration-lock SHA-256, policy digest or decision tuple | Final binding is not approved; no PASS. |
+| R33 | The configuration lock is regenerated after approval | Approval `config_lock_sha256` no longer matches; approval invalidated. |
+| R34 | Owner approval evidence is placed inside the implementation snapshot | Final run blocked; approval must remain external. |
 
 These are specification cases only. No evaluator, OPA policy, Terraform plan or
 canonical fixture memory is created or executed here.

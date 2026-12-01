@@ -1,14 +1,15 @@
 """Run the Phase 0 matrix inside a measured ``docker --network none`` container.
 
 Native Windows execution cannot enforce OS-level network isolation. This wrapper
-starts the pinned linux/amd64 OPA and the matrix runner in a container with no
-network interface, measures that DNS and TCP are both blocked, and writes the
-isolation record consumed by the matrix. Final mode refuses to start unless the
-container probe and the approved toolchain hashes are verified.
+independently verifies the clean repository revision, creates a read-only
+snapshot from that exact revision, starts the matrix inside a no-network
+container from the snapshot, and measures that DNS and TCP are blocked.
 
-The container image and Linux OPA binary are pinned in the toolchain/config
-locks. The experiment still does not execute Terraform, apply changes, call a
-cloud API or merge anything.
+The owner approval is mounted separately from the implementation snapshot so
+that approving a revision does not require embedding the approval inside the
+same commit. Final mode fails closed on a missing/mismatched revision, a dirty
+source tree, a snapshot mismatch, a missing owner approval or a failed network
+probe.
 """
 from __future__ import annotations
 
@@ -16,13 +17,21 @@ import argparse
 import datetime as dt
 import hashlib
 import json
+import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+REPO_ROOT = ROOT.parents[2]
 TOOLCHAIN_LOCK = ROOT / "toolchain.lock.json"
 CONFIG_LOCK = ROOT / "experiment.lock.json"
+
+if __package__ in (None, ""):
+    sys.path.insert(0, str(ROOT))
+
+from adapter.revision import create_snapshot, verify_repository_revision
 
 
 def load_json(path: Path) -> dict:
@@ -41,6 +50,11 @@ def docker(*args: str, check: bool = True) -> subprocess.CompletedProcess:
     return subprocess.run(["docker", *args], capture_output=True, text=True, check=check)
 
 
+def block(reason: str, **extra) -> int:
+    print(json.dumps({"blocked": True, "reason": reason, **extra}, indent=2))
+    return 2
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     mode = ap.add_mutually_exclusive_group(required=True)
@@ -50,7 +64,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--terraform", type=Path)
     ap.add_argument("--provider-zip", type=Path)
     ap.add_argument("--output", type=Path, required=True)
-    ap.add_argument("--expected-head")
+    ap.add_argument("--expected-revision")
+    ap.add_argument("--owner-approval", type=Path)
     ap.add_argument("--control-probe", action="store_true")
     args = ap.parse_args(argv)
 
@@ -59,95 +74,148 @@ def main(argv: list[str] | None = None) -> int:
     expected_opa = toolchain.get("opa", {}).get("linux_amd64", {}).get("sha256")
     expected_image = config.get("isolation", {}).get("container_image")
     if not expected_opa or not expected_image:
-        print(json.dumps({"blocked": True, "reason": "isolation tools are not pinned"}))
-        return 2
+        return block("isolation tools are not pinned")
     if not args.opa_linux.is_file():
-        print(json.dumps({
-            "blocked": True,
-            "reason": "Linux OPA binary is missing",
-            "path": str(args.opa_linux),
-        }))
-        return 2
+        return block("Linux OPA binary is missing", path=str(args.opa_linux))
     actual_opa = hashlib.sha256(args.opa_linux.read_bytes()).hexdigest()
     if actual_opa != expected_opa:
-        print(json.dumps({
-            "blocked": True,
-            "reason": "Linux OPA binary hash does not match the approved toolchain lock",
-            "expected": expected_opa,
-            "actual": actual_opa,
-        }))
-        return 2
+        return block(
+            "Linux OPA binary hash does not match the approved toolchain lock",
+            expected=expected_opa,
+            actual=actual_opa,
+        )
 
     if args.terraform is not None:
         expected_terraform = toolchain.get("terraform", {}).get("binary_sha256")
         actual_terraform = hashlib.sha256(args.terraform.read_bytes()).hexdigest()
         if actual_terraform != expected_terraform:
-            print(json.dumps({
-                "blocked": True,
-                "reason": "Terraform binary hash does not match the approved toolchain lock",
-                "expected": expected_terraform,
-                "actual": actual_terraform,
-            }))
-            return 2
+            return block(
+                "Terraform binary hash does not match the approved toolchain lock",
+                expected=expected_terraform,
+                actual=actual_terraform,
+            )
     if args.provider_zip is not None:
         expected_provider = toolchain.get("aws_provider", {}).get("sha256")
         actual_provider = hashlib.sha256(args.provider_zip.read_bytes()).hexdigest()
         if actual_provider != expected_provider:
-            print(json.dumps({
-                "blocked": True,
-                "reason": "AWS provider archive hash does not match the approved toolchain lock",
-                "expected": expected_provider,
-                "actual": actual_provider,
-            }))
-            return 2
+            return block(
+                "AWS provider archive hash does not match the approved toolchain lock",
+                expected=expected_provider,
+                actual=actual_provider,
+            )
+
+    if args.final:
+        if not args.expected_revision:
+            return block("a final run requires --expected-revision")
+        if args.owner_approval is None:
+            return block("a final run requires --owner-approval")
+
+    repository = None
+    snapshot_record = None
+    snapshot_dir = None
+    exec_root = ROOT
+    if args.expected_revision:
+        repository = verify_repository_revision(REPO_ROOT, args.expected_revision)
+        if not repository.valid:
+            if args.final:
+                return block(
+                    "clean repository revision verification failed",
+                    repository=repository.as_dict(),
+                )
+        else:
+            snapshot_dir = Path(tempfile.mkdtemp(prefix="inf-e1-snapshot-"))
+            exec_root = snapshot_dir / "validation" / "inf-e1" / "phase0"
+            try:
+                snapshot_record = create_snapshot(
+                    repo_root=REPO_ROOT,
+                    revision=args.expected_revision,
+                    destination=snapshot_dir,
+                    snapshot_path=exec_root,
+                )
+            except (OSError, RuntimeError, ValueError) as exc:
+                if snapshot_dir is not None:
+                    shutil.rmtree(snapshot_dir, ignore_errors=True)
+                return block("read-only execution snapshot could not be created", detail=str(exc))
+    elif args.final:
+        return block("a final run requires --expected-revision")
+
+    approval_mount: list[str] = []
+    approval_arg = ""
+    if args.owner_approval is not None:
+        approval_path = args.owner_approval.resolve()
+        try:
+            inside = approval_path.is_relative_to(ROOT.resolve()) or (
+                snapshot_dir is not None
+                and approval_path.is_relative_to(snapshot_dir.resolve())
+            )
+        except OSError:
+            inside = False
+        if inside:
+            if snapshot_dir is not None:
+                shutil.rmtree(snapshot_dir, ignore_errors=True)
+            return block(
+                "owner approval evidence must be outside the implementation snapshot"
+            )
+        approval_mount = ["-v", f"{approval_path}:/approval/owner-approval.json:ro"]
+        approval_arg = "--owner-approval /approval/owner-approval.json "
 
     try:
         docker("info", "--format", "{{.OSType}}")
     except (OSError, subprocess.CalledProcessError) as exc:
-        print(json.dumps({
-            "blocked": True,
-            "reason": "docker is unavailable; OS-level network isolation cannot be enforced",
-            "detail": str(exc),
-        }))
-        return 2
+        if snapshot_dir is not None:
+            shutil.rmtree(snapshot_dir, ignore_errors=True)
+        return block(
+            "docker is unavailable; OS-level network isolation cannot be enforced",
+            detail=str(exc),
+        )
 
     args.output.mkdir(parents=True, exist_ok=True)
+    revision_arg = ""
+    if snapshot_record is not None:
+        revision_path = args.output / "revision.json"
+        revision_path.write_text(
+            json.dumps(snapshot_record, indent=2, sort_keys=True) + "\n",
+            encoding="utf-8",
+            newline="\n",
+        )
+        revision_arg = (
+            "--revision-record /out/revision.json "
+            f"--expected-revision {snapshot_record['revision']} "
+        )
+
     probe_cmd = [
         "run",
         "--rm",
         "--network",
         "none",
         "-v",
-        f"{ROOT}:/experiment:ro",
+        f"{exec_root}:/experiment:ro",
         expected_image,
         "python",
         "/experiment/harness/netprobe.py",
     ]
     probe = subprocess.run(["docker", *probe_cmd], capture_output=True, text=True, check=False)
     if probe.returncode != 0:
-        print(json.dumps({
-            "blocked": True,
-            "reason": "the isolated container did not prove DNS/TCP blocking",
-            "stdout": probe.stdout,
-            "stderr": probe.stderr,
-        }))
-        return 2
+        if snapshot_dir is not None:
+            shutil.rmtree(snapshot_dir, ignore_errors=True)
+        return block(
+            "the isolated container did not prove DNS/TCP blocking",
+            stdout=probe.stdout,
+            stderr=probe.stderr,
+        )
     try:
         probe_result = json.loads(probe.stdout)
     except ValueError:
-        print(json.dumps({
-            "blocked": True,
-            "reason": "the isolation probe returned non-JSON output",
-            "stdout": probe.stdout,
-        }))
-        return 2
+        if snapshot_dir is not None:
+            shutil.rmtree(snapshot_dir, ignore_errors=True)
+        return block("the isolation probe returned non-JSON output", stdout=probe.stdout)
     if not probe_result.get("blocked"):
-        print(json.dumps({
-            "blocked": True,
-            "reason": "the isolated container had network reachability",
-            "probe": probe_result,
-        }))
-        return 2
+        if snapshot_dir is not None:
+            shutil.rmtree(snapshot_dir, ignore_errors=True)
+        return block(
+            "the isolated container had network reachability",
+            probe=probe_result,
+        )
 
     control = None
     if args.control_probe:
@@ -159,7 +227,7 @@ def main(argv: list[str] | None = None) -> int:
                 "--network",
                 "bridge",
                 "-v",
-                f"{ROOT}:/experiment:ro",
+                f"{exec_root}:/experiment:ro",
                 expected_image,
                 "python",
                 "/experiment/harness/netprobe.py",
@@ -183,6 +251,13 @@ def main(argv: list[str] | None = None) -> int:
         "control_probe": control,
         "measured_at": utc_now(),
         "runtime": "docker",
+        "execution_snapshot": str(exec_root),
+        "execution_snapshot_sha256": (
+            snapshot_record["snapshot_sha256"] if snapshot_record else None
+        ),
+        "implementation_revision": (
+            snapshot_record["revision"] if snapshot_record else None
+        ),
     }
     isolation_path = args.output / "isolation.json"
     isolation_path.write_text(
@@ -206,12 +281,13 @@ def main(argv: list[str] | None = None) -> int:
         "--network",
         "none",
         "-v",
-        f"{ROOT}:/experiment:ro",
+        f"{exec_root}:/experiment:ro",
         "-v",
         f"{args.output}:/out",
         "-v",
         f"{args.opa_linux}:/opt/opa-src:ro",
         *extra_mounts,
+        *approval_mount,
         "-e",
         "PYTHONDONTWRITEBYTECODE=1",
         expected_image,
@@ -222,22 +298,24 @@ def main(argv: list[str] | None = None) -> int:
         f"--{'final' if args.final else 'development'} "
         "--opa /tmp/opa --output /out --isolation-record /out/isolation.json "
         "--require-isolation "
-        + extra_matrix_args
-        + (f"--expected-head {args.expected_head} " if args.expected_head else ""),
+        + revision_arg
+        + approval_arg
+        + extra_matrix_args,
     ]
-    result = subprocess.run(["docker", *matrix_args], text=True, check=False)
+    try:
+        result = subprocess.run(["docker", *matrix_args], text=True, check=False)
+    finally:
+        if snapshot_dir is not None:
+            shutil.rmtree(snapshot_dir, ignore_errors=True)
     if result.returncode != 0:
-        print(json.dumps({
-            "blocked": result.returncode == 2,
-            "reason": "matrix container exited non-zero",
-            "exit_code": result.returncode,
-            "isolation": isolation,
-        }, indent=2))
-        return result.returncode
+        return block(
+            "matrix container exited non-zero",
+            exit_code=result.returncode,
+            isolation=isolation,
+        ) if result.returncode == 2 else result.returncode
     summary_path = args.output / "summary.json"
     if not summary_path.is_file():
-        print(json.dumps({"blocked": True, "reason": "matrix did not write summary.json"}))
-        return 2
+        return block("matrix did not write summary.json")
     summary = load_json(summary_path)
     print(json.dumps({
         "phase0_pass": summary.get("phase0_pass"),

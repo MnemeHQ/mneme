@@ -13,9 +13,12 @@ a genuine fault injection into the production validation path:
 * E10 presents a record with a tampered input, policy, binary or placeholder
   hash to the real execution verifier.
 
-Final mode fails closed unless the binding is approved, the subject head and
-toolchain are verified, and a measured ``docker --network none`` isolation
-record is present. Development mode is not final evidence.
+Final mode fails closed unless the binding is approved by an external owner
+document naming the exact implementation revision, configuration-lock digest,
+policy digest and three decision tuples; the revision record verifies a clean,
+read-only snapshot of that exact revision; and a measured
+``docker --network none`` isolation record is present. Development mode is not
+final evidence.
 """
 from __future__ import annotations
 
@@ -47,6 +50,7 @@ from adapter.adapter import (
     verify_execution,
     write_json,
 )
+from adapter.approval import validate_owner_approval
 from adapter.binding import (
     BindingSetResult,
     binding_id_of,
@@ -69,6 +73,7 @@ from adapter.isolation import (
     probe_network,
     unverified_record,
 )
+from adapter.revision import snapshot_digest, verify_revision_record
 from harness.run_opa import HarnessViolation
 from harness.run_opa import run as run_opa
 
@@ -111,9 +116,8 @@ class VariantSpec:
     entrypoint_sources: dict[str, Path] | None = None
     bindings: BindingSetResult | None = None
     memory: dict[str, Any] | None = None
-    subject_status: str | None = None
-    expected_head: str | None = None
-    observed_head: str | None = None
+    expected_revision: str | None = None
+    revision_record: dict[str, Any] | None = None
     execution_transform: Callable[[dict[str, Any], Any, Path], dict[str, Any]] | None = None
     expected_policy_digest: str | None = None
 
@@ -131,8 +135,8 @@ class BaseCase:
     entrypoint_sources: dict[str, Path]
     bindings: BindingSetResult
     memory: dict[str, Any]
-    expected_head: str | None
-    observed_head: str | None
+    expected_revision: str | None
+    revision_record: dict[str, Any] | None
 
 
 @dataclass
@@ -140,16 +144,14 @@ class RunConfig:
     integrity: Any
     toolchain_observed: dict[str, Any]
     subject: dict[str, Any]
+    owner_approval: dict[str, Any]
 
 
 def make_subject(
     *,
     repository: str,
     base_sha: str,
-    expected_head: str | None,
-    observed_head: str | None,
-    status: str,
-    head_status: str,
+    revision_verification: Any,
     plan_hash: str,
     expected_plan_hash: str | None,
     fault: dict[str, Any] | None,
@@ -157,10 +159,15 @@ def make_subject(
     return {
         "repository": repository,
         "base_sha": base_sha,
-        "expected_head_sha": expected_head,
-        "observed_head_sha": observed_head,
-        "head_status": head_status,
-        "status": status,
+        "expected_revision": revision_verification.expected_revision,
+        "observed_revision": revision_verification.observed_revision,
+        "revision_status": revision_verification.status,
+        "revision_verified": revision_verification.verified,
+        "snapshot_sha256": revision_verification.snapshot_sha256,
+        "snapshot_clean": revision_verification.clean,
+        "snapshot_read_only": revision_verification.read_only,
+        "commit_timestamp": revision_verification.commit_timestamp,
+        "revision_problems": list(revision_verification.problems),
         "plan_json_sha256": plan_hash,
         "expected_plan_sha256": expected_plan_hash,
         "opa_input_sha256": plan_hash,
@@ -215,18 +222,32 @@ def run_variant(
     memory = spec.memory or base.memory
     entrypoints = spec.entrypoints or base.entrypoints
     entrypoint_sources = spec.entrypoint_sources or base.entrypoint_sources
-    expected_head = spec.expected_head if spec.expected_head is not None else base.expected_head
-    observed_head = spec.observed_head if spec.observed_head is not None else base.observed_head
-
-    if expected_head and observed_head:
-        head_status = "verified" if expected_head == observed_head else "mismatch"
-    else:
-        head_status = "unverified"
-
-    if spec.subject_status is not None:
-        subject_status = spec.subject_status
-    else:
-        subject_status = head_status
+    expected_revision = (
+        spec.expected_revision
+        if spec.expected_revision is not None
+        else base.expected_revision
+    )
+    revision_record = (
+        spec.revision_record
+        if spec.revision_record is not None
+        else base.revision_record
+    )
+    revision_verification = verify_revision_record(
+        revision_record,
+        expected_revision=expected_revision,
+        snapshot_root=ROOT,
+        require_read_only=require_isolation,
+    )
+    subject_status = (
+        "verified"
+        if revision_verification.verified
+        else (
+            "mismatch"
+            if revision_verification.status
+            in {"mismatch", "dirty", "snapshot_mismatch", "invalid"}
+            else "unverified"
+        )
+    )
 
     plan = load_json(plan_path)
     inventory = build_inventory(plan, load_exclusions(base.exclusions_path))
@@ -237,21 +258,19 @@ def run_variant(
         toolchain_lock=toolchain_lock,
         phase0_root=ROOT,
     )
-    if not provenance_verification.valid and subject_status != "mismatch":
+    if not provenance_verification.valid:
         subject_status = "mismatch"
 
     plan_hash = sha256_file(plan_path)
     subject = make_subject(
         repository=config.subject["repository"],
         base_sha=config.subject["base_sha"],
-        expected_head=expected_head,
-        observed_head=observed_head,
-        status=subject_status,
-        head_status=head_status,
+        revision_verification=revision_verification,
         plan_hash=plan_hash,
         expected_plan_hash=provenance_entry.get("fixture_sha256"),
         fault=spec.fault,
     )
+    subject["status"] = subject_status
     if policy_dir == base.policy_dir:
         expected_invoked_digest = expected_policy_digest
     else:
@@ -322,6 +341,7 @@ def run_variant(
         binding_payload = binding_resolution.as_dict()
         binding_payload["set_status"] = bindings.set_status
         binding_payload["set_document_sha256"] = bindings.document_sha256
+        binding_payload["approval_evidence"] = config.owner_approval
         canonical = resolve_canonical_decision(memory, decision)
         policy_verified = verified_policy_status(
             inventory=inventory,
@@ -417,8 +437,8 @@ def make_base(
     policy_dir: Path,
     exclusions_path: Path,
     capabilities_path: Path,
-    expected_head: str | None,
-    observed_head: str | None,
+    expected_revision: str | None,
+    revision_record: dict[str, Any] | None,
 ) -> BaseCase:
     plan_path = ROOT / fixture_name
     entrypoints = {
@@ -441,8 +461,8 @@ def make_base(
         entrypoint_sources=entrypoint_sources,
         bindings=bindings,
         memory=memory,
-        expected_head=expected_head,
-        observed_head=observed_head,
+        expected_revision=expected_revision,
+        revision_record=revision_record,
     )
 
 
@@ -673,17 +693,26 @@ def fault_specs(
         )
         return [
             VariantSpec(
-                name="head_mismatch",
+                name="revision_mismatch",
                 fault={
-                    "kind": "subject_head_mismatch",
+                    "kind": "revision_mismatch",
                     "target": "all",
-                    "production_path": "adapter.adapter.classify subject gate",
-                    "detail": "observed subject head differs from the expected head",
+                    "production_path": "adapter.revision.verify_revision_record",
+                    "detail": "revision record names a different revision from the expected one",
                     "synthetic_subject": True,
                 },
-                expected_head="1" * 40,
-                observed_head="f" * 40,
-                subject_status="mismatch",
+                expected_revision="1" * 40,
+                revision_record={
+                    "schema": "mneme.inf-e1.revision-record/v0",
+                    "phase": 0,
+                    "revision": "f" * 40,
+                    "clean": True,
+                    "snapshot_sha256": snapshot_digest(ROOT),
+                    "file_count": 1,
+                    "commit_timestamp": "2026-12-01T00:00:00Z",
+                    "read_only": True,
+                    "source": "synthetic_fault_injection",
+                },
             ),
             VariantSpec(
                 name="stale_plan",
@@ -781,8 +810,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--exclusions", type=Path, default=ROOT / "fixtures" / "EXCLUSIONS.json")
     ap.add_argument("--terraform", type=Path)
     ap.add_argument("--provider-zip", type=Path)
-    ap.add_argument("--expected-head")
-    ap.add_argument("--observed-head")
+    ap.add_argument("--expected-revision")
+    ap.add_argument("--revision-record", type=Path)
+    ap.add_argument("--owner-approval", type=Path)
     ap.add_argument("--isolation-record", type=Path)
     ap.add_argument("--require-isolation", action="store_true")
     ap.add_argument("--output", type=Path, default=ROOT / "evidence" / "phase0-run")
@@ -859,8 +889,51 @@ def main(argv: list[str] | None = None) -> int:
 
     policy_digest = config_integrity.computed["policy_bundle_sha256"]
     policy_frozen_at = parse_rfc3339(config_integrity.expected.get("policy_frozen_at"))
+    revision_record = (
+        load_json(args.revision_record) if args.revision_record is not None else None
+    )
+    revision_verification = verify_revision_record(
+        revision_record,
+        expected_revision=args.expected_revision,
+        snapshot_root=ROOT,
+        require_read_only=args.final,
+    )
+
+    candidate_document = load_json(args.bindings)
+    config_lock_sha256 = sha256_file(args.config_lock)
+    approval_validation = None
+    approval_inside_snapshot = False
+    if args.owner_approval is not None:
+        try:
+            approval_inside_snapshot = Path(args.owner_approval).resolve().is_relative_to(
+                ROOT.resolve()
+            )
+        except OSError:
+            approval_inside_snapshot = False
+        approval_validation = validate_owner_approval(
+            approval_path=args.owner_approval,
+            candidate_document=candidate_document,
+            policy_digest=policy_digest,
+            config_lock_sha256=config_lock_sha256,
+            implementation_revision=revision_verification.observed_revision,
+            commit_timestamp=revision_verification.commit_timestamp,
+            policy_frozen_at=config_integrity.expected.get("policy_frozen_at"),
+        )
+
+    derived_binding_path = None
+    binding_source = "candidate_unbound"
+    if (
+        approval_validation is not None
+        and approval_validation.valid
+        and approval_validation.binding_document is not None
+        and not approval_inside_snapshot
+    ):
+        args.output.mkdir(parents=True, exist_ok=True)
+        derived_binding_path = args.output / "bindings" / "approved-binding-set.json"
+        write_json(derived_binding_path, approval_validation.binding_document)
+        binding_source = "external_owner_approval"
     bindings = load_binding_set(
-        args.bindings,
+        derived_binding_path or args.bindings,
         policy_dir=args.policy,
         memory=memory,
         manifest=manifest,
@@ -868,16 +941,27 @@ def main(argv: list[str] | None = None) -> int:
         policy_frozen_at=policy_frozen_at,
     )
 
-    expected_head = args.expected_head
-    observed_head = args.observed_head or args.expected_head
     subject = {
         "repository": config_integrity.expected.get("subject", {}).get("repository"),
         "base_sha": config_integrity.expected.get("subject", {}).get("base_sha"),
     }
+    owner_approval_summary = (
+        approval_validation.as_dict()
+        if approval_validation is not None
+        else {
+            "valid": False,
+            "structural_validation": "not_supplied",
+            "human_approval_source": "none",
+            "human_approval_authenticated": False,
+            "reviewer_confirmation_required": True,
+            "status": "not_supplied",
+        }
+    )
     run_config = RunConfig(
         integrity=config_integrity,
         toolchain_observed=toolchain.observed,
         subject=subject,
+        owner_approval=owner_approval_summary,
     )
 
     isolation_lock = config_integrity.expected.get("isolation", {})
@@ -912,6 +996,9 @@ def main(argv: list[str] | None = None) -> int:
         "probe": live_probe,
         "record_probe": isolation_record.get("probe") if isinstance(isolation_record, dict) else None,
         "container_image": isolation_record.get("container_image") if isinstance(isolation_record, dict) else None,
+        "execution_snapshot": isolation_record.get("execution_snapshot") if isinstance(isolation_record, dict) else None,
+        "execution_snapshot_sha256": isolation_record.get("execution_snapshot_sha256") if isinstance(isolation_record, dict) else None,
+        "implementation_revision": isolation_record.get("implementation_revision") if isinstance(isolation_record, dict) else None,
         "problems": list(isolation_problems),
     }
     require_isolation = bool(args.final or args.require_isolation)
@@ -926,9 +1013,30 @@ def main(argv: list[str] | None = None) -> int:
             blockers.append(f"development run: binding set status is {bindings.set_status!r}")
         if not isolation_verified:
             blockers.append("development run: OS-level network isolation is not verified")
+        if approval_validation is not None and not approval_validation.valid:
+            blockers.extend(
+                f"development run owner approval: {problem}"
+                for problem in approval_validation.problems
+            )
     if args.final:
-        if not expected_head:
-            blockers.append("a final run requires --expected-head")
+        if not args.expected_revision:
+            blockers.append("a final run requires --expected-revision")
+        if not revision_verification.verified:
+            blockers.extend(
+                f"revision verification: {problem}"
+                for problem in revision_verification.problems
+            )
+        if args.owner_approval is None:
+            blockers.append("a final run requires an external owner approval document")
+        elif approval_validation is None or not approval_validation.valid:
+            blockers.extend(
+                f"owner approval: {problem}"
+                for problem in (approval_validation.problems if approval_validation else ("not supplied",))
+            )
+        if approval_inside_snapshot:
+            blockers.append(
+                "owner approval evidence must be outside the implementation snapshot"
+            )
         if args.terraform is None:
             blockers.append("a final run requires the approved Terraform binary for hash verification")
         if args.provider_zip is None:
@@ -937,8 +1045,10 @@ def main(argv: list[str] | None = None) -> int:
             blockers.append(f"binding set status is {bindings.set_status!r}")
         if not isolation_verified:
             blockers.append("network isolation is not verified")
-        if args.observed_head and args.observed_head != args.expected_head:
-            blockers.append("observed head differs from expected head")
+        if isolation.get("implementation_revision") != revision_verification.observed_revision:
+            blockers.append("isolation record is not bound to the verified implementation revision")
+        if isolation.get("execution_snapshot_sha256") != revision_verification.snapshot_sha256:
+            blockers.append("isolation record is not bound to the verified execution snapshot")
         if blockers:
             print(json.dumps({
                 "blocked": True,
@@ -946,6 +1056,12 @@ def main(argv: list[str] | None = None) -> int:
                 "reason": "final run preconditions are not satisfied",
                 "blockers": blockers,
                 "binding": bindings.as_dict(),
+                "revision": revision_verification.as_dict(),
+                "owner_approval": (
+                    approval_validation.as_dict()
+                    if approval_validation is not None
+                    else {"status": "not_supplied"}
+                ),
                 "isolation": isolation,
             }, indent=2))
             return 2
@@ -973,8 +1089,8 @@ def main(argv: list[str] | None = None) -> int:
             policy_dir=args.policy,
             exclusions_path=args.exclusions,
             capabilities_path=args.capabilities,
-            expected_head=expected_head,
-            observed_head=observed_head,
+            expected_revision=args.expected_revision,
+            revision_record=revision_record,
         )
         if case_id in FAULT_CASES:
             specs = fault_specs(
@@ -1042,14 +1158,24 @@ def main(argv: list[str] | None = None) -> int:
         })
 
     passed = all(case["final_match"] for case in results)
+    approval_valid = bool(approval_validation and approval_validation.valid)
     final_eligible = bool(
         args.final
         and bindings.set_status == "valid"
         and isolation_verified
-        and expected_head
-        and observed_head == expected_head
+        and revision_verification.verified
+        and approval_valid
+        and not approval_inside_snapshot
         and config_integrity.valid
         and toolchain.valid
+    )
+    binding_summary = bindings.as_dict()
+    binding_summary["source"] = binding_source
+    binding_summary["approval_document_sha256"] = (
+        approval_validation.approval_sha256 if approval_validation else None
+    )
+    binding_summary["derived_document_sha256"] = (
+        sha256_file(derived_binding_path) if derived_binding_path is not None else None
     )
     summary = {
         "schema": "mneme.inf-e1.phase0-run/v0",
@@ -1060,6 +1186,7 @@ def main(argv: list[str] | None = None) -> int:
         "final_eligible": final_eligible,
         "blockers": blockers,
         "policy_digest": policy_digest,
+        "config_lock_sha256": config_lock_sha256,
         "config_integrity": config_integrity.as_dict(),
         "toolchain": {
             **toolchain.as_dict(),
@@ -1069,15 +1196,19 @@ def main(argv: list[str] | None = None) -> int:
         "subject": {
             "repository": subject["repository"],
             "base_sha": subject["base_sha"],
-            "expected_head_sha": expected_head,
-            "observed_head_sha": observed_head,
-            "head_status": (
-                "verified"
-                if expected_head and expected_head == observed_head
-                else ("unverified" if not expected_head else "mismatch")
-            ),
+            "expected_revision": revision_verification.expected_revision,
+            "observed_revision": revision_verification.observed_revision,
+            "revision_status": revision_verification.status,
+            "revision_verified": revision_verification.verified,
+            "snapshot_sha256": revision_verification.snapshot_sha256,
+            "snapshot_clean": revision_verification.clean,
+            "snapshot_read_only": revision_verification.read_only,
+            "commit_timestamp": revision_verification.commit_timestamp,
+            "revision_problems": list(revision_verification.problems),
         },
-        "binding": bindings.as_dict(),
+        "revision": revision_verification.as_dict(),
+        "owner_approval": owner_approval_summary,
+        "binding": binding_summary,
         "isolation": isolation,
         "results": results,
         "passed": passed,

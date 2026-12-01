@@ -111,10 +111,19 @@ harness-local claim, not independently authenticated provenance.
 ## Isolation wrapper
 
 [`isolated.py`](isolated.py) verifies the pinned Linux OPA, Terraform and
-provider-archive hashes, runs a `docker --network none` DNS/TCP probe, writes
-`isolation.json`, then runs the matrix inside the same no-network container.
-The matrix independently re-probes and fails closed unless DNS and TCP are both
-blocked. A `--control-probe` run under `--network bridge` can demonstrate that
+provider-archive hashes, independently verifies the clean repository revision,
+creates a tracked-files-only snapshot from that exact revision, and runs the
+matrix inside the same `docker --network none` container with the snapshot
+mounted read-only. A `revision.json` record binds the revision, clean state,
+commit timestamp and snapshot SHA-256; the matrix recomputes the digest and
+requires the read-only mount. Missing, mismatched or dirty revision evidence
+blocks final eligibility.
+
+The owner-approval document is mounted separately at
+`/approval/owner-approval.json` and passed to the matrix. It must be outside the
+implementation snapshot; an approval path inside the snapshot is rejected. The
+wrapper also writes `isolation.json` and the matrix independently re-probes
+DNS/TCP. A `--control-probe` run under `--network bridge` can demonstrate that
 the probe detects reachability; it is not part of the final evidence path.
 
 See [`../evidence/OBSERVATION_STATES.md`](../evidence/OBSERVATION_STATES.md).

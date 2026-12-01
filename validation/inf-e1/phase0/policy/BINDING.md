@@ -52,6 +52,59 @@ A valid binding also carries:
 The approver must be a named human owner, not an agent or bot. An unapproved,
 self-asserted or placeholder binding is `unbound` and cannot support PASS.
 
+## External final-run approval
+
+A final PASS-producing run requires a separate owner-approval document, mounted
+outside the implementation snapshot. The committed candidate binding stays
+`unbound`; the approval is not embedded in the candidate and does not create a
+circular commit identity. The approval must contain:
+
+```json
+{
+  "schema": "mneme.inf-e1.owner-approval/v0",
+  "phase": 0,
+  "status": "approved",
+  "implementation_revision": "<40-hex reviewed revision>",
+  "config_lock_sha256": "<sha256 of experiment.lock.json>",
+  "policy_digest": "<sha256 of the .rego bundle>",
+  "bindings": [
+    {
+      "decision_id": "INF-001",
+      "decision_version_id": "dver-...",
+      "external_policy_entrypoint": "inf_e1/admin_ingress/decision"
+    },
+    {
+      "decision_id": "INF-002",
+      "decision_version_id": "dver-...",
+      "external_policy_entrypoint": "inf_e1/database_ingress/decision"
+    },
+    {
+      "decision_id": "INF-003",
+      "decision_version_id": "dver-...",
+      "external_policy_entrypoint": "inf_e1/unrestricted_egress/decision"
+    }
+  ],
+  "approval": {
+    "approved_by": "<named human owner>",
+    "approved_at": "<RFC 3339 UTC, after the reviewed revision>",
+    "approval_reference": "<durable review reference>"
+  }
+}
+```
+
+The approval must match the candidate tuple exactly and must be for the exact
+`implementation_revision` verified from the clean repository snapshot. It must
+be dated after that revision's commit timestamp and after the policy freeze.
+Changing any approved policy/configuration input, or regenerating
+`experiment.lock.json`, changes `config_lock_sha256` and invalidates the
+approval. The approval path must be outside the implementation snapshot.
+
+Structural validation of the approval is not independent authentication. The
+tool records `human_approval_source: external_document` and
+`human_approval_authenticated: false`; the reviewer must confirm that the named
+human actually approved the tuple. The committed candidate remains unbound and
+is never self-approving.
+
 ## Ordering
 
 The external policy is implemented and hashed **before** the human approves the
@@ -129,7 +182,9 @@ The validator rejects, without falling back to a weaker binding:
 | `binding_id` does not recompute | `invalid` |
 | Entrypoint differs from the manifest or wrapper document | `invalid` (substitution) |
 | Missing, placeholder, agent-authored or non-durable approval | `unbound`/`invalid` |
-| Approval predates the frozen policy | `invalid` |
+| Approval predates the frozen policy or reviewed revision | `invalid` |
+| External approval revision, config-lock digest, policy digest or decision tuple mismatch | `invalid` |
+| Approval document inside the implementation snapshot | final run blocked |
 | Extra binding for an unknown decision | whole set `invalid` |
 
 A set-level `unbound`, `stale` or `invalid` status caps every otherwise-valid
