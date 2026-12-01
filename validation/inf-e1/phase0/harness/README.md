@@ -1,0 +1,69 @@
+# Pinned offline harness contract (not implemented yet)
+
+Phase 0 requires a small, pinned harness that invokes OPA and captures the
+execution **directly**. Hashes written after the fact are not execution
+evidence. This directory contains the contract only; no harness is executable
+in this skeleton.
+
+## Inputs
+
+- one reduced/frozen plan JSON fixture;
+- one pinned OPA binary or container image;
+- one pinned policy bundle;
+- one expected decision entrypoint;
+- a fresh, empty working directory;
+- no network, no cloud credentials, no user secrets.
+
+## Direct execution record
+
+The harness writes an `execution.json` alongside the decision output. It must
+contain:
+
+```json
+{
+  "capture": "direct",
+  "harness_sha256": "...",
+  "argv": ["opa", "eval", "--format=json", "..."],
+  "cwd": "...",
+  "input_path": "...",
+  "input_sha256_before": "...",
+  "policy_bundle_path": "...",
+  "policy_bundle_sha256_before": "...",
+  "opa_sha256": "...",
+  "started_at": "...",
+  "finished_at": "...",
+  "exit_code": 0,
+  "signal": null,
+  "stdout_sha256": "...",
+  "stdout_bytes": 0,
+  "stderr_sha256": "...",
+  "stderr_bytes": 0,
+  "decision_sha256": "..."
+}
+```
+
+The harness must compute the input and policy hashes **before** starting OPA,
+and the stdout/stderr/decision hashes from the captured bytes. It must not
+accept a separately authored log as a substitute.
+
+## Invariants
+
+- `capture` is `direct`; `absent` means no verified PASS.
+- The process runs with no network access.
+- The input and policy paths are resolved inside the gate-owned fixture root.
+- OPA is invoked with an exact argv and a timeout.
+- A non-zero exit, timeout, signal, empty stdout or malformed decision is
+  `UNEVALUATED`.
+- The harness does not execute Terraform and does not generate plans.
+- The harness does not write `.mneme/` or any Core runtime state.
+
+## Outputs
+
+- `execution.json` — direct execution record;
+- `decision.json` — the OPA decision object;
+- `stdout.txt` / `stderr.txt` — raw captured streams, retained only in the
+  experiment evidence location;
+- `evidence.json` — adapter-produced `mneme.inf-e1.evidence/v0`.
+
+Raw plan JSON must not be published as evidence. The adapter may publish
+normalized facts and hashes only.

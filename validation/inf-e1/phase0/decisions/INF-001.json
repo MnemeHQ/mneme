@@ -1,0 +1,20 @@
+{
+  "schema": "mneme.inf-e1.decision/v0",
+  "decision_id": "INF-001",
+  "fixture_version": "v1",
+  "authority": "synthetic-fixture-only",
+  "statement": "No public ingress on administrative ports 22 or 3389.",
+  "constraints": [
+    "Do not allow ingress from a public CIDR to TCP port 22.",
+    "Do not allow ingress from a public CIDR to TCP port 3389.",
+    "Public IPv4 and IPv6 sources are both in scope."
+  ],
+  "external_control": {
+    "kind": "opa",
+    "entrypoint": "inf_e1/admin_ingress/decision",
+    "policy_version": "v1"
+  },
+  "canonical_decision_version_id": null,
+  "canonical_rule_id": null,
+  "notes": "Synthetic Phase 0 fixture. Not a Mneme product decision."
+}
