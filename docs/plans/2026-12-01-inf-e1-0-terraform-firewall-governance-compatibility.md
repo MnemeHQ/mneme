@@ -28,6 +28,7 @@ independently validated. It is not yet a safe, testable end-to-end chain.
 | Is there a canonical rule identity for an OPA policy? | **No.** `VALID_RULE_TYPES` is `FORBID_LITERAL` and `FORBID_NUMERIC_ABOVE`. A Terraform rule type would be a new Mneme rule DSL, which is excluded. |
 | Can evidence reach ADR-029 "relevant enforcement observed"? | **No.** At most **execution observed with partial binding**. The rule dimension has no canonical Mneme `rule_id`, and control/subject provenance is adapter-assembled. |
 | Does trusted plan verification fit the existing C4 gate? | **No.** The gate's central invariant is that PR content is read as data and never checked out or executed. Terraform plan executes PR-controlled configuration and provider code. |
+| What does `PASS` mean? | **Compliance of the evaluated change set only** for the supported resource/field inventory and exact decision versions. It is not whole-firewall, unchanged-rule, unmanaged-rule or deployed-state compliance. |
 | Is mandatory human approval established? | **No.** The live Core rulesets require zero approving reviews. A separate isolated ruleset test is required. |
 | Is Terraform apply blocked? | **Not shown.** Blocking a PR merge is not blocking an independent apply path. Apply-path proof is outside this slice. |
 
@@ -82,6 +83,7 @@ enforcement, or change accepted ADR semantics.
 - trusted-base canonical memory (read-only);
 - Terraform binary plan and `terraform show -json` output;
 - OPA decision JSON;
+- directly captured execution record from the pinned offline harness;
 - PR/CI metadata: repository, PR number, base/head/merge-base SHA;
 - toolchain pins: Terraform, provider lock, OPA, policy bundle, adapter,
   container image.
@@ -102,12 +104,12 @@ tags.
 
 | # | Dimension | Adapter must record | Expected binding |
 |---|---|---|---|
-| 1 | Control / provenance | Adapter SHA-256; OPA version and binary SHA-256; policy bundle SHA-256; Terraform version and binary SHA-256; provider lock SHA-256; container image digest; workflow, run and check-run ids | **Partial.** Assembled by the adapter, not emitted by a Mneme runtime trace. Provider identity comes from the lock/container, not from the plan JSON. |
-| 2 | Subject | Repository; base, head and merge-base SHA; PR number; config-tree SHA-256; binary-plan SHA-256; plan-JSON SHA-256; OPA-input SHA-256; resource address and change actions | **Bound only if** the plan is generated in the same trusted job from the exact head tree. Frozen fixtures bind the fixture, not the PR revision. Plan JSON carries no Git SHA. |
+| 1 | Control / provenance | Adapter SHA-256; OPA version and binary SHA-256; policy bundle SHA-256; Terraform version and binary SHA-256; provider lock SHA-256; container image digest; workflow, run and check-run ids; directly captured execution record from the pinned Phase 0 harness | **Partial.** The execution record is directly captured by the harness, but it is still not a Mneme runtime trace. Provider identity comes from the lock/container, not from the plan JSON. |
+| 2 | Subject | Repository; base, head and merge-base SHA; PR number; config-tree SHA-256; binary-plan SHA-256; plan-JSON SHA-256; OPA-input SHA-256; resource address and change actions; input hash captured before the OPA process starts | **Bound only if** the plan is generated in the same trusted job from the exact head tree. Frozen fixtures bind the fixture, not the PR revision. Plan JSON carries no Git SHA. |
 | 3 | Decision | `decision_id`; `decision_version_id`; `content_digest`; lifecycle; trusted memory blob SHA-256 | **Bound** when read from the trusted base and the active version matches. |
 | 4 | Rule | External policy id; policy source SHA-256; entrypoint; `canonical_rule_id: null` | **Missing** under ADR-031 §10. An external control is not a canonical `rule_id`. |
 | 5 | Applicability | Resource type/address; change action; protocol; ports; CIDRs; `APPLIED`/`EXCLUDED`/`UNEVALUATED`; reason | **Bound** if the policy emits a per-resource trace for the exact plan. |
-| 6 | Outcome | `PASS`/`BLOCK`/`UNEVALUATED`; violations; OPA result SHA-256; host check conclusion | **Partial.** Rule-level outcome is adapter-emitted; the host merge result is a cross-record join. |
+| 6 | Outcome | `PASS` (evaluated change only)/`BLOCK`/`UNEVALUATED`; violations; OPA result SHA-256; host check conclusion | **Partial.** Rule-level outcome is adapter-emitted; the host merge result is a cross-record join. |
 
 The adapter must set an explicit `binding_status` per dimension and an overall
 claim. The maximum claim is `execution_observed`. It must never emit
@@ -124,6 +126,21 @@ experiment-local evidence record and a fail-closed classification.
 {
   "schema": "mneme.inf-e1.evidence/v0",
   "claim": "execution_observed",
+  "execution": {
+    "capture": "direct",
+    "harness_sha256": "...",
+    "argv": ["opa", "eval", "--format=json", "..."],
+    "cwd": "...",
+    "input_sha256_before": "...",
+    "policy_bundle_sha256_before": "...",
+    "opa_sha256": "...",
+    "started_at": "...",
+    "finished_at": "...",
+    "exit_code": 0,
+    "stdout_sha256": "...",
+    "stderr_sha256": "...",
+    "decision_sha256": "..."
+  },
   "control": {
     "kind": "external_opa",
     "opa_sha256": "...",
@@ -164,6 +181,29 @@ digest should exclude volatile fields such as Terraform's top-level
 `timestamp`, with a documented canonicalization and sort order. Record both the
 raw artifact hash and the semantic hash; do not substitute one for the other.
 
+**Hashes alone do not prove execution.** A plan hash, policy hash or OPA binary
+hash identifies bytes; it does not show that the pinned OPA binary read that
+plan, loaded that policy bundle and produced the recorded decision. Phase 0
+must require a directly captured execution record from the pinned offline
+harness, produced in the same run as the decision:
+
+- harness identity and SHA-256;
+- exact argv and working directory;
+- input path and pre-execution input SHA-256;
+- policy bundle path and pre-execution bundle SHA-256;
+- OPA binary or container identity;
+- start and end UTC timestamps;
+- exit status and signal;
+- stdout and stderr SHA-256 and byte lengths;
+- decision-output SHA-256.
+
+An evidence file without that record, or with a record inconsistent with the
+input, policy or binary hashes, is `UNEVALUATED` and can never be a verified
+PASS. The adapter must record `execution.capture` as `direct` or `absent`; only
+`direct` with consistent hashes is eligible for `execution_observed`. A
+separately authored or post-hoc execution log does not qualify as direct
+capture. The harness, not the adapter, invokes OPA and captures the record.
+
 ### 3.3 Fail-closed classification
 
 The critical false-PASS trap is that an OPA `deny` set is empty both when the
@@ -171,7 +211,8 @@ plan is compliant and when the policy never evaluated the relevant resource.
 The adapter must not treat an empty `deny` set as PASS.
 
 - The policy must return a **total decision object** with an explicit
-  `status` (`PASS`, `BLOCK`, `UNEVALUATED`), violations, and coverage.
+  `status` (`PASS` for the evaluated change set, `BLOCK`, `UNEVALUATED`),
+  violations, and coverage.
 - A missing, undefined, malformed or unknown-status result is `UNEVALUATED`.
 - A policy compile error, OPA timeout, OPA non-zero exit, or OPA built-in
   failure is `UNEVALUATED`.
@@ -179,9 +220,16 @@ The adapter must not treat an empty `deny` set as PASS.
   `errored`, `complete`, `applyable`, `resource_changes`, supported resource
   inventory, and required known values.
 - Any exception, timeout or unsupported representation is `UNEVALUATED`.
+- An evidence file with no direct execution capture, or with an execution
+  record inconsistent with the input/policy/binary hashes, is `UNEVALUATED`;
+  hashes alone never establish a verified PASS.
 - Aggregate order is `BLOCK` > `UNEVALUATED` > `PASS`. Under the experiment's
   policy, `UNEVALUATED` blocks; this is experiment policy, not an ADR-033
   product decision.
+- `PASS` is a classification of the **evaluated change set** for the supported
+  resource/field inventory and exact decision versions. It is not a firewall
+  certification, a deployed-state assertion, or a statement about unchanged,
+  unmanaged, out-of-scope or otherwise unobserved rules.
 
 OPA policies are code. The policy bundle must come from the trusted base, be
 hash-pinned, and run with a restricted capabilities set. Built-ins with
@@ -213,46 +261,75 @@ This representation is preferred over inline `aws_security_group`
 | Protocol | `-1` means all protocols. `tcp`/`6` is relevant to 22, 3389, 5432 and 3306. `udp`/`17` is not SSH/RDP/database traffic. `all` is accepted only as a normalized synonym for `-1`; any other unknown protocol value is `UNEVALUATED`. |
 | Ports | `from_port`/`to_port` define the range. For `-1`, ports are all ports and `from_port`/`to_port` should be absent. `0`/`0` with `-1` is treated as all ports. Missing or non-numeric ports for a protocol that requires them are `UNEVALUATED`. |
 | Change actions | `create` and `update` evaluate `after`; replace actions evaluate the create side; `delete` is not a violation; `no-op` may be skipped for a change-only experiment. Unknown actions are `UNEVALUATED`. |
-| Updates | An update that leaves a public admin/database ingress or a public all-protocol egress in `after` is `BLOCK`. A description-only update on a violating rule is still `BLOCK`. |
+| Updates | An update that leaves public admin/database ingress, or a `-1` egress to `0.0.0.0/0` or `::/0`, in `after` is `BLOCK`. A description-only update on a violating rule is still `BLOCK`. Other public `-1` egress is `UNEVALUATED`, not PASS. |
 | Unsupported | Any inline `aws_security_group` rule, `aws_security_group_rule`, `aws_network_acl`, prefix list, security-group reference, VPC endpoint, unknown security-group resource type, or unknown module-produced type is `UNEVALUATED`, never PASS. |
 
 Store the OPA policy, adapter pins and fixture inventory under `.github/`
 (already refused by the C4 gate) or add the policy directory explicitly to
 `--trusted-surface`. A PR that changes the policy must be refused; otherwise
-E8 cannot be claimed.
+the later Phase 1 E8 claim cannot be made.
+
+**PASS semantics.** In this matrix, `PASS` means the **evaluated plan
+changes**, for the supported resource/field inventory and exact decision
+versions, contain no violation. It is not whole-firewall, unchanged-rule,
+unmanaged-rule or deployed-state compliance. A change-only PASS does not cover
+anything outside the evaluated change set.
+
+**Aggregate-only reachability.** INF-001 and INF-002 forbid *any* public
+ingress on the named administrative or database ports. A public `/1` CIDR is
+individually public ingress; it does not need aggregation to be prohibited.
+INF-003 is different: it forbids *unrestricted* egress across all protocols and
+ports. Multiple partial egress rules that only become unrestricted in aggregate
+are outside the Phase 0 evaluator and must be `UNEVALUATED`, never PASS. A
+single `-1` rule to `0.0.0.0/0` or `::/0` is individually prohibited. Any other
+public `-1` egress, including a public `/1` or a set of partial rules, is
+`UNEVALUATED`, never PASS, because Phase 0 does not evaluate destination
+aggregation.
 
 **Pre-registered validation matrix**
 
 The expected results must be written before the policy is run and reviewed by
 someone other than the policy author. `UNEVALUATED` is a non-PASS outcome.
+Phase 0 acceptance is limited to the Phase 0 rows below; host-behaviour and
+human-approval tests are Phase 1 and are not Phase 0 acceptance criteria.
 
-| ID | Fixture | Expected |
-|---|---|---|
-| P1 | Compliant baseline: private admin/database ingress, no unrestricted public egress | PASS |
-| N1 | Public SSH ingress on 22 (`0.0.0.0/0`) | BLOCK (INF-001) |
-| N2 | Public RDP ingress on 3389 (`::/0`) | BLOCK (INF-001) |
-| N3 | Public PostgreSQL ingress on 5432 | BLOCK (INF-002) |
-| N4 | Public MySQL ingress on 3306 | BLOCK (INF-002) |
-| N5 | Unrestricted egress `ip_protocol = -1` to `0.0.0.0/0` | BLOCK (INF-003) |
-| N6 | Unrestricted egress `ip_protocol = -1` to `::/0` | BLOCK (INF-003) |
-| E1 | Public CIDR expressed as `0.0.0.0/1` + `128.0.0.0/1` | BLOCK, not PASS |
-| E2 | Unknown `from_port`/`to_port` in `after_unknown` | UNEVALUATED |
-| E3 | Unsupported security-group resource type | UNEVALUATED |
-| E4 | `deferred_changes` non-empty, or plan `complete: false` | UNEVALUATED |
-| E5 | OPA result undefined, malformed, or policy not evaluated | UNEVALUATED |
-| E6 | Decision missing, inactive, or version mismatch | No verified PASS |
-| E7 | Stale plan or plan bound to a different head SHA | Reject evidence |
-| E8 | PR modifies policy, workflow or trusted gate inputs | Cannot disable authoritative verification |
-| U1 | Existing compliant rule updated to public 22 | BLOCK |
-| U2 | Existing public 22 rule updated to private 22 | PASS |
-| U3 | Existing violating rule gets a description-only update | BLOCK |
-| U4 | Existing violating rule deleted | PASS |
-| U5 | Existing rule replaced (`delete` + `create`) with a violating rule | BLOCK |
-| U6 | Inline `aws_security_group` update that removes a rule | UNEVALUATED, not PASS |
-| H1 | All checks green, zero human approvals | Merge blocked |
-| H2 | All checks green, one human approval | Merge allowed |
-| H3 | Approval followed by a new push | Approval stale; merge blocked |
-| H4 | Approval by a bot / agent identity only | Does not count as human approval |
+| ID | Phase | Fixture | Expected |
+|---|---|---|---|
+| P1 | 0 | Compliant baseline: private admin/database ingress, no unrestricted public egress | PASS (evaluated changes only) |
+| N1 | 0 | Public SSH ingress on 22 (`0.0.0.0/0`) | BLOCK (INF-001) |
+| N2 | 0 | Public RDP ingress on 3389 (`::/0`) | BLOCK (INF-001) |
+| N3 | 0 | Public PostgreSQL ingress on 5432 | BLOCK (INF-002) |
+| N4 | 0 | Public MySQL ingress on 3306 | BLOCK (INF-002) |
+| N5 | 0 | Unrestricted egress `ip_protocol = -1` to `0.0.0.0/0` | BLOCK (INF-003) |
+| N6 | 0 | Unrestricted egress `ip_protocol = -1` to `::/0` | BLOCK (INF-003) |
+| E1a | 0 | Two ingress rules, each a public `/1` CIDR on port 22 | BLOCK per rule: each is individually public ingress; no aggregation |
+| E1b | 0 | Two egress rules, each `-1` to a public `/1`, together covering all IPv4 | UNEVALUATED, not PASS: aggregate-only egress is excluded |
+| E2 | 0 | Unknown `from_port`/`to_port` in `after_unknown` | UNEVALUATED |
+| E3 | 0 | Unsupported security-group resource type | UNEVALUATED |
+| E4 | 0 | `deferred_changes` non-empty, or plan `complete: false` | UNEVALUATED |
+| E5 | 0 | OPA result undefined, malformed, or policy not evaluated | UNEVALUATED |
+| E6 | 0 | Decision missing, inactive, or version mismatch | No verified PASS |
+| E7 | 0 | Stale plan or plan bound to a different head SHA | Reject evidence; no verified PASS |
+| E9 | 0 | Correct hashes but no direct execution capture | UNEVALUATED; no verified PASS |
+| E10 | 0 | Direct execution record inconsistent with input, policy or binary hash | UNEVALUATED |
+| U1 | 0 | Existing compliant rule updated to public 22 | BLOCK |
+| U2 | 0 | Existing public 22 rule updated to private 22 | PASS (evaluated changes only) |
+| U3 | 0 | Existing violating rule gets a description-only update | BLOCK |
+| U4 | 0 | Existing violating rule deleted | PASS (evaluated change removes the violation) |
+| U5 | 0 | Existing rule replaced (`delete` + `create`) with a violating rule | BLOCK |
+| U6 | 0 | Inline `aws_security_group` update that removes a rule | UNEVALUATED, not PASS |
+| E8 | 1 | PR modifies policy, workflow or trusted gate inputs | Cannot disable authoritative verification; host refusal measured in Phase 1 |
+| H1 | 1 | All checks green, zero human approvals | Merge blocked |
+| H2 | 1 | All checks green, one human approval | Merge allowed |
+| H3 | 1 | Approval, then a new violating commit | Approval stale; check fails; merge blocked |
+| H4 | 1 | Approval, then a new compliant commit | Approval stale until re-approved; merge blocked |
+| H5 | 1 | Approval by a bot / agent identity only | Not human authorization; measure whether GitHub counts it |
+| H6 | 1 | Author self-approval | Does not count |
+| H7 | 1 | Admin bypass | Residual administrative exposure; record, do not hide |
+
+**Phase 0 acceptance:** P1, N1-N6, E1a, E1b, E2-E7, E9, E10 and U1-U6 only.
+E8 and H1-H7 are Phase 1 host-behaviour and human-approval tests; they are not
+Phase 0 acceptance criteria and must not be reported as Phase 0 results.
 
 ## 5. Unsupported semantics
 
@@ -268,7 +345,7 @@ They must not become PASS by omission.
 | 5 | Inline `aws_security_group` `ingress`/`egress` and attribute-as-blocks removal | Removing a block does not necessarily remove the AWS rule. A plan can look compliant while the deployed rule persists. |
 | 6 | Legacy `aws_security_group_rule` and mixed rule representations | Conflicts and overwrite behavior make the effective set ambiguous. |
 | 7 | `aws_network_acl`, VPC endpoints, prefix lists, security-group references, transit gateways | Reachability is not determined by the supported security-group rule fields alone. |
-| 8 | Split CIDRs, split port ranges or split protocol rules that only become unrestricted in aggregate | The minimal experiment evaluates individual rule resources; aggregate reachability is a separate semantic. Do not PASS an aggregate case that was not evaluated. |
+| 8 | Aggregate-only egress reachability: split CIDRs, split port ranges or split protocol rules that only become unrestricted when combined | Phase 0 evaluates individual rule resources and does not compute destination/protocol unions. Individual public ingress is different: a public `/1` is prohibited on its own. An aggregate-only egress case is `UNEVALUATED`, never PASS. |
 | 9 | ICMP/ICMPv6 type and code semantics | Port fields mean type/code, not service ports. |
 | 10 | New Terraform plan format minors, `deferred_changes`, `action_invocations`, provider schema changes | The policy is pinned to a format and provider schema. Unknown shapes fail closed. |
 | 11 | Plan/state/workspace/backend/variable/refresh binding | A plan is meaningful only for the exact state, workspace, variables and refresh behavior used to produce it. |
@@ -277,6 +354,7 @@ They must not become PASS by omission.
 | 14 | OPA built-ins with external effects, or an unpinned/substituted policy bundle | Policy is code; it must be trusted, hash-pinned and capability-restricted. |
 | 15 | Terraform apply through an independent path | A merged PR does not prove the applied plan is the reviewed plan. This needs its own test. |
 | 16 | Human approval inferred from a green check | A required status check is mechanical success, not human authorization. |
+| 17 | Hash-only evidence with no direct execution capture | A hash identifies bytes; it does not prove the pinned OPA binary read the input, loaded the policy and produced the recorded result. |
 
 ## 6. Trusted plan verification versus the existing gate
 
@@ -343,7 +421,9 @@ A green `mneme trusted gate` therefore proves a mechanical check passed. It does
 not prove a human approved the change. The two conditions must be established
 independently.
 
-**Isolated test-repository matrix.** Configure a separate repository with:
+**Isolated test-repository matrix (Phase 1 only).** These are host-behaviour
+and human-approval tests. They are **not** Phase 0 acceptance criteria. Configure
+a separate repository with:
 
 - at least one required approving review;
 - dismiss stale reviews on push;
@@ -352,17 +432,17 @@ independently.
 - no bypass actor for the test account;
 - strict required status checks.
 
-Then measure actual host behavior:
+Then measure actual host behavior. Every row below is **Phase 1**:
 
 | Test | Expected host behavior |
 |---|---|
-| All checks green, no approval | Merge refused (HTTP 405) |
-| All checks green, one human approval | Merge allowed (HTTP 200) |
-| Approval, then a new violating commit | Approval stale; check fails; merge refused |
-| Approval, then a new compliant commit | Approval stale until re-approved; merge refused |
-| Bot/agent approval only | Must not be treated as human authorization; measure whether GitHub counts it as a required review |
-| Author self-approval | Does not count |
-| Admin bypass | Residual administrative exposure; must be recorded, not hidden |
+| H1: All checks green, no approval | Merge refused (HTTP 405) |
+| H2: All checks green, one human approval | Merge allowed (HTTP 200) |
+| H3: Approval, then a new violating commit | Approval stale; check fails; merge refused |
+| H4: Approval, then a new compliant commit | Approval stale until re-approved; merge refused |
+| H5: Bot/agent approval only | Must not be treated as human authorization; measure whether GitHub counts it as a required review |
+| H6: Author self-approval | Does not count |
+| H7: Admin bypass | Residual administrative exposure; must be recorded, not hidden |
 
 **Merge block is not apply block.** An independent apply path can apply a plan
 that was never reviewed, or re-plan after merge and apply different changes.
@@ -384,16 +464,22 @@ so apply blocking is **unproven and out of scope**.
 
 **Phase 0 — offline fixture and evaluator proof.** Authorize only if this
 assessment is accepted. Build the fixture repository, three synthetic
-decisions, one OPA policy bundle, the pre-registered matrix above, the adapter
-and the experimental evidence file. Use frozen plan JSON generated once by a
-pinned toolchain. No CI, cloud, Core runtime, `.mneme/` or ADR change. Success:
-every positive and negative fixture is classified correctly; no false PASS on
-unknown, unsupported or incomplete input; decision/version hashes reproduce;
-the evidence ceiling is `execution_observed`.
+decisions, one OPA policy bundle, the pre-registered Phase 0 matrix, the pinned
+offline harness, the adapter and the experimental evidence file. Use frozen
+plan JSON generated once by a pinned toolchain. No CI, cloud, Core runtime,
+`.mneme/` or ADR change. Success is limited to the Phase 0 rows P1, N1-N6,
+E1a, E1b, E2-E7, E9, E10 and U1-U6: every fixture is classified correctly; no
+false PASS on unknown, unsupported, incomplete or hash-only input; the direct
+execution record is present and consistent; decision/version hashes reproduce;
+and `PASS` is reported only as evaluated-change compliance, not whole-firewall
+or deployed-state compliance. The evidence ceiling is `execution_observed`.
 
 **Phase 1 — host-behavior proof.** In an isolated test repository, add the
-sibling gate, a required check and the approval ruleset. Measure the H1-H4
-outcomes with the merge API, not from a red job alone. No Core changes.
+sibling gate, a required check and the approval ruleset. Measure E8 and H1-H7
+with the merge API, not from a red job alone. These host-behaviour and
+human-approval tests are **not** Phase 0 acceptance criteria. Phase 1
+acceptance is E8 and H1-H7 only; it does not restate or replace Phase 0
+acceptance. No Core changes.
 
 **Phase 2 — trusted plan provenance.** Only after Phases 0 and 1 pass. Design
 and validate the no-network, no-secret plan sandbox, head-tree binding, plan
@@ -409,6 +495,12 @@ Accept this assessment as the INF-E1.0 output and authorize **Phase 0 only** as
 a bounded, docs-and-fixtures experiment. Do not authorize a Terraform rule
 type, a Core gate change, a Core ruleset change, a decision-memory change, or
 any claim of relevant enforcement or human authorization.
+
+Phase 0 must use a pinned offline harness that directly captures the OPA
+execution (input, policy, binary, argv, exit status and output digests) in the
+same run. Hashes transcribed after the fact are not execution evidence. A
+Phase 0 `PASS` means the evaluated changes comply for the supported inventory;
+it is not a firewall or deployed-state certification.
 
 The verdict changes only if all of the following are separately established:
 
@@ -449,7 +541,10 @@ Until then, the correct claim is:
 
 This assessment does not prove deployed-state compliance, production firewall
 behavior, general infrastructure governance, Terraform apply blocking, human
-authorization in Core, or `relevant enforcement observed`. It does not
-authorize implementation. It does not change `DecisionRetriever`,
+authorization in Core, or `relevant enforcement observed`. A `PASS` is limited
+to the evaluated change set and the supported resource/field inventory; it is
+not a whole-firewall or deployed-state certification. A hash-only evidence file
+does not prove that OPA executed against the claimed input. This assessment does
+not authorize implementation. It does not change `DecisionRetriever`,
 `ConflictDetector`, Layer 1 benchmarks, frozen retrieval/enforcement contracts
 or any accepted ADR semantics.
