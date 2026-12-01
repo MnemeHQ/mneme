@@ -26,6 +26,15 @@ mutation description and, where applicable, the mutation script/tool digest.
 Generated and synthetic hashes are kept separate and are never substituted for
 one another.
 
+Every fixture hash is enforced at execution time. The matrix first verifies every
+`PROVENANCE.json` entry against the fixture bytes, then re-verifies the selected
+fixture inside the case. `experiment.lock.json` pins the provenance document and
+the canonical fixture-set digest, so a changed fixture, provenance entry or
+fixture set aborts the run before OPA executes. A `toolchain_generated` entry
+must also carry generation metadata matching the approved Terraform/provider
+versions, provider lock hash and plan format; a `synthetic_skeleton` entry must
+not claim genuine output, a generated hash or a base plan hash.
+
 ## Inventory scope
 
 [`EXCLUSIONS.json`](EXCLUSIONS.json) is the closed list of resource types that

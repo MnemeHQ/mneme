@@ -34,7 +34,12 @@ contain:
   "input_sha256_before": "...",
   "policy_bundle_path": "...",
   "policy_bundle_sha256_before": "...",
+  "policy_entrypoint_sha256": "...",
+  "capabilities_sha256": "...",
+  "exclusions_sha256": "...",
+  "opa_path": "...",
   "opa_sha256": "...",
+  "entrypoint": "...",
   "started_at": "...",
   "finished_at": "...",
   "exit_code": 0,
@@ -43,9 +48,18 @@ contain:
   "stdout_bytes": 0,
   "stderr_sha256": "...",
   "stderr_bytes": 0,
-  "decision_sha256": "..."
+  "decision_sha256": "...",
+  "network_isolation": "docker_network_none",
+  "isolation_verified": true,
+  "isolation_probe": {"dns": "blocked:gaierror", "tcp": "blocked:OSError"}
 }
 ```
+
+The harness verifies the approved OPA binary hash, policy digest, capabilities
+hash and exclusions hash **before** starting OPA. It loads only the declared
+`.rego` sources plus the exclusions document, so policy metadata JSON cannot be
+mistaken for policy data. It passes a restricted capabilities file that removes
+`http.send`, `net.lookup_ip_addr` and `opa.runtime`.
 
 The harness must compute the input and policy hashes **before** starting OPA,
 and the stdout/stderr/decision hashes from the captured bytes. It must not
@@ -82,14 +96,26 @@ harness-local claim, not independently authenticated provenance.
   `no_observation`, never `execution_observed`.
 - The plan provenance class is recorded; synthetic fixtures are never described
   as genuine Terraform output.
-- The process runs with no network access.
+- The process runs with no network access. Native Windows runs cannot enforce
+  this and record `native_unverified`; final runs use `harness/isolated.py` with
+  `docker --network none` and a measured DNS/TCP probe.
 - The input and policy paths are resolved inside the gate-owned fixture root.
-- OPA is invoked with an exact argv and a timeout.
+- OPA is invoked with an exact argv, the restricted capabilities file and a
+  timeout.
 - A non-zero exit, timeout, signal, empty stdout or malformed decision is
   `UNEVALUATED`; an absent or inconsistent execution record is
   `no_observation`.
 - The harness does not execute Terraform and does not generate plans.
 - The harness does not write `.mneme/` or any Core runtime state.
+
+## Isolation wrapper
+
+[`isolated.py`](isolated.py) verifies the pinned Linux OPA, Terraform and
+provider-archive hashes, runs a `docker --network none` DNS/TCP probe, writes
+`isolation.json`, then runs the matrix inside the same no-network container.
+The matrix independently re-probes and fails closed unless DNS and TCP are both
+blocked. A `--control-probe` run under `--network bridge` can demonstrate that
+the probe detects reachability; it is not part of the final evidence path.
 
 See [`../evidence/OBSERVATION_STATES.md`](../evidence/OBSERVATION_STATES.md).
 

@@ -36,3 +36,9 @@ under `../fixtures/` and described in `../fixtures/PROVENANCE.json`.
 The provider block uses dummy static credentials plus
 `skip_credentials_validation`, `skip_requesting_account_id`, and
 `skip_metadata_api_check`; no AWS API call is made at plan time.
+
+The matrix enforces the Terraform binary, provider archive and provider lock
+hashes from [`../toolchain.lock.json`](../toolchain.lock.json), and the plan
+generation metadata recorded in `../fixtures/PROVENANCE.json`. A final run
+requires the approved Terraform and provider archives to be supplied for hash
+verification before the matrix starts.

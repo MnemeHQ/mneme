@@ -4,6 +4,8 @@ import json
 import sys
 from pathlib import Path
 
+import pytest
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from adapter.adapter import (
@@ -11,12 +13,15 @@ from adapter.adapter import (
     DELETE_REASON,
     TRUST_ASSUMPTION,
     UNKNOWN_REASON,
+    VerificationResult,
     build_inventory,
     classify,
     execution_claim,
     load_exclusions,
     validate_applicability,
     validate_coverage,
+    validate_policy_document,
+    verified_policy_status,
 )
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -27,14 +32,16 @@ def load(name: str):
     return json.loads((FIXTURES / name).read_text(encoding="utf-8"))
 
 
-def coverage_for(inventory):
+def coverage_for(inventory, decision=None):
     records = []
     for entry in inventory.entries:
         if entry.expected_outcome is None or entry.action == "invalid":
             continue
-        for decision in entry.decisions:
+        for entry_decision in entry.decisions:
+            if decision is not None and entry_decision != decision:
+                continue
             records.append({
-                "decision_id": decision,
+                "decision_id": entry_decision,
                 "resource_address": entry.address,
                 "change_action": entry.action,
                 "outcome": entry.expected_outcome,
@@ -153,7 +160,11 @@ def test_malformed_action_is_an_explicit_input_error():
         violations=[],
         binding_status="valid",
         plan_provenance_class="toolchain_generated",
-        execution={"capture": "direct"},
+        plan_provenance_valid=True,
+        execution_verified=True,
+        policy_status="PASS",
+        subject_status="verified",
+        config_integrity="valid",
     )
     assert result == "UNEVALUATED"
 
@@ -171,61 +182,112 @@ def test_incomplete_plan_is_an_input_error():
     assert inventory.input_errors
 
 
-def test_execution_claim_requires_direct_consistent_record():
-    assert execution_claim(None) == "no_observation"
-    assert execution_claim({"capture": "absent"}) == "no_observation"
-    incomplete = {"capture": "direct", "harness_sha256": "x", "exit_code": 0}
-    assert execution_claim(incomplete) == "no_observation"
-    complete = {
-        "capture": "direct",
-        "harness_sha256": "x",
-        "argv": ["opa"],
-        "cwd": ".",
-        "input_sha256_before": "x",
-        "policy_bundle_sha256_before": "x",
-        "opa_sha256": "x",
-        "started_at": "2026-01-01T00:00:00Z",
-        "finished_at": "2026-01-01T00:00:01Z",
-        "exit_code": 0,
-        "stdout_sha256": "x",
-        "stderr_sha256": "x",
-        "decision_sha256": "x",
-    }
-    assert execution_claim(complete) == "execution_observed"
+def test_policy_document_validation_rejects_missing_and_malformed():
+    missing = validate_policy_document(None, "INF-001")
+    assert missing.status == "MISSING"
+    malformed = validate_policy_document({"status": "MAYBE"}, "INF-001")
+    assert malformed.status == "MALFORMED"
+    wrong_decision = validate_policy_document(
+        {
+            "status": "BLOCK",
+            "violations": [{
+                "decision_id": "INF-002",
+                "resource_address": "x",
+                "change_action": "create",
+                "reason": "r",
+            }],
+            "coverage": [],
+            "incomplete": [],
+            "input_errors": [],
+        },
+        "INF-001",
+    )
+    assert wrong_decision.status == "MALFORMED"
+    block_without_violation = validate_policy_document(
+        {
+            "status": "BLOCK",
+            "violations": [],
+            "coverage": [],
+            "incomplete": [],
+            "input_errors": [],
+        },
+        "INF-001",
+    )
+    assert block_without_violation.status == "MALFORMED"
 
 
-def test_pass_requires_toolchain_provenance_and_valid_binding():
-    inventory = build_inventory(load("compliant.plan.json"), load_exclusions(FIXTURES / "EXCLUSIONS.json"))
-    coverage = validate_coverage(inventory, coverage_for(inventory))
+def test_verified_policy_status_is_independent_of_raw_status():
+    inventory = build_inventory(load("deferred.plan.json"), load_exclusions(FIXTURES / "EXCLUSIONS.json"))
+    coverage = validate_coverage(inventory, [])
     applicability = validate_applicability(inventory, coverage)
-    execution = {
-        "capture": "direct",
-        "harness_sha256": "x",
-        "argv": ["opa"],
-        "cwd": ".",
-        "input_sha256_before": "x",
-        "policy_bundle_sha256_before": "x",
-        "opa_sha256": "x",
-        "started_at": "2026-01-01T00:00:00Z",
-        "finished_at": "2026-01-01T00:00:01Z",
-        "exit_code": 0,
-        "stdout_sha256": "x",
-        "stderr_sha256": "x",
-        "decision_sha256": "x",
-    }
-    base = dict(
+    outcome = validate_policy_document(
+        {
+            "status": "PASS",
+            "violations": [],
+            "coverage": [],
+            "incomplete": [],
+            "input_errors": [],
+        },
+        "INF-001",
+    )
+    assert outcome.status == "PASS"
+    assert verified_policy_status(
         inventory=inventory,
         coverage=coverage,
         applicability=applicability,
-        violations=[],
-        binding_status="valid",
-        plan_provenance_class="toolchain_generated",
-        execution=execution,
-    )
-    assert classify(**base) == "PASS"
-    assert classify(**{**base, "binding_status": "stale"}) == "NO_VERIFIED_PASS"
-    assert classify(**{**base, "plan_provenance_class": "synthetic_fault_injection"}) == "UNEVALUATED"
-    assert classify(**{**base, "execution": {"capture": "absent"}}) == "UNEVALUATED"
+        policy_outcome=outcome,
+    ) == "UNEVALUATED"
+
+
+def test_execution_claim_requires_an_explicit_verified_result():
+    assert execution_claim(None, None) == "no_observation"
+    assert execution_claim({"capture": "direct"}, None) == "no_observation"
+    assert execution_claim(
+        {"capture": "direct"},
+        VerificationResult(False, ("bad",), {}),
+    ) == "no_observation"
+    assert execution_claim(
+        {"capture": "direct"},
+        VerificationResult(True, (), {}),
+    ) == "execution_observed"
+
+
+def test_classify_has_no_permissive_execution_default():
+    inventory = build_inventory(load("compliant.plan.json"), load_exclusions(FIXTURES / "EXCLUSIONS.json"))
+    coverage = validate_coverage(inventory, coverage_for(inventory))
+    applicability = validate_applicability(inventory, coverage)
+    base = {
+        "inventory": inventory,
+        "coverage": coverage,
+        "applicability": applicability,
+        "violations": [],
+        "binding_status": "valid",
+        "plan_provenance_class": "toolchain_generated",
+        "plan_provenance_valid": True,
+        "policy_status": "PASS",
+        "subject_status": "verified",
+        "config_integrity": "valid",
+    }
+    with pytest.raises(TypeError):
+        classify(**base)
+    assert classify(**{**base, "execution_verified": False}) == "UNEVALUATED"
+    assert classify(**{**base, "execution_verified": True}) == "PASS"
+    assert classify(**{**base, "execution_verified": True, "binding_status": "stale"}) == "NO_VERIFIED_PASS"
+    assert classify(**{
+        **base,
+        "execution_verified": True,
+        "plan_provenance_class": "synthetic_fault_injection",
+    }) == "UNEVALUATED"
+    assert classify(**{
+        **base,
+        "execution_verified": True,
+        "subject_status": "mismatch",
+    }) == "REJECT_EVIDENCE"
+    assert classify(**{
+        **base,
+        "execution_verified": True,
+        "config_integrity": "invalid",
+    }) == "UNEVALUATED"
 
 
 def test_trust_assumption_is_stable():

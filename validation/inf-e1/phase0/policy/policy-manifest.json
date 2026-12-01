@@ -1,0 +1,26 @@
+{
+  "schema": "mneme.inf-e1.policy-manifest/v0",
+  "phase": 0,
+  "policy_version": "v1",
+  "core_source": "inf_e1.rego",
+  "decisions": {
+    "INF-001": {
+      "entrypoint": "inf_e1/admin_ingress/decision",
+      "package": "inf_e1.admin_ingress",
+      "source": "admin_ingress.rego",
+      "document": "data.inf_e1.admin_decision"
+    },
+    "INF-002": {
+      "entrypoint": "inf_e1/database_ingress/decision",
+      "package": "inf_e1.database_ingress",
+      "source": "database_ingress.rego",
+      "document": "data.inf_e1.database_decision"
+    },
+    "INF-003": {
+      "entrypoint": "inf_e1/unrestricted_egress/decision",
+      "package": "inf_e1.unrestricted_egress",
+      "source": "unrestricted_egress.rego",
+      "document": "data.inf_e1.egress_decision"
+    }
+  }
+}

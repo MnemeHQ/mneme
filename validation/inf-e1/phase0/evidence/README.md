@@ -78,10 +78,40 @@ only with a qualifying direct harness capture.
     "explicitly_excluded": [],
     "unknown_or_unsupported": []
   },
-  "outcome": {
+  "policy_outcome": {
+    "status": "PASS",
+    "raw_status": "PASS",
+    "verified_status": "PASS",
+    "violations": [],
+    "coverage_count": 1,
+    "problems": []
+  },
+  "verified_outcome": {
     "classification": "NO_VERIFIED_PASS",
     "violations": []
   },
+  "execution_verification": {
+    "verified": true,
+    "problems": [],
+    "checks": {"capture": "match", "argv": "match"}
+  },
+  "config_integrity": {
+    "valid": true,
+    "problems": [],
+    "computed": {},
+    "expected": {}
+  },
+  "isolation": {
+    "mode": "docker_network_none",
+    "verified": true,
+    "probe": {"dns": "blocked:gaierror", "tcp": "blocked:OSError"}
+  },
+  "provenance_verification": {
+    "valid": true,
+    "problems": [],
+    "entry": {}
+  },
+  "fault_injection": null,
   "binding_dimensions": {
     "control": "missing",
     "subject": "missing",
@@ -107,6 +137,27 @@ only with a qualifying direct harness capture.
   post-hoc or inconsistent execution evidence is `no_observation`. Even a
   qualifying record is harness-local, not independently authenticated; see the
   [harness trust assumption](../harness/README.md#trust-assumption).
+- The evidence record is per decision. Its `execution` is that decision's own
+  OPA invocation: the entrypoint, input path/hash, policy bundle, decision hash,
+  stdout/stderr hashes and `execution_verification` must all belong to it. One
+  decision's invocation may never be reused as another decision's evidence.
+- `policy_outcome.status` is the raw OPA status. `policy_outcome.verified_status`
+  applies the adapter's independent input-error, coverage and applicability
+  checks. `verified_outcome.classification` applies the execution, provenance,
+  subject, binding and configuration gates. A raw PASS is not a verified PASS.
+- `execution_verification.verified` must be true for any `execution_observed`
+  claim or PASS. Placeholder digests, missing fields, wrong argv/entrypoint/
+  input/policy/OPA identity, hash mismatches, non-zero exit, signal, unordered
+  timestamps and stdout/decision mismatch produce `no_observation`.
+- `config_integrity.valid` must be true. It records the approved policy bundle,
+  entrypoint manifest, capabilities, exclusions, provenance, toolchain lock,
+  decision memory and expectations hashes.
+- For a final run, `isolation.mode` is `docker_network_none`,
+  `isolation.verified` is true, and the live probe shows DNS and TCP blocked.
+  Native `native_unverified` evidence cannot support final PASS.
+- `fault_injection` is non-null for E5/E6/E7/E9/E10 and identifies the injected
+  input and the production path that rejected it. It is not an assigned
+  classification.
 - `canonical_rule_id` is `null`; the external OPA entrypoint is not a Mneme
   `rule_id`.
 - `decision_version_id` and `content_digest` come from a human-approved

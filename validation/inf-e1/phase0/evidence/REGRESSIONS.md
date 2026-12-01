@@ -20,6 +20,20 @@ coverage, applicability, deletion, binding and provenance corrections.
 | R12 | Execution evidence has matching hashes but no direct harness capture | `claim: no_observation`; never `execution_observed`. |
 | R13 | Execution evidence omits `trust_assumption: harness_local_not_independently_authenticated` | Evidence invalid; no execution claim. |
 | R14 | `change.actions` is missing, empty, non-list, contains a non-string, or is an unrecognized combination | Inventory `invalid_action` input error; `input_status: invalid`; never PASS; the resource never disappears. |
+| R15 | A binding is duplicated for one decision | `binding_status: duplicate`; no verified PASS. |
+| R16 | A binding ID is reused across decisions | `duplicate`; no verified PASS. |
+| R17 | A binding carries a stale policy digest | `stale`; no verified PASS. |
+| R18 | A binding's canonical decision is inactive | `inactive`; no verified PASS. |
+| R19 | A binding substitutes another decision's version or entrypoint, or the wrapper document differs from the manifest | `invalid`; no verified PASS. |
+| R20 | Decision content or `dver-` identity is tampered in the canonical memory | `invalid`; no verified PASS. |
+| R21 | Approval is missing, placeholder, agent-authored, non-durable or dated before the policy freeze | `unbound`/`invalid`; no verified PASS. |
+| R22 | The binding set is unbound but an individual binding claims valid | Set-wide cap; no verified PASS. |
+| R23 | An execution record uses a placeholder digest, omits `argv`/`cwd`/timestamps or claims `capture: hash_only` | `no_observation`; never `execution_observed`. |
+| R24 | An execution record's argv, entrypoint, input/policy/OPA path or stdout decision differs from the expected invocation | Verification failure; `no_observation`. |
+| R25 | The OPA binary, policy bundle, capabilities or exclusions differ from `experiment.lock.json` | Matrix aborts before OPA executes; no evidence run. |
+| R26 | A fixture's bytes differ from `PROVENANCE.json`, or the provenance document/fixture-set digest differs from the config lock | Matrix aborts or classifies as rejected evidence; no PASS. |
+| R27 | The capabilities file still exposes `http.send`, `net.lookup_ip_addr` or `opa.runtime` | Config-integrity failure; matrix aborts. |
+| R28 | The final run lacks measured `docker --network none` DNS/TCP blocking | Final preconditions fail; no PASS summary is written. |
 
 These are specification cases only. No evaluator, OPA policy, Terraform plan or
 canonical fixture memory is created or executed here.

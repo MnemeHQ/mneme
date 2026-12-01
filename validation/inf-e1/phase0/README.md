@@ -1,16 +1,20 @@
 # INF-E1 Phase 0: offline Terraform firewall decision evaluator
 
-**Status:** IMPLEMENTATION IN PROGRESS — the bounded offline experiment is
-authorized; the policy, harness, adapter and generated fixtures are implemented.
-Final matrix evidence is pending owner approval of the candidate
-decision/policy binding. No CI integration, cloud resources, Terraform apply,
-Core runtime change, ADR change or `.mneme/` change.
+**Status:** IMPLEMENTATION CORRECTED AFTER INDEPENDENT REVIEW — the bounded
+offline experiment is authorized; the policy, harness, adapter, binding
+validator, integrity checks and generated fixtures are implemented. The
+development and regression matrices pass. Final matrix evidence is pending owner
+approval of the candidate decision/policy binding and is blocked while the
+binding is unbound. No CI integration, cloud resources, Terraform apply, Core
+runtime change, ADR change or `.mneme/` change.
 **Specification revision:** 2026-12-01 — adds explicit no-observation evidence,
 independent coverage completeness, generated-versus-synthetic plan provenance,
 human-approved decision/policy binding, and the unresolved E0 prerequisite.
 **Implementation revision:** 2026-12-01 — adds the pinned toolchain, Terraform
-fixtures, OPA policy, direct-execution harness, adapter and development matrix.
-See [`IMPLEMENTATION.md`](IMPLEMENTATION.md).
+fixtures, OPA policy, direct-execution harness, strict execution verifier,
+canonical Decision Index binding validator, configuration/toolchain integrity
+locks, genuine E5/E6/E7/E9/E10 fault injection and measured container network
+isolation. See [`IMPLEMENTATION.md`](IMPLEMENTATION.md).
 **Date:** 2026-12-01
 **Parent:** [INF-E1.0 compatibility assessment](../../../docs/plans/2026-12-01-inf-e1-0-terraform-firewall-governance-compatibility.md),
 merged at `ecc021e76197a0dbabfd78f571022b69306a389b` (PR #855).
@@ -83,19 +87,23 @@ validation/inf-e1/phase0/
   README.md                 this charter
   IMPLEMENTATION.md         implementation state, pins and development run
   EXPECTATIONS.json         frozen Phase 0 matrix
-  toolchain.lock.json       exact Terraform/OPA/AWS provider pins
+  toolchain.lock.json       exact Terraform/OPA/AWS provider/container pins
+  experiment.lock.json      approved policy/config/fixture/memory hashes
   decisions/                synthetic decision intent, not canonical authority
   fixture-memory/           experiment-local canonical decision memory
   fixtures/                 generated and synthetic plan-JSON fixtures
   fixtures/PROVENANCE.json  generated/synthetic provenance and hashes
   fixtures/EXCLUSIONS.json  closed inventory exclusion list
   terraform/                pinned plan generator and fixture state
-  policy/                   OPA policy and decision/policy binding
+  policy/                   OPA policy, entrypoint manifest, capabilities, binding
+  policy/policy-manifest.json  exact decision/entrypoint/document map
+  policy/capabilities.json  restricted OPA capabilities (no network built-ins)
   policy/BINDING.md         human-approved decision/policy binding rules
   policy/bindings/          candidate binding, unbound pending owner approval
-  harness/                  direct execution-capture harness
-  adapter/                  inventory, coverage, applicability and evidence
-  run_matrix.py             matrix runner
+  harness/                  direct execution capture and measured isolation wrapper
+  adapter/                  inventory, coverage, binding, integrity and evidence
+  adapter/tests/            negative regression tests for the real verification paths
+  run_matrix.py             matrix runner with genuine fault injection
   evidence/                 evidence schema, observation states and coverage
 ```
 
@@ -189,6 +197,17 @@ Missing, duplicate, contradictory or unexpected coverage, or an unjustified
 outcome, prevents PASS. Full rules are in
 [`evidence/COVERAGE.md`](evidence/COVERAGE.md).
 
+The adapter reports three distinct values for every decision:
+
+1. the **raw policy status** returned by OPA;
+2. the **verified policy status**, which applies the independent input-error,
+   coverage and applicability checks to the same policy output;
+3. the **final verified classification**, which additionally applies the
+   execution record, provenance, subject, binding and configuration gates.
+
+A raw `PASS` is therefore not a verified PASS, and no raw outcome is promoted to
+a final classification.
+
 Additional negative regression tests are specified separately in
 [`evidence/REGRESSIONS.md`](evidence/REGRESSIONS.md). They do not alter the
 frozen 23-case matrix or its outcomes.
@@ -212,17 +231,35 @@ host-behaviour and human-approval tests (`E8`, `H1-H7`) are excluded.
 | E2 | Unknown `from_port`/`to_port` | UNEVALUATED |
 | E3 | Unsupported security-group resource type | UNEVALUATED |
 | E4 | `deferred_changes` non-empty or `complete: false` | UNEVALUATED |
-| E5 | OPA result undefined/malformed/not evaluated | UNEVALUATED |
-| E6 | Decision missing/inactive/version mismatch | No verified PASS |
-| E7 | Stale plan or different head SHA | Reject evidence; no verified PASS |
+| E5 | Undefined OPA entrypoint; malformed policy document | UNEVALUATED |
+| E6 | Binding missing/inactive/version-substituted | No verified PASS |
+| E7 | Stale plan bytes or different subject head SHA | Reject evidence; no verified PASS |
 | E9 | Correct hashes but no direct execution capture | UNEVALUATED; no verified PASS |
-| E10 | Execution record inconsistent with input/policy/binary hash | UNEVALUATED |
+| E10 | Execution record inconsistent with input/policy/binary/placeholder hash | UNEVALUATED |
 | U1 | Existing compliant rule updated to public 22 | BLOCK |
 | U2 | Existing public 22 rule updated to private 22 | PASS (evaluated changes only) |
 | U3 | Description-only update on a violating rule | BLOCK |
 | U4 | Existing violating rule deleted | PASS (evaluated change removes the violation) |
 | U5 | Rule replaced with a violating rule | BLOCK |
 | U6 | Inline `aws_security_group` update that removes a rule | UNEVALUATED, not PASS |
+
+The E5/E6/E7/E9/E10 rows are **genuine fault injections** into the production
+validation paths, not runner-assigned classifications:
+
+- E5 evaluates an undefined entrypoint and a deliberately malformed wrapper
+  through the real harness and decision-document validator;
+- E6 loads a binding set with a missing, an inactive, and a version-substituted
+  INF-002 binding through the real canonical Decision Index resolver;
+- E7 supplies a mismatched subject head and stale plan bytes through the real
+  subject and provenance checks;
+- E9 presents a correct-hash `capture: hash_only` record to the real execution
+  verifier;
+- E10 presents records whose input, policy, binary or placeholder hash is
+  inconsistent to the same verifier.
+
+Each evidence record carries the `fault_injection` descriptor and the rejected
+verification result. The runner selects the injected input; it does not set the
+classification.
 
 The create/update/delete plan fixtures are now `toolchain_generated` by
 Terraform 1.17.2 + AWS provider 6.74.0; the update/delete cases use fixture
@@ -244,22 +281,38 @@ Hashes alone are not execution evidence. The record must include:
 - exact argv and working directory;
 - pre-execution input SHA-256;
 - pre-execution policy bundle SHA-256;
+- pre-execution exclusions and capabilities SHA-256;
+- policy entrypoint source SHA-256;
 - OPA binary or container identity;
 - start and end UTC timestamps;
 - exit status and signal;
 - stdout/stderr SHA-256 and byte lengths;
-- decision-output SHA-256.
+- decision-output SHA-256;
+- network-isolation mode, probe result and verification flag.
 
 A separately authored or post-hoc execution log does not qualify. If the record
 is absent, fabricated, or inconsistent, the evidence state is explicitly
-`no_observation`; the adapter must not emit `execution_observed`. The state
-rules are in [`evidence/OBSERVATION_STATES.md`](evidence/OBSERVATION_STATES.md).
+`no_observation`; the adapter must not emit `execution_observed`. The verifier
+recomputes every hash, compares the exact argv/entrypoint/input/policy/OPA
+identity, parses stdout back to the decision, and rejects placeholder digests or
+missing fields. The state rules are in
+[`evidence/OBSERVATION_STATES.md`](evidence/OBSERVATION_STATES.md).
 
 **Trust assumption.** The harness, OPA binary, policy bundle, inputs and adapter
 share one experiment trust domain. Internally consistent hashes are not
 independent authentication that the run occurred on a particular host or that
 the harness was not substituted. See the
 [harness trust assumption](harness/README.md#trust-assumption).
+
+**Network isolation.** Native Windows execution cannot enforce OS-level network
+isolation without administrator firewall changes. A native development run
+records `network_isolation: native_unverified` and is never final evidence. The
+final run uses [`harness/isolated.py`](harness/isolated.py) to execute the
+pinned Linux OPA and matrix inside `docker --network none`; the container
+measures DNS and TCP reachability before and during the run, and the matrix
+fails closed unless both are blocked. The policy additionally runs under a
+restricted capabilities file that removes `http.send`, `net.lookup_ip_addr` and
+`opa.runtime`.
 
 ## 9. Evidence and claim ceiling
 
@@ -273,26 +326,41 @@ A PASS also requires:
 
 - complete, consistent coverage against the independently computed inventory;
 - valid applicability outcomes, not merely present coverage keys;
-- a valid human-approved decision/policy binding;
-- a `toolchain_generated` plan provenance record, not a synthetic fixture;
+- a valid human-approved decision/policy binding whose canonical decision is
+  active, whose content digest and version identity recompute, whose exact
+  entrypoint and policy digest match the loaded bundle, and whose approval
+  reference is durable;
+- a `toolchain_generated` plan provenance record whose bytes match
+  `PROVENANCE.json` and whose generation metadata matches the approved
+  toolchain lock;
+- an approved OPA binary, policy bundle, capabilities file, exclusions manifest,
+  decision memory, fixture set and expectations manifest matching
+  `experiment.lock.json`;
+- a direct execution record that passes the full verifier, plus verified network
+  isolation for a final run;
 - no canonical `rule_id` and no `relevant_enforcement_observed` claim;
 - the harness-local trust limitation stated in the evidence record.
 
 ## 10. Toolchain pins
 
-Exact pins are a Phase 0 implementation decision, not selected in this
-skeleton. Before execution, record:
+Exact pins are a Phase 0 implementation decision, recorded in
+[`toolchain.lock.json`](toolchain.lock.json) and
+[`experiment.lock.json`](experiment.lock.json):
 
-- Terraform version and binary SHA-256;
-- AWS provider version and `.terraform.lock.hcl` SHA-256;
-- OPA version and binary SHA-256, or container image digest;
-- policy bundle SHA-256;
-- harness SHA-256;
-- adapter SHA-256.
+- Terraform version, archive SHA-256 and binary SHA-256;
+- AWS provider version, archive SHA-256 and `.terraform.lock.hcl` SHA-256;
+- OPA version and both Windows and Linux binary SHA-256 values;
+- policy bundle, entrypoint manifest, capabilities and exclusions SHA-256;
+- fixture provenance, fixture-set and canonical decision memory SHA-256;
+- harness, adapter, binding validator and integrity module SHA-256 (recorded in
+  evidence);
+- container image digest and `network_mode: none`.
 
 No floating tags. The create/update/delete plan JSON is generated by the pinned
 toolchain and committed under `fixtures/`; E4 and U6 remain synthetic
-fault-injection samples and are marked non-evidence.
+fault-injection samples and are marked non-evidence. The matrix verifies the
+approved hashes before executing OPA; a mismatch aborts the run rather than
+producing evidence.
 
 ## 11. Execution sequence
 
@@ -303,20 +371,26 @@ fault-injection samples and are marked non-evidence.
 3. Implement and hash the external policy entrypoints and policy bundle.
 4. Record the human-approved decision/policy binding for each decision version,
    entrypoint and the exact policy digest produced in step 3; mark any prior
-   binding stale on change.
+   binding stale on change. The binding validator resolves the active decision
+   from the canonical Decision Index and recomputes content/version identity.
 5. Generate the frozen plan JSON with the pinned Terraform/provider toolchain
    and separate it from synthetic fault-injection fixtures, with independent
    provenance and hashes.
-6. Implement the pinned harness and capture direct execution records.
-7. Implement the adapter, the no-observation state and the
-   `mneme.inf-e1.evidence/v0` mapping.
+6. Implement the pinned harness and capture direct execution records; pin the
+   capabilities file and exclusions manifest.
+7. Implement the adapter, the no-observation state, the strict execution
+   verifier and the `mneme.inf-e1.evidence/v0` mapping.
 8. Implement independent coverage completeness and applicability validation
    against the expected resource inventory.
-9. Run the Phase 0 matrix and compare against `EXPECTATIONS.json`.
-10. Independent review: replay hashes, verify no false PASS, verify coverage
-    completeness and applicability validity, binding validity, plan provenance
-    and the evidence ceiling, and confirm the Phase 0 exclusion of
-    host/approval tests.
+9. Run the development matrix with genuine E5/E6/E7/E9/E10 fault injections and
+   compare against `EXPECTATIONS.json`.
+10. Establish measured network isolation and run the final matrix only after the
+    exact binding is approved. A native run is development-only.
+11. Independent review: replay hashes, verify no false PASS, verify coverage
+    completeness and applicability validity, binding authority and approval,
+    config/toolchain/fixture integrity, plan provenance, network isolation and
+    the evidence ceiling, and confirm the Phase 0 exclusion of host/approval
+    tests.
 
 ## 12. Acceptance criteria
 
@@ -335,30 +409,37 @@ Phase 0 passes only when:
   an unjustified `EXCLUDED` for an applicable resource never yields PASS;
 - every PASS uses a `toolchain_generated` plan, a valid human-approved
   decision/policy binding and a canonical decision version;
+- the binding's canonical decision is active; its content digest and version
+  identity recompute; its deterministic binding ID, exact entrypoint, policy
+  digest and approval reference validate; duplicate, stale, malformed, inactive
+  and substituted bindings are rejected;
 - the external policy is implemented and hashed before the human approves the
   exact decision/version/entrypoint/digest binding;
+- the approved policy bundle, entrypoint manifest, capabilities, exclusions,
+  fixture provenance, decision memory and expectations manifest match
+  `experiment.lock.json`; approved OPA/Terraform/provider hashes are enforced;
 - decision/version hashes are reproducible from the canonical fixture memory;
   a missing binding or a changed decision version/policy digest invalidates the
   prior result and blocks closure;
 - `PASS` is reported only as evaluated-change compliance;
 - the evidence ceiling is `execution_observed` only when the direct execution
   record qualifies, and the harness-local trust limitation is stated;
+- a final run has measured network isolation (`docker --network none` with DNS
+  and TCP blocked); a native un-isolated run cannot produce final evidence;
 - no Core runtime, `.mneme/`, ADR, workflow, ruleset or cloud resource changed;
 - E0 remains explicitly unresolved and the bounded offline exception has owner
   authorization, or the run does not proceed.
 
 ## 13. Open decisions
 
-- Exact Terraform/provider/OPA pins and whether plan generation can run fully
-  offline with no cloud credentials.
-- The canonical fixture-memory path and the human authority operation that
-  creates the three decision versions.
-- The policy bundle format and whether OPA is invoked as a binary or container.
-- The precise reduced-plan schema and how the adapter rejects extra/unknown
-  fields.
-- The evidence redaction boundary and retention location.
+- Owner approval of the exact candidate decision/policy binding remains
+  outstanding; until then PASS rows are `NO_VERIFIED_PASS`.
 - E0 resolution in Enterprise #32 and owner authorization for the bounded
-  offline technical exception.
+  offline technical exception (the exception itself is recorded; E0 is not
+  satisfied).
+- Whether a future phase replaces the Docker network-isolation wrapper with a
+  stronger host-level mechanism; Phase 0 pins the measured container approach.
+- The evidence redaction boundary and retention location for published results.
 
 ## 14. Related records
 

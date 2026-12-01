@@ -10,5 +10,12 @@ approval reference and timestamp must be added, and the status changed to
 `valid`. Any change to a decision version or the policy digest invalidates the
 candidate and requires a new approval.
 
+The validator recomputes each `binding_id` from the four-field tuple, resolves
+the active decision and content identity from the canonical Decision Index,
+requires the exact manifest entrypoint, and rejects duplicate, stale, malformed,
+inactive or substituted bindings. A set-level `unbound`, `stale` or `invalid`
+status caps every per-decision binding. See
+[`../BINDING.md`](../BINDING.md).
+
 The fixture memory is under `../fixture-memory/project_memory.json`. It is
 experiment-local and not Core authority.

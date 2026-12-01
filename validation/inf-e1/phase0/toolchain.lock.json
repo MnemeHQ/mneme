@@ -2,15 +2,21 @@
   "schema": "mneme.inf-e1.toolchain-lock/v0",
   "phase": 0,
   "platform": "windows_amd64",
+  "isolated_platform": "linux_amd64",
   "terraform": {
     "version": "1.17.2",
     "download_url": "https://releases.hashicorp.com/terraform/1.17.2/terraform_1.17.2_windows_amd64.zip",
-    "sha256": "2244b7a379ea8c4b224a2eab411b7288f41ef36316fca27ae4b51b1cf2a53024"
+    "sha256": "2244b7a379ea8c4b224a2eab411b7288f41ef36316fca27ae4b51b1cf2a53024",
+    "binary_sha256": "8d2fb22f4c9008375535daf61fb5fd906355539d8e41d637c68651a0fdd9cf2f"
   },
   "opa": {
     "version": "1.23.0",
     "download_url": "https://github.com/open-policy-agent/opa/releases/download/v1.23.0/opa_windows_amd64.exe",
-    "sha256": "ceac79fc9f9ee73a27429e8f291f8841d6638768db2e93be2bab277f5fdfaf1c"
+    "sha256": "ceac79fc9f9ee73a27429e8f291f8841d6638768db2e93be2bab277f5fdfaf1c",
+    "linux_amd64": {
+      "download_url": "https://github.com/open-policy-agent/opa/releases/download/v1.23.0/opa_linux_amd64",
+      "sha256": "e017efe78c61f66c2a242b8493ddad9a94dd704d839cb806a857d7cdfed41ee5"
+    }
   },
   "aws_provider": {
     "source": "registry.terraform.io/hashicorp/aws",
@@ -24,14 +30,22 @@
     "disable_checkpoint": true,
     "provider_installation": "filesystem_mirror only; no direct network installation"
   },
+  "isolation": {
+    "container_runtime": "docker",
+    "container_image": "python@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016",
+    "network_mode": "none",
+    "measurement": "container DNS and TCP probes must both fail; a host bridge control probe must succeed before the isolation mechanism is accepted"
+  },
   "network": {
     "terraform": "plan uses no AWS API calls; provider block sets skip_credentials_validation, skip_requesting_account_id, skip_metadata_api_check, and dummy static credentials",
-    "opa": "policy uses no network built-ins; harness records network_isolation=not_enforced_by_harness"
+    "opa_native": "the native Windows development run is not OS-network-isolated; it records native_unverified",
+    "opa_final": "the final run executes the pinned linux/amd64 OPA in docker with --network none and a measured DNS/TCP probe"
   },
   "notes": [
     "Terraform is BUSL-1.1 licensed, not OSI open source.",
     "The provider mirror is populated once and then used offline.",
     "No apply, refresh, cloud credential, or AWS API call is used for plan generation.",
-    "Fixture state for update/delete cases is synthetic fixture state, not cloud state."
+    "Fixture state for update/delete cases is synthetic fixture state, not cloud state.",
+    "The linux/amd64 OPA binary is the same 1.23.0 release used for the isolated final experiment; both platform hashes are pinned."
   ]
 }

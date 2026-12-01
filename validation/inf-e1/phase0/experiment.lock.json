@@ -1,0 +1,28 @@
+{
+  "schema": "mneme.inf-e1.config-lock/v0",
+  "phase": 0,
+  "policy_bundle_sha256": "6e4f7616186bc7506fe66c0df1ac03d73e96867bd48dbe3a1359b118541016ce",
+  "policy_manifest_sha256": "a7f73dd3ade187d101f950b82fd718e940640dd425be73506a72b554bfe01658",
+  "capabilities_sha256": "a151410900a0bf8708e92e39716b8d708cab009f65b1233d15cfa94a04677177",
+  "exclusions_sha256": "d7a63e78bcfbdc64ae92a31f74f2733e6934f0c3afe36ac34a4cdfc0d94b871c",
+  "provenance_sha256": "0393694a155351e84b63ae91d256f778c841ed2f4e076641095871ea70bfd2f8",
+  "toolchain_lock_sha256": "e0b6ee1b8dce9dec17b906ecb66746b59ef37a16272fb71ea9935441160ed087",
+  "decision_memory_sha256": "b8a2d918f900e01250653b2f4cd29cd2dd785d54cdcadc273f8105c9d5716ba7",
+  "expectations_sha256": "7f25c055174c960709003bb1fa7dba7bf80a563bf7b3cc8b88193e74acd79e3d",
+  "fixture_set_sha256": "af61a6296784a61676b98db3ca6d2f072056b3b3dc97b4078dcafeb0e2fa16e2",
+  "policy_frozen_at": "2026-12-01T19:03:46Z",
+  "subject": {
+    "repository": "MnemeHQ/mneme",
+    "base_sha": "285dd8ecc329c3da022fcce6b2195dd839f05ea8"
+  },
+  "isolation": {
+    "container_image": "python@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016",
+    "network_mode": "none",
+    "opa_linux_amd64_sha256": "e017efe78c61f66c2a242b8493ddad9a94dd704d839cb806a857d7cdfed41ee5"
+  },
+  "notes": [
+    "This lock binds every evaluation-affecting policy and configuration input: policy sources, entrypoint manifest, OPA capabilities, inventory exclusions, fixture provenance, toolchain lock, canonical decision memory and the frozen expectations manifest.",
+    "Any change to a pinned input invalidates the lock and must be reviewed before any final evidence run.",
+    "The lock does not approve the candidate decision/policy binding. Owner approval remains a separate human action."
+  ]
+}
