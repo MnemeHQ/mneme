@@ -1,11 +1,16 @@
 # INF-E1 Phase 0: offline Terraform firewall decision evaluator
 
-**Status:** PROPOSED — **charter and fixture skeleton only**. No OPA or Terraform
-execution, no CI integration, no cloud resources, no Core runtime change, no
-ADR change and no `.mneme/` change.
+**Status:** IMPLEMENTATION IN PROGRESS — the bounded offline experiment is
+authorized; the policy, harness, adapter and generated fixtures are implemented.
+Final matrix evidence is pending owner approval of the candidate
+decision/policy binding. No CI integration, cloud resources, Terraform apply,
+Core runtime change, ADR change or `.mneme/` change.
 **Specification revision:** 2026-12-01 — adds explicit no-observation evidence,
 independent coverage completeness, generated-versus-synthetic plan provenance,
 human-approved decision/policy binding, and the unresolved E0 prerequisite.
+**Implementation revision:** 2026-12-01 — adds the pinned toolchain, Terraform
+fixtures, OPA policy, direct-execution harness, adapter and development matrix.
+See [`IMPLEMENTATION.md`](IMPLEMENTATION.md).
 **Date:** 2026-12-01
 **Parent:** [INF-E1.0 compatibility assessment](../../../docs/plans/2026-12-01-inf-e1-0-terraform-firewall-governance-compatibility.md),
 merged at `ecc021e76197a0dbabfd78f571022b69306a389b` (PR #855).
@@ -32,7 +37,7 @@ In scope:
 
 - three experiment-local synthetic decisions (`INF-001`, `INF-002`, `INF-003`);
 - AWS security-group rule plan-JSON fixtures for the supported representation;
-- an OPA policy contract and a pinned offline harness contract;
+- an OPA policy, a pinned offline harness and an experiment-local adapter;
 - a pre-registered Phase 0 expectations manifest;
 - an experiment-local evidence schema and a fail-closed classifier;
 - a pinned toolchain decision and reproducible hashes;
@@ -40,9 +45,7 @@ In scope:
 
 Out of scope:
 
-- Terraform plan generation in this skeleton (the checked-in plan JSON is
-  hand-authored skeleton data, not toolchain-generated evidence);
-- OPA execution in this skeleton;
+- Terraform apply, refresh, cloud provisioning or deployed-state inspection;
 - any CI workflow, ruleset, required check or repository configuration;
 - human-approval behaviour (Phase 1);
 - trusted plan provenance (Phase 2);
@@ -64,9 +67,11 @@ satisfy E0, does not claim commercial validation, and does not assert an E1
 go-ahead.
 
 Phase 0 is proposed only as a **bounded offline technical exception** to the
-issue’s “E1 only after credible E0 signal” sequencing. Owner authorisation for
-that exception is required and is not recorded here. Until it is granted, no
-execution beyond this fixture skeleton is authorized.
+issue’s “E1 only after credible E0 signal” sequencing. Owner authorization for
+that exception is recorded in the Enterprise #32 comment
+`7320666902`; it is not evidence that E0 is satisfied. The exception authorizes
+the offline experiment only, not production deployment, cloud provisioning, CI
+integration, Terraform apply, Core enforcement changes or Phase 1–3.
 
 This charter is the local record of that unresolved prerequisite. Enterprise #32
 remains the parent record and is not modified by this change.
@@ -76,18 +81,22 @@ remains the parent record and is not modified by this change.
 ```text
 validation/inf-e1/phase0/
   README.md                 this charter
-  EXPECTATIONS.json         machine-readable Phase 0 matrix
+  IMPLEMENTATION.md         implementation state, pins and development run
+  EXPECTATIONS.json         frozen Phase 0 matrix
+  toolchain.lock.json       exact Terraform/OPA/AWS provider pins
   decisions/                synthetic decision intent, not canonical authority
-  fixtures/                 reduced Terraform plan-JSON fixtures
+  fixture-memory/           experiment-local canonical decision memory
+  fixtures/                 generated and synthetic plan-JSON fixtures
   fixtures/PROVENANCE.json  generated/synthetic provenance and hashes
   fixtures/EXCLUSIONS.json  closed inventory exclusion list
-  policy/                   OPA policy contract and decision/policy binding
+  terraform/                pinned plan generator and fixture state
+  policy/                   OPA policy and decision/policy binding
   policy/BINDING.md         human-approved decision/policy binding rules
-  harness/                  direct execution-capture contract, no harness yet
+  policy/bindings/          candidate binding, unbound pending owner approval
+  harness/                  direct execution-capture harness
+  adapter/                  inventory, coverage, applicability and evidence
+  run_matrix.py             matrix runner
   evidence/                 evidence schema, observation states and coverage
-  evidence/OBSERVATION_STATES.md
-  evidence/COVERAGE.md
-  evidence/REGRESSIONS.md   separate negative regression specifications
 ```
 
 ## 4. Decision fixtures
@@ -101,11 +110,13 @@ decisions and not canonical `.mneme/` memory. Each file records:
 - `canonical_decision_version_id: null` and `canonical_rule_id: null`.
 
 The nulls are intentional. Phase 0 evidence must not invent a canonical Mneme
-`rule_id` for an external control. Before a Phase 0 run claims decision-version
-binding, the isolated fixture repository must contain a human-approved canonical
-decision record and the adapter must read its real `version_id` and
-`content_digest`. Until then, decision binding is missing and the result cannot
-be a verified PASS.
+`rule_id` for an external control. The isolated fixture memory at
+[`fixture-memory/project_memory.json`](fixture-memory/project_memory.json)
+contains the canonical active versions used by the implementation:
+`INF-001` `dver-84c87cde38c20ab2669cdaa56d4f61e0`, `INF-002`
+`dver-d073c2bc3c4dbde4372cff4ff6e8a11d`, `INF-003`
+`dver-7e230c574824d5c00bdfb64e6b203483`. The candidate binding is unbound
+pending owner approval. Until approval, PASS rows are `NO_VERIFIED_PASS`.
 
 A valid Phase 0 result also requires the human-approved
 [decision/policy binding](policy/BINDING.md): canonical decision version +
@@ -116,11 +127,11 @@ does not change the Decision Index schema.
 
 ## 5. Plan fixtures
 
-The checked-in plan JSON is a **reduced, hand-authored skeleton** for reviewing
-shape and semantics. It is not Terraform output and must not be cited as
-toolchain-generated evidence. Phase 0 execution replaces it with frozen
-`terraform show -json` output produced once by the pinned toolchain, with the
-exact Terraform/provider versions and hashes recorded.
+The create/update/delete plan JSON is generated by the pinned Terraform/provider
+toolchain from the module in [`terraform/`](terraform/) and recorded with exact
+versions and hashes. Update/delete plans use synthetic fixture state, not cloud
+state. E4 and U6 remain deliberate synthetic fault injections. The generated
+files are not hand-authored skeletons.
 
 Two evidence-use classes are mandatory and must never be conflated:
 
@@ -130,9 +141,10 @@ Two evidence-use classes are mandatory and must never be conflated:
 | `synthetic_fault_injection` | Deliberately authored or mutated fixture for a negative/edge case, with base-plan and mutation provenance | May test evaluator behavior; must not be represented as genuine Terraform output or as proof that a real plan had that shape. |
 | `synthetic_skeleton` | Hand-authored pre-execution skeleton, not genuine output and not yet a deliberate mutation | Non-evidence only. |
 
-All current skeleton fixtures are `synthetic_skeleton` (not genuine output).
-Their provenance is recorded in [`fixtures/PROVENANCE.json`](fixtures/PROVENANCE.json).
-Generated and synthetic fixtures keep separate hashes: a generated plan’s
+The generated create/update/delete fixtures are `toolchain_generated`. E4 and
+U6 remain `synthetic_skeleton` and cannot support PASS. Their provenance is
+recorded in [`fixtures/PROVENANCE.json`](fixtures/PROVENANCE.json). Generated
+and synthetic fixtures keep separate hashes: a generated plan’s
 `plan_json_sha256` is never substituted for a synthetic fixture hash, and a
 synthetic fixture’s `base_plan_sha256` is recorded when it is derived from a
 generated plan. See [`fixtures/README.md`](fixtures/README.md).
@@ -212,8 +224,11 @@ host-behaviour and human-approval tests (`E8`, `H1-H7`) are excluded.
 | U5 | Rule replaced with a violating rule | BLOCK |
 | U6 | Inline `aws_security_group` update that removes a rule | UNEVALUATED, not PASS |
 
-All current plan fixtures are `synthetic_skeleton`. They can exercise BLOCK and
-UNEVALUATED paths, but they cannot support a PASS row. PASS rows require a
+The create/update/delete plan fixtures are now `toolchain_generated` by
+Terraform 1.17.2 + AWS provider 6.74.0; the update/delete cases use fixture
+state, not cloud state. `deferred` (E4) and `inline-sg-update` (U6) remain
+`synthetic_skeleton` fault injections. Synthetic fixtures can exercise BLOCK and
+UNEVALUATED paths but cannot support a PASS row. PASS rows require a
 `toolchain_generated` plan plus a valid binding and complete coverage. U4 in
 particular requires an explicit `change_action: delete` coverage record with
 the deletion reason code; an empty coverage list cannot pass. The outcomes in
@@ -275,9 +290,9 @@ skeleton. Before execution, record:
 - harness SHA-256;
 - adapter SHA-256.
 
-No floating tags. Plan JSON must be generated by the pinned toolchain; the
-hand-authored skeleton files must be replaced or explicitly retained only as
-non-evidence samples.
+No floating tags. The create/update/delete plan JSON is generated by the pinned
+toolchain and committed under `fixtures/`; E4 and U6 remain synthetic
+fault-injection samples and are marked non-evidence.
 
 ## 11. Execution sequence
 

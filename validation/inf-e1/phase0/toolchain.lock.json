@@ -1,0 +1,37 @@
+{
+  "schema": "mneme.inf-e1.toolchain-lock/v0",
+  "phase": 0,
+  "platform": "windows_amd64",
+  "terraform": {
+    "version": "1.17.2",
+    "download_url": "https://releases.hashicorp.com/terraform/1.17.2/terraform_1.17.2_windows_amd64.zip",
+    "sha256": "2244b7a379ea8c4b224a2eab411b7288f41ef36316fca27ae4b51b1cf2a53024"
+  },
+  "opa": {
+    "version": "1.23.0",
+    "download_url": "https://github.com/open-policy-agent/opa/releases/download/v1.23.0/opa_windows_amd64.exe",
+    "sha256": "ceac79fc9f9ee73a27429e8f291f8841d6638768db2e93be2bab277f5fdfaf1c"
+  },
+  "aws_provider": {
+    "source": "registry.terraform.io/hashicorp/aws",
+    "version": "6.74.0",
+    "download_url": "https://releases.hashicorp.com/terraform-provider-aws/6.74.0/terraform-provider-aws_6.74.0_windows_amd64.zip",
+    "sha256": "97b47a55644fc2ca4f53d0e277f6d8d3a3bb7279734185740580aba7de28ff29",
+    "lock_file_sha256": "1fe3953bd160a5b369c79001ea346fa31747c10d4b3e2c440a90d955332a6a2f"
+  },
+  "plan_format_version": "1.2",
+  "cli_config": {
+    "disable_checkpoint": true,
+    "provider_installation": "filesystem_mirror only; no direct network installation"
+  },
+  "network": {
+    "terraform": "plan uses no AWS API calls; provider block sets skip_credentials_validation, skip_requesting_account_id, skip_metadata_api_check, and dummy static credentials",
+    "opa": "policy uses no network built-ins; harness records network_isolation=not_enforced_by_harness"
+  },
+  "notes": [
+    "Terraform is BUSL-1.1 licensed, not OSI open source.",
+    "The provider mirror is populated once and then used offline.",
+    "No apply, refresh, cloud credential, or AWS API call is used for plan generation.",
+    "Fixture state for update/delete cases is synthetic fixture state, not cloud state."
+  ]
+}

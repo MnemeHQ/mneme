@@ -19,6 +19,7 @@ coverage, applicability, deletion, binding and provenance corrections.
 | R11 | The policy digest changes after human approval | `decision_policy_binding.status: stale`; `NO_VERIFIED_PASS`. |
 | R12 | Execution evidence has matching hashes but no direct harness capture | `claim: no_observation`; never `execution_observed`. |
 | R13 | Execution evidence omits `trust_assumption: harness_local_not_independently_authenticated` | Evidence invalid; no execution claim. |
+| R14 | `change.actions` is missing, empty, non-list, contains a non-string, or is an unrecognized combination | Inventory `invalid_action` input error; `input_status: invalid`; never PASS; the resource never disappears. |
 
 These are specification cases only. No evaluator, OPA policy, Terraform plan or
 canonical fixture memory is created or executed here.

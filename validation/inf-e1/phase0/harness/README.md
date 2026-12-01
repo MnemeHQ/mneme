@@ -1,9 +1,9 @@
-# Pinned offline harness contract (not implemented yet)
+# Pinned offline harness
 
-Phase 0 requires a small, pinned harness that invokes OPA and captures the
-execution **directly**. Hashes written after the fact are not execution
-evidence. This directory contains the contract only; no harness is executable
-in this skeleton.
+Phase 0 uses [`run_opa.py`](run_opa.py), a small pinned harness that invokes OPA
+and captures the execution **directly**. It has been exercised against the
+generated fixtures; the final matrix evidence awaits binding approval. The
+harness does not execute Terraform.
 
 ## Inputs
 

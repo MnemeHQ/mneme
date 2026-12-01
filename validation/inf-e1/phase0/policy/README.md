@@ -1,7 +1,12 @@
-# OPA policy contract (not implemented yet)
+# OPA policy contract and implementation
 
-This directory holds the Phase 0 policy **contract**, not an executable policy.
-No OPA binary has been run against this skeleton.
+The Phase 0 policy is implemented in [`inf_e1.rego`](inf_e1.rego) with wrapper
+entrypoints. `opa check` passes; the policy has been exercised against the
+generated fixtures in a development matrix. The final matrix evidence awaits
+owner approval of the candidate binding.
+
+This directory no longer contains a contract only: it contains the policy,
+binding rules and candidate binding. It is still experiment-local.
 
 ## Entrypoints
 

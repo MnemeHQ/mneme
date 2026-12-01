@@ -1,0 +1,195 @@
+{
+  "meta": {
+    "name": "",
+    "description": "",
+    "created_by": "mneme init",
+    "created": "2026-12-01T18:46:01Z"
+  },
+  "items": [],
+  "examples": [],
+  "decisions": [
+    {
+      "id": "INF-001",
+      "decision": "No public ingress on administrative ports 22 or 3389.",
+      "rationale": "Synthetic Phase 0 fixture decision; not a Mneme product decision.",
+      "scope": [
+        "inf-e1/terraform"
+      ],
+      "constraints": [
+        "No public ingress on TCP port 22",
+        "No public ingress on TCP port 3389"
+      ],
+      "anti_patterns": [],
+      "rules": [],
+      "test_evidence": [],
+      "created_at": "2026-12-01T18:46:10Z",
+      "updated_at": "2026-12-01T18:46:10Z",
+      "status": "active"
+    },
+    {
+      "id": "INF-002",
+      "decision": "No public ingress on database ports 5432 or 3306.",
+      "rationale": "Synthetic Phase 0 fixture decision; not a Mneme product decision.",
+      "scope": [
+        "inf-e1/terraform"
+      ],
+      "constraints": [
+        "No public ingress on TCP port 5432",
+        "No public ingress on TCP port 3306"
+      ],
+      "anti_patterns": [],
+      "rules": [],
+      "test_evidence": [],
+      "created_at": "2026-12-01T18:46:10Z",
+      "updated_at": "2026-12-01T18:46:10Z",
+      "status": "active"
+    },
+    {
+      "id": "INF-003",
+      "decision": "No unrestricted outbound internet access across all protocols and ports.",
+      "rationale": "Synthetic Phase 0 fixture decision; not a Mneme product decision.",
+      "scope": [
+        "inf-e1/terraform"
+      ],
+      "constraints": [
+        "No -1 egress to 0.0.0.0/0",
+        "No -1 egress to ::/0"
+      ],
+      "anti_patterns": [],
+      "rules": [],
+      "test_evidence": [],
+      "created_at": "2026-12-01T18:46:10Z",
+      "updated_at": "2026-12-01T18:46:10Z",
+      "status": "active"
+    }
+  ],
+  "decision_index": {
+    "schema": "mneme.decision-index/v2",
+    "semantic_features": [],
+    "decisions": [
+      {
+        "decision_id": "INF-001",
+        "decision_class": "architecture",
+        "lifecycle_status": "active",
+        "active_version_id": "dver-84c87cde38c20ab2669cdaa56d4f61e0",
+        "test_evidence": [],
+        "relationships": [],
+        "updated_at": "2026-12-01T18:46:10Z"
+      },
+      {
+        "decision_id": "INF-002",
+        "decision_class": "architecture",
+        "lifecycle_status": "active",
+        "active_version_id": "dver-d073c2bc3c4dbde4372cff4ff6e8a11d",
+        "test_evidence": [],
+        "relationships": [],
+        "updated_at": "2026-12-01T18:46:10Z"
+      },
+      {
+        "decision_id": "INF-003",
+        "decision_class": "architecture",
+        "lifecycle_status": "active",
+        "active_version_id": "dver-7e230c574824d5c00bdfb64e6b203483",
+        "test_evidence": [],
+        "relationships": [],
+        "updated_at": "2026-12-01T18:46:10Z"
+      }
+    ],
+    "versions": [
+      {
+        "version_id": "dver-84c87cde38c20ab2669cdaa56d4f61e0",
+        "decision_id": "INF-001",
+        "revision": "1",
+        "content_digest": "ffabcf3dbf7e56afdfeddf1c58b62506b2137fab41a9163c7788135e694b6da8",
+        "statement": "No public ingress on administrative ports 22 or 3389.",
+        "rationale": "Synthetic Phase 0 fixture decision; not a Mneme product decision.",
+        "context_scope": [
+          "inf-e1/terraform"
+        ],
+        "constraints": [
+          "No public ingress on TCP port 22",
+          "No public ingress on TCP port 3389"
+        ],
+        "anti_patterns": [],
+        "source_evidence": [
+          {
+            "source_type": "runtime",
+            "source_locator": "",
+            "source_revision": "",
+            "observed_at": "",
+            "verification_status": ""
+          }
+        ],
+        "occurrence_source_identity": [
+          "cli-add",
+          "INF-001"
+        ],
+        "supersedes_version_id": null,
+        "created_at": "2026-12-01T18:46:10Z"
+      },
+      {
+        "version_id": "dver-d073c2bc3c4dbde4372cff4ff6e8a11d",
+        "decision_id": "INF-002",
+        "revision": "1",
+        "content_digest": "1a341a1de6bfdc5812acd6d7318401720481b86f6c29b4d89392be3e7c24c537",
+        "statement": "No public ingress on database ports 5432 or 3306.",
+        "rationale": "Synthetic Phase 0 fixture decision; not a Mneme product decision.",
+        "context_scope": [
+          "inf-e1/terraform"
+        ],
+        "constraints": [
+          "No public ingress on TCP port 5432",
+          "No public ingress on TCP port 3306"
+        ],
+        "anti_patterns": [],
+        "source_evidence": [
+          {
+            "source_type": "runtime",
+            "source_locator": "",
+            "source_revision": "",
+            "observed_at": "",
+            "verification_status": ""
+          }
+        ],
+        "occurrence_source_identity": [
+          "cli-add",
+          "INF-002"
+        ],
+        "supersedes_version_id": null,
+        "created_at": "2026-12-01T18:46:10Z"
+      },
+      {
+        "version_id": "dver-7e230c574824d5c00bdfb64e6b203483",
+        "decision_id": "INF-003",
+        "revision": "1",
+        "content_digest": "f3c97de391f38d639b70e56351aa83688bae7b649ca381467774f74e4f69430e",
+        "statement": "No unrestricted outbound internet access across all protocols and ports.",
+        "rationale": "Synthetic Phase 0 fixture decision; not a Mneme product decision.",
+        "context_scope": [
+          "inf-e1/terraform"
+        ],
+        "constraints": [
+          "No -1 egress to 0.0.0.0/0",
+          "No -1 egress to ::/0"
+        ],
+        "anti_patterns": [],
+        "source_evidence": [
+          {
+            "source_type": "runtime",
+            "source_locator": "",
+            "source_revision": "",
+            "observed_at": "",
+            "verification_status": ""
+          }
+        ],
+        "occurrence_source_identity": [
+          "cli-add",
+          "INF-003"
+        ],
+        "supersedes_version_id": null,
+        "created_at": "2026-12-01T18:46:10Z"
+      }
+    ],
+    "rules": []
+  }
+}
