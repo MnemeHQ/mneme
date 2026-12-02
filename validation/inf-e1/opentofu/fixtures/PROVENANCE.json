@@ -1,0 +1,29 @@
+{
+  "schema": "mneme.inf-e1.opentofu.plan-provenance/v0",
+  "status": "template_pending_ot22_generation",
+  "note": "Fixture bytes and generation hashes are filled only by the OT2.2 generator. Null hashes are not evidence.",
+  "defaults": {
+    "class": "toolchain_generated_opentofu",
+    "genuine_opentofu_output": true
+  },
+  "fixtures": [
+    {"case_id": "P1", "fixture": "fixtures/compliant.plan.json", "class": "toolchain_generated_opentofu", "genuine_opentofu_output": true, "fixture_sha256": null, "generated_plan_sha256": null, "base_plan_sha256": null, "mutation": null, "generation": null},
+    {"case_id": "N1", "fixture": "fixtures/public-ssh.plan.json", "class": "toolchain_generated_opentofu", "genuine_opentofu_output": true, "fixture_sha256": null, "generated_plan_sha256": null, "base_plan_sha256": null, "mutation": null, "generation": null},
+    {"case_id": "N2", "fixture": "fixtures/public-rdp-ipv6.plan.json", "class": "toolchain_generated_opentofu", "genuine_opentofu_output": true, "fixture_sha256": null, "generated_plan_sha256": null, "base_plan_sha256": null, "mutation": null, "generation": null},
+    {"case_id": "N3", "fixture": "fixtures/public-postgres.plan.json", "class": "toolchain_generated_opentofu", "genuine_opentofu_output": true, "fixture_sha256": null, "generated_plan_sha256": null, "base_plan_sha256": null, "mutation": null, "generation": null},
+    {"case_id": "N4", "fixture": "fixtures/public-mysql.plan.json", "class": "toolchain_generated_opentofu", "genuine_opentofu_output": true, "fixture_sha256": null, "generated_plan_sha256": null, "base_plan_sha256": null, "mutation": null, "generation": null},
+    {"case_id": "N5", "fixture": "fixtures/unrestricted-egress-v4.plan.json", "class": "toolchain_generated_opentofu", "genuine_opentofu_output": true, "fixture_sha256": null, "generated_plan_sha256": null, "base_plan_sha256": null, "mutation": null, "generation": null},
+    {"case_id": "N6", "fixture": "fixtures/unrestricted-egress-v6.plan.json", "class": "toolchain_generated_opentofu", "genuine_opentofu_output": true, "fixture_sha256": null, "generated_plan_sha256": null, "base_plan_sha256": null, "mutation": null, "generation": null},
+    {"case_id": "E1a", "fixture": "fixtures/split-ingress-public.plan.json", "class": "toolchain_generated_opentofu", "genuine_opentofu_output": true, "fixture_sha256": null, "generated_plan_sha256": null, "base_plan_sha256": null, "mutation": null, "generation": null},
+    {"case_id": "E1b", "fixture": "fixtures/split-egress-public.plan.json", "class": "toolchain_generated_opentofu", "genuine_opentofu_output": true, "fixture_sha256": null, "generated_plan_sha256": null, "base_plan_sha256": null, "mutation": null, "generation": null},
+    {"case_id": "E2", "fixture": "fixtures/unknown-port.plan.json", "class": "toolchain_generated_opentofu", "genuine_opentofu_output": true, "fixture_sha256": null, "generated_plan_sha256": null, "base_plan_sha256": null, "mutation": null, "generation": null, "override": "fixtures/overrides/versions_ot_override.tf"},
+    {"case_id": "E3", "fixture": "fixtures/unsupported-inline-sg.plan.json", "class": "toolchain_generated_opentofu", "genuine_opentofu_output": true, "fixture_sha256": null, "generated_plan_sha256": null, "base_plan_sha256": null, "mutation": null, "generation": null, "override": "fixtures/overrides/inline_versions_ot_override.tf"},
+    {"case_id": "E4-OT", "fixture": "fixtures/e4-ot-errored.plan.json", "class": "synthetic_fault_injection", "genuine_opentofu_output": false, "fixture_sha256": null, "generated_plan_sha256": null, "base_plan_sha256": null, "mutation": null, "generation": null},
+    {"case_id": "U1", "fixture": "fixtures/update-to-public-ssh.plan.json", "class": "toolchain_generated_opentofu", "genuine_opentofu_output": true, "fixture_sha256": null, "generated_plan_sha256": null, "base_plan_sha256": null, "mutation": null, "generation": null},
+    {"case_id": "U2", "fixture": "fixtures/update-to-private-ssh.plan.json", "class": "toolchain_generated_opentofu", "genuine_opentofu_output": true, "fixture_sha256": null, "generated_plan_sha256": null, "base_plan_sha256": null, "mutation": null, "generation": null},
+    {"case_id": "U3", "fixture": "fixtures/description-update-public-ssh.plan.json", "class": "toolchain_generated_opentofu", "genuine_opentofu_output": true, "fixture_sha256": null, "generated_plan_sha256": null, "base_plan_sha256": null, "mutation": null, "generation": null},
+    {"case_id": "U4", "fixture": "fixtures/delete-violating.plan.json", "class": "toolchain_generated_opentofu", "genuine_opentofu_output": true, "fixture_sha256": null, "generated_plan_sha256": null, "base_plan_sha256": null, "mutation": null, "generation": null},
+    {"case_id": "U5", "fixture": "fixtures/replace-to-public-ssh.plan.json", "class": "toolchain_generated_opentofu", "genuine_opentofu_output": true, "fixture_sha256": null, "generated_plan_sha256": null, "base_plan_sha256": null, "mutation": null, "generation": null},
+    {"case_id": "U6", "fixture": "fixtures/inline-sg-update.plan.json", "class": "synthetic_skeleton", "genuine_opentofu_output": false, "fixture_sha256": null, "generated_plan_sha256": null, "base_plan_sha256": null, "mutation": null, "generation": null}
+  ]
+}
