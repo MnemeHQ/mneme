@@ -1,7 +1,12 @@
-# OPA policy contract (not implemented yet)
+# OPA policy contract and implementation
 
-This directory holds the Phase 0 policy **contract**, not an executable policy.
-No OPA binary has been run against this skeleton.
+The Phase 0 policy is implemented in [`inf_e1.rego`](inf_e1.rego) with wrapper
+entrypoints. `opa check` passes; the policy has been exercised against the
+generated fixtures in a development matrix. The final matrix evidence awaits
+owner approval of the candidate binding.
+
+This directory no longer contains a contract only: it contains the policy,
+binding rules and candidate binding. It is still experiment-local.
 
 ## Entrypoints
 
@@ -14,6 +19,19 @@ No OPA binary has been run against this skeleton.
 The policy bundle must be loaded from the trusted fixture base, hash-pinned, and
 run with a restricted capabilities set. Built-ins with external effects, such
 as `http.send`, are not allowed. The harness must run without network access.
+
+The exact decision-to-entrypoint/document map is in
+[`policy-manifest.json`](policy-manifest.json). The binding validator requires
+the binding entrypoint to equal that manifest exactly and the wrapper source to
+declare the declared package and canonical decision document; a substituted
+wrapper or entrypoint is rejected.
+
+The evaluation capabilities are pinned in
+[`capabilities.json`](capabilities.json). It is the OPA `1.23.0` capabilities
+document with `http.send`, `net.lookup_ip_addr` and `opa.runtime` removed. The
+harness passes it with `--capabilities`; a policy that references a removed
+built-in fails compilation. The matrix also checks that the pinned capabilities
+file does not re-expose those built-ins.
 
 Before any run, the decision version and policy digest must be bound by a
 human-approved [decision/policy binding](BINDING.md). The policy is implemented
@@ -116,4 +134,4 @@ Required `reason_code` values:
 - No canonical `rule_id` for the OPA policy.
 - No `relevant_enforcement_observed` claim.
 - No network or cloud access.
-- No policy execution in this skeleton.
+- No policy execution outside the pinned offline harness.

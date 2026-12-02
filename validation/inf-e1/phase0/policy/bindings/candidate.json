@@ -1,0 +1,58 @@
+{
+  "bindings": [
+    {
+      "approval": {
+        "approval_reference": null,
+        "approved_at": null,
+        "approved_by": null
+      },
+      "binding_id": "b0b26a3c09562bf3c134397e7221c21a33baa1f0da982814845bf36492e6b227",
+      "decision_id": "INF-001",
+      "decision_version_id": "dver-84c87cde38c20ab2669cdaa56d4f61e0",
+      "external_policy_entrypoint": "inf_e1/admin_ingress/decision",
+      "policy_digest": "6e4f7616186bc7506fe66c0df1ac03d73e96867bd48dbe3a1359b118541016ce",
+      "policy_digest_algorithm": "sha256",
+      "policy_digest_scope": "bundle",
+      "schema": "mneme.inf-e1.binding/v0",
+      "status": "unbound"
+    },
+    {
+      "approval": {
+        "approval_reference": null,
+        "approved_at": null,
+        "approved_by": null
+      },
+      "binding_id": "ca36abfec8b9efcb4547adac1ed8f8ad4765351298be03284ff6af5f09c5bf74",
+      "decision_id": "INF-002",
+      "decision_version_id": "dver-d073c2bc3c4dbde4372cff4ff6e8a11d",
+      "external_policy_entrypoint": "inf_e1/database_ingress/decision",
+      "policy_digest": "6e4f7616186bc7506fe66c0df1ac03d73e96867bd48dbe3a1359b118541016ce",
+      "policy_digest_algorithm": "sha256",
+      "policy_digest_scope": "bundle",
+      "schema": "mneme.inf-e1.binding/v0",
+      "status": "unbound"
+    },
+    {
+      "approval": {
+        "approval_reference": null,
+        "approved_at": null,
+        "approved_by": null
+      },
+      "binding_id": "127e383bc78eddf19f54a153e958d261837a2caaf9c99e3966ef4aea49a84e65",
+      "decision_id": "INF-003",
+      "decision_version_id": "dver-7e230c574824d5c00bdfb64e6b203483",
+      "external_policy_entrypoint": "inf_e1/unrestricted_egress/decision",
+      "policy_digest": "6e4f7616186bc7506fe66c0df1ac03d73e96867bd48dbe3a1359b118541016ce",
+      "policy_digest_algorithm": "sha256",
+      "policy_digest_scope": "bundle",
+      "schema": "mneme.inf-e1.binding/v0",
+      "status": "unbound"
+    }
+  ],
+  "phase": 0,
+  "policy_digest": "6e4f7616186bc7506fe66c0df1ac03d73e96867bd48dbe3a1359b118541016ce",
+  "policy_digest_algorithm": "sha256",
+  "policy_digest_scope": "bundle",
+  "schema": "mneme.inf-e1.binding-set/v0",
+  "status": "unbound"
+}

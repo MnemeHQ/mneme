@@ -38,6 +38,28 @@ Adding an exclusion requires a reviewed change to `EXCLUSIONS.json`.
 | `["no-op"]`, `["read"]` | Not expected; no coverage key |
 | Any other combination | `UNEVALUATED`; no PASS |
 
+### Malformed or unrecognized action lists
+
+If `change.actions` is missing, not a list, empty, contains a non-string, or is
+any combination not listed above, the validator records an explicit inventory
+input error:
+
+```json
+{
+  "resource_address": "...",
+  "inventory_status": "invalid_action",
+  "change_action": "invalid",
+  "expected_decisions": ["INF-001", "INF-002", "INF-003"],
+  "expected_outcome": "UNEVALUATED",
+  "reason": "unrecognized Terraform action list"
+}
+```
+
+An `invalid_action` inventory record sets `input_status: invalid`, prevents
+PASS, and cannot be omitted from the inventory. It does not require a synthetic
+coverage key; the input-error record itself is the non-PASS result. No malformed
+action may disappear or be treated as `no-op`/`create`/`delete` by inference.
+
 ## Expected keys
 
 Every expected key is:

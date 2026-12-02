@@ -19,6 +19,10 @@ Use `no_observation` when any of the following is true:
   captured by the harness;
 - `capture` is not exactly `direct`;
 - the harness identity, argv, working directory or OPA identity is missing;
+- the exact argv, entrypoint, input path, policy path or OPA path does not match
+  the expected invocation;
+- any digest field is missing, malformed or a placeholder (for example 64
+  zeroes or a repeated character);
 - the pre-execution input or policy digest is missing or does not match the
   bytes actually supplied;
 - the decision output digest does not match the captured stdout/decision;
@@ -47,7 +51,17 @@ All of the following must hold for the **same** OPA invocation:
 7. stdout and stderr are captured with SHA-256 and byte lengths;
 8. the decision output digest matches the captured decision bytes;
 9. the decision schema and status are valid;
-10. the run has no timeout, non-zero exit, signal or OPA built-in failure.
+10. the run has no timeout, non-zero exit, signal or OPA built-in failure;
+11. the record belongs to the decision whose evidence it supports: the
+    entrypoint, input, policy bundle, output and verification result are that
+    decision's own invocation, never a reused sibling invocation;
+12. for a final run, the network isolation mode is `docker_network_none` and the
+    live probe shows both DNS and TCP blocked.
+
+An internally consistent invocation is not sufficient. If the decision document
+is missing, malformed, has an unknown status such as `MAYBE`, or otherwise
+violates the decision schema, the state is `no_observation` even though the raw
+invocation and malformed output are retained for diagnosis.
 
 The adapter must re-check these conditions independently. It may not trust a
 `capture: direct` boolean or a hash alone. If any check fails, the state is

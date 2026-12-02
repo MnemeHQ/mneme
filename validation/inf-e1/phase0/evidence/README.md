@@ -37,9 +37,14 @@ only with a qualifying direct harness capture.
   "subject": {
     "repository": "...",
     "base_sha": "...",
-    "head_sha": "...",
-    "merge_base": "...",
-    "plan_binary_sha256": null,
+    "expected_revision": "...",
+    "observed_revision": "...",
+    "revision_status": "verified",
+    "revision_verified": true,
+    "snapshot_sha256": "...",
+    "snapshot_clean": true,
+    "snapshot_read_only": true,
+    "commit_timestamp": "...",
     "plan_json_sha256": "...",
     "opa_input_sha256": "...",
     "resource_address": "..."
@@ -78,10 +83,40 @@ only with a qualifying direct harness capture.
     "explicitly_excluded": [],
     "unknown_or_unsupported": []
   },
-  "outcome": {
+  "policy_outcome": {
+    "status": "PASS",
+    "raw_status": "PASS",
+    "verified_status": "PASS",
+    "violations": [],
+    "coverage_count": 1,
+    "problems": []
+  },
+  "verified_outcome": {
     "classification": "NO_VERIFIED_PASS",
     "violations": []
   },
+  "execution_verification": {
+    "verified": true,
+    "problems": [],
+    "checks": {"capture": "match", "argv": "match"}
+  },
+  "config_integrity": {
+    "valid": true,
+    "problems": [],
+    "computed": {},
+    "expected": {}
+  },
+  "isolation": {
+    "mode": "docker_network_none",
+    "verified": true,
+    "probe": {"dns": "blocked:gaierror", "tcp": "blocked:OSError"}
+  },
+  "provenance_verification": {
+    "valid": true,
+    "problems": [],
+    "entry": {}
+  },
+  "fault_injection": null,
   "binding_dimensions": {
     "control": "missing",
     "subject": "missing",
@@ -107,6 +142,38 @@ only with a qualifying direct harness capture.
   post-hoc or inconsistent execution evidence is `no_observation`. Even a
   qualifying record is harness-local, not independently authenticated; see the
   [harness trust assumption](../harness/README.md#trust-assumption).
+- The evidence record is per decision. Its `execution` is that decision's own
+  OPA invocation: the entrypoint, input path/hash, policy bundle, decision hash,
+  stdout/stderr hashes and `execution_verification` must all belong to it. One
+  decision's invocation may never be reused as another decision's evidence.
+- `policy_outcome.status` is the raw OPA status. `policy_outcome.verified_status`
+  applies the adapter's independent input-error, coverage and applicability
+  checks. `verified_outcome.classification` applies the execution, provenance,
+  subject, binding and configuration gates. A raw PASS is not a verified PASS.
+- `policy_outcome.raw_document` retains the raw decision document, including a
+  malformed E5 document, for diagnosis without promoting it to observation.
+- `execution_verification.verified` must be true for any `execution_observed`
+  claim or PASS. Placeholder digests, missing fields, wrong argv/entrypoint/
+  input/policy/OPA identity, hash mismatches, non-zero exit, signal, unordered
+  timestamps and stdout/decision mismatch produce `no_observation`.
+- `config_integrity.valid` must be true. It records the approved policy bundle,
+  entrypoint manifest, capabilities, exclusions, provenance, toolchain lock,
+  decision memory and expectations hashes.
+- For a final run, `isolation.mode` is `docker_network_none`,
+  `isolation.verified` is true, and the live probe shows DNS and TCP blocked.
+  Native `native_unverified` evidence cannot support final PASS.
+- `subject` carries the expected and observed implementation revision, the
+  revision verification status, snapshot SHA-256, clean flag, read-only flag and
+  commit timestamp. There is no fallback from expected to observed revision.
+  Missing, mismatched or dirty revision evidence is non-PASS and blocks final
+  eligibility.
+- `decision_policy_binding.approval_evidence` distinguishes structural
+  validation from human approval. A final-run approval is an external document
+  naming the revision, configuration-lock hash, policy digest and three
+  decision tuples; the tool records that it did not authenticate the human.
+- `fault_injection` is non-null for E5/E6/E7/E9/E10 and identifies the injected
+  input and the production path that rejected it. It is not an assigned
+  classification.
 - `canonical_rule_id` is `null`; the external OPA entrypoint is not a Mneme
   `rule_id`.
 - `decision_version_id` and `content_digest` come from a human-approved
