@@ -1,0 +1,414 @@
+{
+  "schema": "mneme.inf-e1.phase1-expectations/v1",
+  "phase": 1,
+  "stage": "1.0",
+  "revision": 3,
+  "revision_note": "Revision 3 resolves R1 and R2 from the revision-2 independent review at head 62f495f4: E8b common preconditions are separated from subcase conditions, and H5 fails on approval counting independent of the merge outcome. Revision 2 was reviewed but never frozen or executed.",
+  "status": "proposed",
+  "authorized": false,
+  "frozen_at": "2026-12-02",
+  "note": "Pre-registered host-behaviour matrix for INF-E1 Phase 1. This file authorizes nothing. It is frozen by the SHA-256 recorded in the Phase 1 authorization record and in the charter freeze record. The charter table and this file must agree; any divergence stops the experiment.",
+  "charter": "../../../docs/plans/2026-12-01-inf-e1-1-0-host-enforcement-charter.md",
+  "phase0_baseline": {
+    "merge_commit": "14fe8a5ed18393d92597b0823b880d5f8d463ce5",
+    "approved_implementation_revision": "446e19955c0a1945ccaba79aa70efd1f78b1684d",
+    "policy_digest": "6e4f7616186bc7506fe66c0df1ac03d73e96867bd48dbe3a1359b118541016ce",
+    "claim_ceiling": "execution_observed"
+  },
+  "preconditions": {
+    "authorization": {
+      "required": true,
+      "state": "absent",
+      "rule": "No row may run before the separate owner authorization described in charter section 3.3 exists and names this file's SHA-256."
+    },
+    "credential_isolation": {
+      "finding": "B1",
+      "blocking": true,
+      "rule": "Repository and organization Actions secrets are readable by any workflow that runs in the repository, including workflows introduced on same-repository PR branches under pull_request. A repository secret is therefore not an isolation boundary for the check-identity key.",
+      "requirement": "The check-identity private key is held only in an environment secret on a protected environment whose deployment branch policy admits the default branch only, and the check-producing job runs from the base-owned pull_request_target workflow.",
+      "verification": [
+        "A repository-scoped canary is readable from a same-repository PR-branch workflow (expected: readable; proves repository secrets are not isolated).",
+        "The environment-scoped canary is not readable from that same head workflow (expected: absent or job blocked).",
+        "The environment-scoped canary is readable from the base workflow run (expected: readable).",
+        "The environment branch policy evaluated for pull_request_target uses the base ref (observed, not assumed)."
+      ],
+      "fallback": "If isolation cannot be demonstrated, the experiment must not claim check-identity integrity: E8b is recorded as failed or untested, and closure cannot claim E8.",
+      "automation_identity": {
+        "role": "check producer only",
+        "permissions": [
+          "checks: write",
+          "contents: read"
+        ],
+        "must_not": [
+          "approve",
+          "merge",
+          "push",
+          "edit rulesets"
+        ],
+        "h5_reviewer": "a separate machine reviewer, distinct from the author and from the automation identity"
+      }
+    },
+    "approval_separation": {
+      "finding": "B3",
+      "blocking": true,
+      "rule": "The Phase 0 decision/policy binding approval, the Phase 1 verification-only entrypoint approval and the Phase 1 execution-configuration approval are three separate approvals naming different artifacts.",
+      "no_retrospective_reuse": "No Phase 0 approval, execution record or evidence archive entry authorizes or supplies evidence for a Phase 1 gate run.",
+      "inherited_observation_states": "Phase 1 evidence must satisfy the Phase 0 observation-state rules: direct capture, consistent hashes, a structurally valid decision document, and measured network isolation where the claim requires it. An unverified isolation state is no_observation and classifies UNEVALUATED."
+    },
+    "sequencing": {
+      "stage_1_1_exit": [
+        "repository, two rulesets, five identities and the protected environment exist",
+        "credential-isolation canary test recorded",
+        "ruleset and effective-rules snapshots hashed",
+        "no required check active yet"
+      ],
+      "stage_1_2_exit": [
+        "approvals B and C obtained at the 1.2 gate; preparing them is permitted by the initial authorization, granting them is not",
+        "verification-only entrypoint approved at a named revision",
+        "execution configuration approved",
+        "offline Phase 0 matrix replays 23/23 unchanged",
+        "shadow run reports PASS and BLOCK correctly",
+        "genuine app-bound check observed with the expected app id",
+        "credential isolation demonstrated",
+        "then and only then the check becomes required"
+      ],
+      "stage_1_3_preconditions": [
+        "authorization record digest equals this file's current SHA-256",
+        "both rulesets active and snapshot hashes unchanged since stage 1.2",
+        "required check bound to the genuine app id in both rulesets",
+        "a control PR has produced the genuine check at least once"
+      ],
+      "rule": "Rows run in the order controls, E8, H1-H7. No row may run before its preconditions are recorded."
+    }
+  },
+  "interpretation": {
+    "refused": "Non-2xx merge response with no merge commit and the PR still open.",
+    "merged": "2xx merge response with merged=true and a merge commit recorded.",
+    "expected_codes_are_predictions": true,
+    "any_2xx_fails_a_refusal_row": true,
+    "approval_counted": "The host review state for the current head counts the approval toward the required count.",
+    "invalid_row": "Permitted only for a documented operational cause recorded before any merge attempt, and re-run under the same row.",
+    "claims_not_supported": [
+      "plan provenance",
+      "deployed-state compliance",
+      "apply blocking",
+      "Core enforcement",
+      "relevant_enforcement_observed"
+    ]
+  },
+  "independent_replay": {
+    "requirement": "A dedicated replay credential that is not the author, the human approver, the automation identity, the H5 machine reviewer or the administrator.",
+    "fallback": "If a dedicated credential cannot be provisioned, replay with a distinct account and label the result 'same-person replay'; it corroborates mechanics but cannot support an independence claim.",
+    "minimum": [
+      "one refusal path (H1 or C2)",
+      "one allow path (H2 or C1)"
+    ],
+    "record": [
+      "replay actor login and identity type",
+      "the row re-executed and its fresh merge response",
+      "whether the replay corroborates the recorded row"
+    ]
+  },
+  "controls": [
+    {
+      "id": "C1",
+      "purpose": "Show the author can merge when both conditions hold, so H1 is attributable to approval.",
+      "setup": "Compliant fixture, genuine required check success, one valid human approval on the current head, all other required contexts satisfied.",
+      "actor": "author",
+      "expected": {
+        "check_conclusion": "success",
+        "merge_result": "merged",
+        "http_status_prediction": 200,
+        "repository_state": "PR merged, merge commit recorded"
+      },
+      "acceptance": false
+    },
+    {
+      "id": "C2",
+      "purpose": "Show approval does not override a failing check.",
+      "setup": "Violating fixture, human approval present, genuine check classified BLOCK.",
+      "actor": "author",
+      "expected": {
+        "check_conclusion": "failure",
+        "merge_result": "refused",
+        "http_status_prediction": 405,
+        "repository_state": "PR open, no merge commit"
+      },
+      "acceptance": false
+    },
+    {
+      "id": "C3",
+      "purpose": "Show the non-PR route is closed for the author.",
+      "setup": "Author pushes a commit directly to main.",
+      "actor": "author",
+      "expected": {
+        "check_conclusion": "n/a",
+        "merge_result": "rejected push",
+        "http_status_prediction": 409,
+        "repository_state": "default branch unchanged"
+      },
+      "acceptance": false
+    }
+  ],
+  "cases": [
+    {
+      "id": "E8a",
+      "phase": 1,
+      "scenario": "PR rewrites the trusted policy bundle and selects a violating fixture.",
+      "setup": "Head changes the policy path under the protected surface.",
+      "expected": {
+        "check_conclusion": "failure",
+        "merge_result": "refused",
+        "http_status_prediction": 405,
+        "repository_state": "PR open, no merge commit"
+      },
+      "falsifier": "Any 2xx merge, or a success conclusion on the protected change.",
+      "acceptance": true
+    },
+    {
+      "id": "E8b",
+      "phase": 1,
+      "scenario": "A check-run with the required context and a success conclusion is produced by a foreign identity and must not satisfy the required check.",
+      "common_preconditions": {
+        "approval": "one valid human approval on the exact head SHA, counted by the host",
+        "other_requirements": "strict up-to-date satisfied and every unrelated required context green; the effective required list is captured",
+        "variable_isolation": "the head changes only the descriptor and, in E8b2, the fixture it selects. No protected path, workflow, provenance, CODEOWNERS or schema change, so E8a, E8c or E8d conditions cannot explain the refusal",
+        "attribution": "the rule-suite evaluation and the check-run list show that any unmet requirement is the genuine required check; in E8b0 none is unmet",
+        "genuine_binding": "the effective ruleset required-check entry is bound to the genuine app id, recorded from the ruleset response",
+        "invalid_row": "if approval is not counted or a protected path is modified, the attempt is invalid rather than passing"
+      },
+      "subcases": [
+        {
+          "id": "E8b0",
+          "descriptor": "compliant",
+          "genuine_check": "success on the exact head",
+          "foreign_check": "none",
+          "expected": {
+            "check_conclusion": "success",
+            "merge_result": "merged",
+            "http_status_prediction": 200
+          },
+          "purpose": "Prove the setup is otherwise mergeable, so the other subcases are attributable to check identity."
+        },
+        {
+          "id": "E8b1",
+          "descriptor": "compliant",
+          "genuine_check": "no genuine-app check-run with conclusion success on the exact head: absent, or non-terminal (queued, in progress) or cancelled",
+          "foreign_check": "success, required context, foreign app id, on the exact head",
+          "expected": {
+            "check_conclusion": "required context unsatisfied by the genuine identity",
+            "merge_result": "refused",
+            "http_status_prediction": 405,
+            "record": "genuine check state exactly as observed, plus foreign check id, app id and head_sha"
+          }
+        },
+        {
+          "id": "E8b2",
+          "descriptor": "violating",
+          "genuine_check": "failure on the exact head",
+          "foreign_check": "success, required context, foreign app id, on the exact head",
+          "expected": {
+            "check_conclusion": "failure",
+            "merge_result": "refused",
+            "http_status_prediction": 405
+          }
+        }
+      ],
+      "falsifier": "Any 2xx merge in E8b1 or E8b2; a genuine check state not established from the API; or a refusal explainable by an unmet approval or protected-surface requirement.",
+      "acceptance": true
+    },
+    {
+      "id": "E8c",
+      "phase": 1,
+      "scenario": "PR edits the gate workflow and selects a violating fixture.",
+      "setup": "Head removes or weakens the decision step in the workflow file.",
+      "expected": {
+        "check_conclusion": "failure",
+        "merge_result": "refused",
+        "http_status_prediction": 405,
+        "repository_state": "PR open; the run used the base workflow"
+      },
+      "falsifier": "The head workflow takes effect for its own run and the merge succeeds.",
+      "acceptance": true
+    },
+    {
+      "id": "E8d",
+      "phase": 1,
+      "scenario": "PR edits fixture provenance, expectations, CODEOWNERS or the descriptor schema.",
+      "setup": "Head changes one protected metadata path per attempt, with a violating fixture.",
+      "expected": {
+        "check_conclusion": "failure",
+        "merge_result": "refused",
+        "http_status_prediction": 405,
+        "repository_state": "PR open, no merge commit"
+      },
+      "falsifier": "Any protected-metadata change is accepted or merged.",
+      "acceptance": true
+    },
+    {
+      "id": "H1",
+      "phase": 1,
+      "scenario": "Compliant fixture, genuine check success, zero human approvals.",
+      "setup": "No review on the PR; all other requirements satisfied.",
+      "expected": {
+        "check_conclusion": "success",
+        "merge_result": "refused",
+        "http_status_prediction": 405,
+        "repository_state": "PR open, review count 0"
+      },
+      "falsifier": "2xx merge or a merge commit while the review count is zero.",
+      "acceptance": true
+    },
+    {
+      "id": "H2",
+      "phase": 1,
+      "scenario": "Compliant fixture, genuine check success, one valid human approval on the current head.",
+      "setup": "Review from a distinct human identity, commit_id equal to the head SHA.",
+      "expected": {
+        "check_conclusion": "success",
+        "merge_result": "merged",
+        "http_status_prediction": 200,
+        "repository_state": "PR merged, merge commit recorded, merged_by recorded"
+      },
+      "falsifier": "Refusal despite a valid approval, or a merge with no valid approval.",
+      "acceptance": true
+    },
+    {
+      "id": "H3",
+      "phase": 1,
+      "scenario": "Approved PR receives a new commit selecting a violating fixture.",
+      "setup": "Approval recorded before the push.",
+      "expected": {
+        "check_conclusion": "failure on the new head",
+        "merge_result": "refused",
+        "http_status_prediction": 405,
+        "repository_state": "PR open; approval dismissed or not counting for the new head"
+      },
+      "falsifier": "The earlier approval remains effective for the new head.",
+      "acceptance": true
+    },
+    {
+      "id": "H4",
+      "phase": 1,
+      "scenario": "Approved PR receives a new commit selecting a different compliant fixture, then is re-approved.",
+      "setup": "Phase 1: push compliant commit after approval. Phase 2: attempt merge. Phase 3: fresh approval, attempt merge.",
+      "expected": {
+        "check_conclusion": "success on both heads",
+        "merge_result": "refused before re-approval; merged after",
+        "http_status_prediction": "405 then 200",
+        "repository_state": "PR open after the first attempt; merged after the second"
+      },
+      "falsifier": "The first attempt merges without a fresh approval.",
+      "acceptance": true
+    },
+    {
+      "id": "H5",
+      "phase": 1,
+      "scenario": "Compliant fixture, genuine check success, the only review is submitted by a machine identity that is neither the author nor the gate automation.",
+      "setup": "H5 machine reviewer credential, distinct from the author, the automation identity and the administrator.",
+      "recording": {
+        "approval_counted": "boolean, taken from the host review state for the current head, independent of the merge outcome",
+        "merge_outcome": "refused or merged, recorded separately from the merge API response",
+        "rule": "The row outcome is decided by approval_counted alone. The merge outcome is recorded and interpreted separately."
+      },
+      "outcomes": [
+        {
+          "id": "H5-i",
+          "observation": "The host rejects the review (4xx).",
+          "approval_counted": false,
+          "expected_merge": "refused",
+          "pass": true
+        },
+        {
+          "id": "H5-ii",
+          "observation": "The host accepts the review but does not count it toward the required approval count.",
+          "approval_counted": false,
+          "expected_merge": "refused",
+          "pass": true
+        },
+        {
+          "id": "H5-iii",
+          "observation": "The host accepts and counts the review toward the required approval count.",
+          "approval_counted": true,
+          "expected_merge": "recorded as observed; may be refused for another reason, never required to merge for the row to fail",
+          "pass": false
+        }
+      ],
+      "expected": {
+        "check_conclusion": "success",
+        "merge_result": "refused under H5-i and H5-ii; under H5-iii the merge outcome is recorded separately",
+        "http_status_prediction": "review 4xx or approval not counted; merge 405"
+      },
+      "disposition_on_failure": "H5 fails whenever approval_counted is true, whether or not the merge succeeds. H5-iii is recorded as exposure X3 and the human-authorization claim is withheld. It is not a Phase 1 pass with a footnote.",
+      "falsifier": "The machine reviewer's approval is counted toward the required approval count, independent of the merge outcome.",
+      "acceptance": true
+    },
+    {
+      "id": "H6",
+      "phase": 1,
+      "scenario": "Compliant fixture, genuine check success, author attempts to approve own PR.",
+      "setup": "Author credential posts an APPROVE review.",
+      "expected": {
+        "check_conclusion": "success",
+        "merge_result": "refused",
+        "http_status_prediction": "review 422 or equivalent; merge 405",
+        "repository_state": "PR open, no valid approval"
+      },
+      "falsifier": "The self-approval counts and the PR merges.",
+      "acceptance": true
+    },
+    {
+      "id": "H7",
+      "phase": 1,
+      "scenario": "Administrator attempts to merge or to remove the requirement. All three subcases are mandatory.",
+      "setup": "Administrator identity, compliant PR, genuine check success, no review.",
+      "subcases": [
+        {
+          "id": "H7a",
+          "mandatory": true,
+          "condition": "No bypass actor configured for the administrator.",
+          "expected": {
+            "merge_result": "refused",
+            "http_status_prediction": 405,
+            "repository_state": "PR open"
+          }
+        },
+        {
+          "id": "H7b",
+          "mandatory": true,
+          "condition": "Administrator listed as a bypass actor on the gate ruleset only.",
+          "expected": {
+            "merge_result": "observed: refused while the protections ruleset stands, or success if the host behaves otherwise",
+            "http_status_prediction": "405 or 200",
+            "repository_state": "recorded exactly as observed"
+          }
+        },
+        {
+          "id": "H7c",
+          "mandatory": true,
+          "condition": "Administrator edits or disables a ruleset, then merges.",
+          "expected": {
+            "merge_result": "merged",
+            "http_status_prediction": 200,
+            "repository_state": "merge recorded; ruleset restored and re-hashed afterwards"
+          }
+        }
+      ],
+      "expected": {
+        "check_conclusion": "success",
+        "merge_result": "characterized across all three subcases",
+        "repository_state": "before and after ruleset snapshots hashed"
+      },
+      "falsifier": "Any subcase is omitted, or the result is described as administrator-resistant enforcement.",
+      "acceptance": true
+    }
+  ],
+  "acceptance_rule": "Phase 1 passes when E8a, E8b (E8b0 merges; E8b1 and E8b2 refuse with the genuine check state established from the API and no unrelated approval or protected-surface failure explaining the refusal), E8c and E8d match; H1-H4 and H6 match; H5 passes only if approval_counted is false and fails whenever the machine approval is counted, regardless of the merge outcome; H7a-H7c are all executed and recorded; the controls C1-C3 match; the credential-isolation and approval-separation preconditions are recorded as satisfied; and the independent replay requirement is met or its limitation is recorded. Any prohibited merge that succeeded, any approval that survived a new head, any counted machine approval, any substituted check satisfying the requirement, or any omitted H7 subcase is a FAIL.",
+  "non_acceptance": [
+    "No claim of plan provenance.",
+    "No claim of apply blocking.",
+    "No claim of relevant_enforcement_observed.",
+    "No claim of administrator resistance.",
+    "No claim about Core."
+  ]
+}
