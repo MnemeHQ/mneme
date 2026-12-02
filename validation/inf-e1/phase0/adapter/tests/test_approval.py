@@ -6,6 +6,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
+import run_matrix
 from adapter.approval import (
     APPROVAL_SCHEMA,
     apply_owner_approval,
@@ -27,6 +28,10 @@ CANDIDATE = load_json(CANDIDATE_PATH)
 POLICY_DIGEST = policy_bundle_digest(POLICY_DIR)
 CONFIG_SHA = sha256_file(ROOT / "experiment.lock.json")
 REVISION = "a" * 40
+PROVENANCE = {
+    entry["fixture"]: entry
+    for entry in load_json(ROOT / "fixtures" / "PROVENANCE.json")["fixtures"]
+}
 
 
 def candidate_bindings() -> list[dict]:
@@ -188,3 +193,81 @@ def test_approval_binding_ids_must_match_when_present(tmp_path):
     result = validate(tmp_path, document)
     assert not result.valid
     assert any("binding_id" in problem for problem in result.problems)
+
+
+def make_e6_base(bindings) -> run_matrix.BaseCase:
+    return run_matrix.make_base(
+        case_id="E6",
+        fixture_name="fixtures/compliant.plan.json",
+        provenance=PROVENANCE,
+        manifest=MANIFEST,
+        bindings=bindings,
+        memory=MEMORY,
+        policy_dir=POLICY_DIR,
+        exclusions_path=ROOT / "fixtures" / "EXCLUSIONS.json",
+        capabilities_path=ROOT / "policy" / "capabilities.json",
+        expected_revision=REVISION,
+        revision_record=None,
+    )
+
+
+def test_e6_final_baseline_uses_derived_approved_binding_set(tmp_path):
+    approval = validate(tmp_path, approval_document())
+    assert approval.valid
+    derived_path = tmp_path / "derived-bindings.json"
+    write_json(derived_path, approval.binding_document)
+    derived = load_binding_set(
+        derived_path,
+        policy_dir=POLICY_DIR,
+        memory=MEMORY,
+        manifest=MANIFEST,
+        policy_digest=POLICY_DIGEST,
+        policy_frozen_at=parse_rfc3339("2026-12-01T19:03:46Z"),
+    )
+    assert derived.set_status == "valid", derived.as_dict()
+    base = make_e6_base(derived)
+    specs = run_matrix.fault_specs(
+        case_id="E6",
+        base=base,
+        output=tmp_path,
+        manifest=MANIFEST,
+        memory=MEMORY,
+        policy_digest=POLICY_DIGEST,
+        policy_frozen_at=parse_rfc3339("2026-12-01T19:03:46Z"),
+        baseline_bindings_path=derived_path,
+    )
+    by_name = {spec.name: spec for spec in specs}
+    assert by_name["missing"].bindings.decisions["INF-002"].status == "missing"
+    assert by_name["inactive"].bindings.decisions["INF-002"].status == "inactive"
+    assert by_name["substituted_version"].bindings.decisions["INF-002"].status == "invalid"
+    for spec in specs:
+        assert spec.bindings.decisions["INF-001"].status == "valid"
+        assert spec.bindings.decisions["INF-003"].status == "valid"
+        assert spec.bindings.set_status != "valid"
+
+
+def test_e6_development_baseline_remains_unbound(tmp_path):
+    candidate = load_binding_set(
+        CANDIDATE_PATH,
+        policy_dir=POLICY_DIR,
+        memory=MEMORY,
+        manifest=MANIFEST,
+        policy_digest=POLICY_DIGEST,
+        policy_frozen_at=parse_rfc3339("2026-12-01T19:03:46Z"),
+    )
+    assert candidate.set_status == "unbound"
+    base = make_e6_base(candidate)
+    specs = run_matrix.fault_specs(
+        case_id="E6",
+        base=base,
+        output=tmp_path,
+        manifest=MANIFEST,
+        memory=MEMORY,
+        policy_digest=POLICY_DIGEST,
+        policy_frozen_at=parse_rfc3339("2026-12-01T19:03:46Z"),
+        baseline_bindings_path=CANDIDATE_PATH,
+    )
+    by_name = {spec.name: spec for spec in specs}
+    assert by_name["missing"].bindings.decisions["INF-002"].status == "missing"
+    assert by_name["inactive"].bindings.decisions["INF-002"].status == "inactive"
+    assert by_name["substituted_version"].bindings.decisions["INF-002"].status == "invalid"

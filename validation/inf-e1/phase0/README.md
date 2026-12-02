@@ -239,7 +239,7 @@ host-behaviour and human-approval tests (`E8`, `H1-H7`) are excluded.
 | E3 | Unsupported security-group resource type | UNEVALUATED |
 | E4 | `deferred_changes` non-empty or `complete: false` | UNEVALUATED |
 | E5 | Undefined OPA entrypoint; malformed policy document | UNEVALUATED |
-| E6 | Binding missing/inactive/version-substituted | No verified PASS |
+| E6 | Binding missing/inactive/version-substituted from the valid final baseline | No verified PASS |
 | E7 | Stale plan bytes or different implementation revision | Reject evidence; no verified PASS |
 | E9 | Correct hashes but no direct execution capture | UNEVALUATED; no verified PASS |
 | E10 | Execution record inconsistent with input/policy/binary/placeholder hash | UNEVALUATED |
@@ -255,8 +255,11 @@ validation paths, not runner-assigned classifications:
 
 - E5 evaluates an undefined entrypoint and a deliberately malformed wrapper
   through the real harness and decision-document validator;
-- E6 loads a binding set with a missing, an inactive, and a version-substituted
-  INF-002 binding through the real canonical Decision Index resolver;
+- E6 uses the derived owner-approved binding set as the final baseline, then
+  loads a variant with a missing, an inactive, and a version-substituted
+  INF-002 binding through the real canonical Decision Index resolver. The
+  baseline is valid; only INF-002 is rejected in each injected variant.
+  Development mode keeps the unbound candidate baseline;
 - E7 supplies a revision record for a different revision, and stale plan bytes,
   through the real revision and provenance checks;
 - E9 presents a correct-hash `capture: hash_only` record to the real execution

@@ -194,8 +194,8 @@ approval-before-policy-freeze and substituted bindings.
 | Case | Injection | Production path | Observed result |
 |---|---|---|---|
 | E5 | Undefined OPA entrypoint; malformed wrapper returning `status: MAYBE` | harness capture → decision-document validator | `MISSING` / `MALFORMED` → `UNEVALUATED` |
-| E6 | Removed INF-002 binding; inactive INF-002; INF-002 pointed at INF-001's active version with a recomputed binding ID | canonical Decision Index resolution and binding validation | `missing` / `inactive` / `invalid` → `NO_VERIFIED_PASS` |
-| E7 | Expected/observed subject head mismatch; stale plan bytes | subject gate; fixture-provenance hash verification | `REJECT_EVIDENCE` |
+| E6 | In final mode, the derived owner-approved binding set is the baseline; remove INF-002, mark it inactive, or point it at INF-001's active version with a recomputed binding ID | canonical Decision Index resolution and binding validation | baseline valid; injected `missing` / `inactive` / `invalid` independently rejects INF-002 while INF-001/INF-003 remain valid → `NO_VERIFIED_PASS` |
+| E7 | Revision record for a different revision; stale plan bytes | revision verification; fixture-provenance hash verification | `REJECT_EVIDENCE` |
 | E9 | Correct hashes with `capture: hash_only` and no direct invocation fields | execution verifier | `no_observation` → `UNEVALUATED` |
 | E10 | Tampered input, policy bundle, OPA binary and 64-zero placeholder hashes | execution verifier | `no_observation` → `UNEVALUATED` |
 
@@ -247,7 +247,7 @@ Regression tests:
 python -m pytest validation/inf-e1/phase0/adapter/tests -q
 ```
 
-Result at the current implementation: `95 passed`. The tests exercise the real
+Result at the current implementation: `97 passed`. The tests exercise the real
 binding validator, revision/snapshot verifier, external owner-approval
 validator, execution verifier, config/toolchain/provenance checks, the 23-case
 matrix fault injections and the final-mode fail-closed gates.

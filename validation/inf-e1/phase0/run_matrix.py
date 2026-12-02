@@ -556,7 +556,7 @@ def fault_specs(
     memory: dict[str, Any],
     policy_digest: str,
     policy_frozen_at: Any,
-    candidate_bindings_path: Path,
+    baseline_bindings_path: Path,
 ) -> list[VariantSpec]:
     if case_id == "E5":
         first = VariantSpec(
@@ -594,7 +594,7 @@ def fault_specs(
         return [first, second]
 
     if case_id == "E6":
-        candidate = load_json(candidate_bindings_path)
+        candidate = load_json(baseline_bindings_path)
         missing = copy.deepcopy(candidate)
         missing["bindings"] = [
             binding
@@ -652,7 +652,7 @@ def fault_specs(
                     "detail": "fixture memory marks INF-002 lifecycle_status inactive",
                 },
                 bindings=load_bindings_for(
-                    path=candidate_bindings_path,
+                    path=baseline_bindings_path,
                     policy_dir=base.policy_dir,
                     memory=inactive_memory,
                     manifest=manifest,
@@ -1101,7 +1101,7 @@ def main(argv: list[str] | None = None) -> int:
                 memory=memory,
                 policy_digest=policy_digest,
                 policy_frozen_at=policy_frozen_at,
-                candidate_bindings_path=args.bindings,
+                baseline_bindings_path=derived_binding_path or args.bindings,
             )
         else:
             specs = [VariantSpec(name="base")]
