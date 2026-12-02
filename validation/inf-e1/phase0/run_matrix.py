@@ -328,6 +328,8 @@ def run_variant(
             entrypoint=query,
             entrypoint_source=entrypoint_sources[decision],
             decision=decision_doc,
+            decision_schema_valid=policy_outcome.structurally_valid,
+            decision_status=policy_outcome.status,
             stdout_path=run_dir / "stdout.txt",
             stderr_path=run_dir / "stderr.txt",
             require_isolation=require_isolation,

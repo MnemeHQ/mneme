@@ -72,14 +72,30 @@ def test_pass_rows_remain_no_verified_pass(summary):
 
 
 def test_e5_is_an_injected_undefined_and_malformed_policy_result(summary):
-    document, _ = summary
+    document, output = summary
     entry = case(document, "E5")
     assert [value["name"] for value in entry["variants"]] == ["undefined", "malformed"]
     assert all(value["final_classification"] == "UNEVALUATED" for value in entry["variants"])
     assert entry["variants"][0]["decisions"]["INF-001"]["policy_status"] == "MISSING"
-    assert entry["variants"][1]["decisions"]["INF-001"]["policy_status"] == "MALFORMED"
     assert entry["variants"][0]["fault"]["kind"] == "undefined_policy_result"
     assert entry["variants"][1]["fault"]["kind"] == "malformed_policy_document"
+    for decision in ("INF-001", "INF-002", "INF-003"):
+        result = entry["variants"][1]["decisions"][decision]
+        assert result["policy_status"] == "MALFORMED"
+        assert result["execution_verified"] is False
+        evidence = load_json(
+            output / "runs" / "E5" / "malformed" / decision / "evidence.json"
+        )
+        assert evidence["claim"] == "no_observation"
+        assert evidence["execution_verification"]["verified"] is False
+        assert any(
+            problem.startswith("decision schema is invalid")
+            for problem in evidence["execution_verification"]["problems"]
+        )
+        assert evidence["policy_outcome"]["status"] == "MALFORMED"
+        assert evidence["policy_outcome"]["raw_status"] == "MAYBE"
+        assert evidence["policy_outcome"]["raw_document"]["status"] == "MAYBE"
+        assert evidence["verified_outcome"]["classification"] == "UNEVALUATED"
 
 
 def test_e6_injects_missing_inactive_and_substituted_bindings(summary):

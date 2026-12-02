@@ -456,6 +456,7 @@ class PolicyOutcome:
             "violations": list(self.violations),
             "coverage_count": len(self.coverage),
             "problems": list(self.problems),
+            "raw_document": self.document,
         }
 
 
@@ -613,6 +614,8 @@ def verify_execution(
     entrypoint: str,
     entrypoint_source: Path,
     decision: Any,
+    decision_schema_valid: bool,
+    decision_status: str,
     stdout_path: Path | None,
     stderr_path: Path | None,
     require_isolation: bool,
@@ -730,6 +733,16 @@ def verify_execution(
             execution.get("decision_sha256") == sha256_bytes(canonical_json(decision).encode("utf-8")),
             "decision hash mismatch",
         )
+    check(
+        "decision_schema",
+        decision_schema_valid,
+        "decision schema is invalid or incomplete",
+    )
+    check(
+        "decision_status",
+        decision_status in POLICY_STATUSES,
+        f"decision status is invalid: {decision_status!r}",
+    )
 
     if stdout_path is not None:
         data = stdout_path.read_bytes()

@@ -254,7 +254,10 @@ The E5/E6/E7/E9/E10 rows are **genuine fault injections** into the production
 validation paths, not runner-assigned classifications:
 
 - E5 evaluates an undefined entrypoint and a deliberately malformed wrapper
-  through the real harness and decision-document validator;
+  through the real harness and decision-document validator. A malformed
+  decision schema/status is `no_observation` even when the raw invocation is
+  internally consistent; the raw malformed output is retained and the final
+  classification remains `UNEVALUATED`;
 - E6 uses the derived owner-approved binding set as the final baseline, then
   loads a variant with a missing, an inactive, and a version-substituted
   INF-002 binding through the real canonical Decision Index resolver. The

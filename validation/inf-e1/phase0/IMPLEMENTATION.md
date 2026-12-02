@@ -205,6 +205,32 @@ The runner selects the injected input only. Classification is returned by
 `classify`), and each evidence record carries a `fault_injection` block and the
 rejected verification detail.
 
+## Post-archive-review correction
+
+The independent archive review found one observation-state defect in the
+original `619d1e7b` archive: the malformed E5 decision records had a valid raw
+invocation but an invalid decision schema/status, and therefore must not claim
+`execution_observed`.
+
+This correction:
+
+- makes `verify_execution` require a structurally valid decision document and a
+  valid decision status before `execution_observed`;
+- records the malformed E5 documents under `policy_outcome.raw_document` so the
+  raw invocation and malformed output remain available for diagnosis;
+- preserves the E5 `UNEVALUATED` classification;
+- adds regression coverage for all three malformed E5 decisions.
+
+The original archive and its hashes are unchanged. No final acceptance matrix
+was rerun and no evidence was regenerated.
+
+Latency reporting is also corrected: the raw packet contains **90**
+`execution.json` invocations totalling **6.117069 s** with a mean of
+**67.967 ms**. The earlier report counted 87 timestamped evidence records and
+excluded the three E9 presented `hash_only` records, which are deliberately
+incomplete and have no invocation timestamps. Presented records are not raw
+execution latency.
+
 ## Development and regression results
 
 Native Windows development run (not final evidence; no OS network isolation):
@@ -247,7 +273,7 @@ Regression tests:
 python -m pytest validation/inf-e1/phase0/adapter/tests -q
 ```
 
-Result at the current implementation: `97 passed`. The tests exercise the real
+Result at the current implementation: `98 passed`. The tests exercise the real
 binding validator, revision/snapshot verifier, external owner-approval
 validator, execution verifier, config/toolchain/provenance checks, the 23-case
 matrix fault injections and the final-mode fail-closed gates.

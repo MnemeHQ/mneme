@@ -58,6 +58,11 @@ All of the following must hold for the **same** OPA invocation:
 12. for a final run, the network isolation mode is `docker_network_none` and the
     live probe shows both DNS and TCP blocked.
 
+An internally consistent invocation is not sufficient. If the decision document
+is missing, malformed, has an unknown status such as `MAYBE`, or otherwise
+violates the decision schema, the state is `no_observation` even though the raw
+invocation and malformed output are retained for diagnosis.
+
 The adapter must re-check these conditions independently. It may not trust a
 `capture: direct` boolean or a hash alone. If any check fails, the state is
 `no_observation`.

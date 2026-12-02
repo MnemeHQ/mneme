@@ -8,6 +8,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from adapter.adapter import (
     TRUST_ASSUMPTION,
+    execution_claim,
     expected_argv,
     policy_bundle_digest,
     sha256_bytes,
@@ -113,7 +114,7 @@ def make_fixture(tmp_path: Path) -> dict:
     }
 
 
-def verify(parts: dict, execution: dict, *, require_isolation: bool = False):
+def verify(parts: dict, execution: dict, *, require_isolation: bool = False, decision_schema_valid: bool = True, decision_status: str = "PASS"):
     return verify_execution(
         execution,
         input_path=parts["plan"],
@@ -125,6 +126,8 @@ def verify(parts: dict, execution: dict, *, require_isolation: bool = False):
         entrypoint=parts["entrypoint"],
         entrypoint_source=parts["wrapper"],
         decision=DECISION,
+        decision_schema_valid=decision_schema_valid,
+        decision_status=decision_status,
         stdout_path=parts["stdout"],
         stderr_path=parts["stderr"],
         require_isolation=require_isolation,
@@ -223,3 +226,17 @@ def test_isolation_is_required_and_measured(tmp_path):
     execution = dict(execution)
     execution["isolation_probe"] = {"dns": "resolved", "tcp": "connected"}
     assert not verify(parts, execution, require_isolation=True).verified
+
+
+def test_invalid_decision_schema_or_status_prevents_execution_observed(tmp_path):
+    parts = make_fixture(tmp_path)
+    result = verify(
+        parts,
+        parts["execution"],
+        decision_schema_valid=False,
+        decision_status="MAYBE",
+    )
+    assert not result.verified
+    assert result.checks["decision_schema"] == "mismatch"
+    assert result.checks["decision_status"] == "mismatch"
+    assert execution_claim(parts["execution"], result) == "no_observation"

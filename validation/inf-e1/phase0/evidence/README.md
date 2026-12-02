@@ -150,6 +150,8 @@ only with a qualifying direct harness capture.
   applies the adapter's independent input-error, coverage and applicability
   checks. `verified_outcome.classification` applies the execution, provenance,
   subject, binding and configuration gates. A raw PASS is not a verified PASS.
+- `policy_outcome.raw_document` retains the raw decision document, including a
+  malformed E5 document, for diagnosis without promoting it to observation.
 - `execution_verification.verified` must be true for any `execution_observed`
   claim or PASS. Placeholder digests, missing fields, wrong argv/entrypoint/
   input/policy/OPA identity, hash mismatches, non-zero exit, signal, unordered
