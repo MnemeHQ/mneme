@@ -28,8 +28,12 @@ adapter_ot/generation.py   A7 generation evidence
 adapter_ot/evidence.py     OT evidence record
 adapter_ot/verify.py       hardened verifier H01-H12
 adapter_ot/approval_ot.py  OT external owner approval
+adapter_ot/subject.py      byte-bound subject derivation
+adapter_ot/case_eval.py    multi-decision aggregation
+harness/verify_cli.py      supervised verifier process
 harness/supervise.py       outer step supervisor
 harness/attest.py          non-circular attestation binder
+orchestration.py           OT2.2 supervised execution path
 run_matrix_ot.py           23-row artifact runner
 run_regressions_ot.py      33-row artifact runner
 freeze_ot.py               freeze manifest and external receipt

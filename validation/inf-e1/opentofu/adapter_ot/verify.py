@@ -83,6 +83,7 @@ def verify_execution_ot(
     binding_view: Any | None = None,
     expected_binding_entrypoint: str | None = None,
     run_record: Any | None = None,
+    require_run_record: bool = True,
     generation: Any | None = None,
     isolation_required: bool = True,
     expected_isolation_mode: str | None = "docker_network_none",
@@ -357,8 +358,9 @@ def verify_execution_ot(
                         "OPA process exited zero but the harness did not",
                     )
     else:
-        problems.append("run record is missing")
-        checks["run_record"] = False
+        if require_run_record:
+            problems.append("run record is missing")
+            checks["run_record"] = False
 
     # H09/H10/H11: generation evidence is primary, not supplemental.
     if generation is not None:

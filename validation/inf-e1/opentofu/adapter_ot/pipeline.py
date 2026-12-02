@@ -79,6 +79,7 @@ def evaluate_plan(
         coverage=coverage,
         applicability=applicability,
         violations=policy_outcome.violations,
+        schema_valid=schema_validation.valid,
         binding_status=binding_status,
         plan_provenance_class=plan_provenance_class,
         plan_provenance_valid=plan_provenance_valid,

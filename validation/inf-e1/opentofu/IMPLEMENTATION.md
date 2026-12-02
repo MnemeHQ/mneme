@@ -14,14 +14,17 @@
 
 - Producer recognition, envelope validation and provider identity.
 - Mode-aware inventory for `managed`, `data`, `ephemeral`, unknown mode, `forget`, configured-disabled and prior-state-removed resources.
-- Strict per-violation and per-coverage schemas.
+- Strict per-violation and per-coverage schemas, used as an explicit classification gate.
+- Multi-decision evaluation with Phase 0 aggregation; P1 evaluates INF-001, INF-002 and INF-003.
+- Matrix binding, configuration and subject status derived from the actual Phase 0 binding validator, OT config integrity and byte-bound subject checks.
 - Generation evidence with A7 booleans, per-step capture, plan→JSON provenance, timeout and write-limitation fields.
 - Direct execution verifier with H01–H12 checks.
 - Producer-specific external owner approval.
 - Toolchain, config and fixture-provenance integrity.
 - Outer supervisor and non-circular attestation binder.
-- 23-row and 33-regression artifact runners.
-- Fixture generation scripts and approved `required_version` overrides.
+- Supervised orchestration path producing the matrix context; no manually prepared result manifest is accepted as evidence.
+- Hardened 33-regression runner with exact IDs, exact mandatory variants, per-variant fault evidence and derived aggregation.
+- Fixture generation following the OT1 initialization split: approved lock, disposable writable init, pre/post equality, freeze, read-only evaluation and no init during evaluation.
 - Freeze manifest and external receipt tooling.
 
 ## Frozen identities
@@ -39,7 +42,7 @@
 
 ## Test results
 
-- OT2 unit/synthetic suite: 115 passed.
+- OT2 unit/synthetic suite: 140 passed.
 - Reused Phase 0 tests that do not execute OPA: 80 passed.
 - `test_matrix_faults.py` and `test_final_gates.py` were not run because they can execute the pinned OPA binary; that is an OT2.2 authorization dependency.
 - Encoding check: OK.
@@ -52,6 +55,15 @@
 | OT-R3.7 | The removed-block variant depends on OpenTofu emitting `prior_state`; it is implemented against that field and must be confirmed at OT2.2. |
 | OT-R6.5 | The CLI/env predicate is implemented and unit-tested; full `tofu` behaviour is confirmed only at OT2.2. |
 | OT-R6.6 | Provider-package presence and blocked connectivity are testable. An observed network attempt is not; `network_attempt_instrumentation` is `none` and `network_attempts_observed` is null. |
+
+## Negative integration coverage
+
+- Unbound/invalid binding derived from the real Phase 0 validator cannot PASS.
+- Stale subject hashes cannot PASS.
+- Strict schema failure cannot PASS.
+- Missing INF-002 or INF-003 cannot aggregate PASS.
+- Repeated regression IDs, missing results, unknown results and missing mandatory variants cannot satisfy closure.
+- Initialization that replaces or discards the approved lock fails closed.
 
 ## Known limitations at H2
 

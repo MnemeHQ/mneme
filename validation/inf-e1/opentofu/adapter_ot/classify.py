@@ -16,6 +16,7 @@ def classify(
     coverage: Any,
     applicability: Any,
     violations: list[Any] | tuple[Any, ...],
+    schema_valid: bool,
     binding_status: str,
     plan_provenance_class: str,
     plan_provenance_valid: bool,
@@ -28,6 +29,8 @@ def classify(
     early = getattr(envelope, "classification", None)
     if early is not None:
         return early
+    if schema_valid is not True:
+        return "UNEVALUATED"
     if subject_status == "mismatch":
         return "REJECT_EVIDENCE"
     if config_integrity != "valid":

@@ -6,8 +6,8 @@
 
 | ID | Expected | Implementation path | Test / gate |
 |---|---|---|---|
-| P1 | PASS | `pipeline.evaluate_plan` + `classify` | `test_pipeline.py` |
-| N1 | BLOCK | policy document + `classify` | `test_pipeline.py`, policy unchanged |
+| P1 | PASS | `case_eval` all three decisions + `pipeline` + `classify` | `test_case_eval.py` |
+| N1 | BLOCK | policy document + `case_eval` | `test_case_eval.py`, policy unchanged |
 | N2 | BLOCK | policy document + `classify` | policy unchanged |
 | N3 | BLOCK | policy document + `classify` | policy unchanged |
 | N4 | BLOCK | policy document + `classify` | policy unchanged |
@@ -84,3 +84,13 @@
 | H10 | `generation.writes_block` + owner acceptance | `test_schemas.py` |
 | H11 | `generation.evaluation_block` + `verify` hashes | `test_schemas.py`, `test_verify.py` |
 | H12 | `schemas.validate_binding_view` + `supervise.write_binding_view` | `test_schemas.py`, `test_supervise.py` |
+
+## Integration corrections
+
+| Correction | Implementation | Negative test |
+|---|---|---|
+| Derived matrix inputs | `run_matrix_ot.evaluate_context` derives binding, config and subject; strict schema gate | `test_matrix_derivations.py`, `test_case_eval.py` |
+| Multi-decision | `adapter_ot.case_eval` evaluates every required decision and aggregates | `test_case_eval.py` |
+| Regression hardening | exact IDs, mandatory variants, per-variant evidence, derived aggregation | `test_regression_validation.py` |
+| OT1 generation mechanism | approved lock, writable init, pre/post equality, freeze, read-only eval | `test_generator.py` |
+| Supervised orchestration | `orchestration.py`, `harness/verify_cli.py`, attestation-bound context | `test_orchestration.py` |
