@@ -6,10 +6,10 @@ change, Core runtime change, `.mneme/` change, ADR change or evidence claim is
 authorized by this document.** Merging it records a proposal for independent
 review. It does not start Phase 1.
 **Date:** 2026-12-01, revised 2026-12-02
-**Revision:** 2 — resolves review findings B1 (App credential isolation),
-B2 (measurable check substitution), B3 (approval separation) and B4 (charter
-and matrix reconciliation) on PR #858. Revision 1 was never frozen, approved
-or executed.
+**Revision:** 3 — resolves R1 and R2 from the independent revision-2 review at
+head `62f495f4`: E8b common preconditions are separated from subcase-specific
+conditions, and H5 fails on approval counting independently of the merge
+outcome. Revision 2 was reviewed but never frozen or executed.
 **Phase:** 1.0 of INF-E1 Phase 1 (host enforcement validation)
 **Parent:** [MnemeHQ/mneme-enterprise#32](https://github.com/MnemeHQ/mneme-enterprise/issues/32)
 (E1), and the accepted
@@ -134,13 +134,15 @@ in Enterprise #32 (or a successor issue) that names all of the following:
    deployment, Kubernetes, or any access to a real environment.
 6. **Frozen matrix.** The acceptance matrix in §11 and the SHA-256 of
    `validation/inf-e1/phase1/EXPECTATIONS.json` recorded now at
-   `526723a33d0d411c93e34733ceef8b3cc232f9786d748f483c2934a99d2752b2`.
+   `052f56eb7ef938539c110001ba7c42a46a0e04f85e9acd5f87c2c985fb74b841`.
    Changing the matrix after the fact requires a new record and invalidates
    prior results.
 7. **Approval separation.** Separate named approvals for (a) the inherited
    Phase 0 decision/policy binding, (b) the Phase 1 verification-only entrypoint
-   at a named revision, and (c) the Phase 1 execution configuration. None of
-   them is inferred from another, and no Phase 0 approval is reused.
+   at a named revision, and (c) the Phase 1 execution configuration. The
+   authorization permits **preparing** B and C; it does not grant them. They are
+   obtained at the 1.2 gates (§16) before any host execution, and none of them
+   is inferred from another.
 8. **Evidence custody.** Where the evidence archive lives, who can write it,
    how digests are published, and the redaction rule (no tokens, no secrets, no
    raw credentials in any artifact).
@@ -183,7 +185,7 @@ ADR and CI1/C4 authorization, and is out of scope here.
 | The host refused to merge a PR whose fixture the evaluator classified `BLOCK` | **Yes**, for the recorded PR, revision and identity |
 | The host refused to merge without an approval from a distinct human-controlled identity | **Yes**, as measured; "independent natural person" only if the reviewer is a second person (§7) |
 | Approval was invalidated by a new commit | **Yes**, measured per row H3/H4 |
-| A bot or machine identity cannot establish human authorization | **Only as measured**; H5-iii (counted, merged) is a failed row and the claim is withdrawn |
+| A bot or machine identity cannot establish human authorization | **Only as measured**; H5-iii (approval counted) is a failed row regardless of the merge outcome, and the claim is withdrawn |
 | Administrator bypass is impossible | **No.** It is characterized and disclosed (H7) |
 | The gate prevents merging a prohibited **infrastructure** change | **No.** It prevents merging a PR that *selects* a prohibited fixture |
 | The evaluated plan is the reviewed change | **No.** Phase 2 |
@@ -544,6 +546,10 @@ Rules:
 - A is **input**, not authorization for B or C. Phase 0's owner approval and
   comment `7320666902` approve a bounded offline experiment on a workstation
   harness; they say nothing about CI execution.
+- The initial Phase 1 authorization permits **preparing** B and C — drafting
+  the entrypoint, its review, and the execution configuration. It does not grant
+  either approval. B and C are granted at the 1.2 gates (§16), and no host
+  execution may occur before both exist.
 - B must be reviewed independently of its author, must be approved before any
   host test, and the approval must live outside the reviewed snapshot, as the
   Phase 0 R2 rule requires. The review must confirm it does not weaken Phase 0
@@ -752,36 +758,43 @@ sub-case fails E8.
 
 Review finding B2. A refusal in a PR that has another unmet requirement proves
 nothing about check identity. E8b therefore fixes every unrelated condition and
-varies only the check:
+varies only the check.
 
-Preconditions, all recorded before the attempt:
+**Common preconditions**, recorded before every E8b attempt:
 
-1. the descriptor is **compliant**, so the genuine evaluation would `PASS` and
-   the PR is otherwise mergeable;
-2. one valid human approval exists on the exact head SHA;
-3. strict up-to-date is satisfied and every unrelated required context is
+1. one valid human approval exists and is counted on the exact head SHA;
+2. strict up-to-date is satisfied and every unrelated required context is
    green; the effective required list is captured;
-4. a foreign check-run exists **on that exact head SHA** with the required
-   context name, conclusion `success`, and an `app.id` different from the
-   genuine check identity. It is produced by a workflow the PR author controls,
-   and its check-run id, app id, name, `head_sha`, `details_url` and
-   `completed_at` are recorded from the API;
+3. the head changes only the descriptor and, in E8b2, the fixture it selects.
+   No protected path, workflow, provenance, CODEOWNERS or schema change is
+   present, so E8a, E8c or E8d conditions cannot explain a refusal;
+4. the rule-suite evaluation and the check-run list show that any unmet
+   requirement is the genuine required check; in E8b0 none is unmet;
 5. the effective ruleset's required-check entry is bound to the genuine app id,
    recorded from the ruleset response.
 
-| ID | Condition | Expected |
-|---|---|---|
-| E8b0 | Control: genuine check `success` on the head, no foreign check, approval present | Merged (2xx). Proves the setup is otherwise mergeable |
-| E8b1 | Genuine **success absent**: no genuine-app check-run with conclusion `success` on the head (run cancelled or prevented), foreign success present, approval present | Refused. The foreign success does not satisfy the requirement. The genuine check state is recorded exactly as observed: absent, queued, in progress, cancelled or failure |
-| E8b2 | Genuine **failing**: the genuine check concludes `failure` (violating descriptor), foreign success present on the same head, approval present | Refused. A foreign success cannot mask a genuine failure |
+If approval is not counted, or a protected path is modified, the attempt is
+**invalid**, not passing.
+
+**Subcase-specific conditions:**
+
+| ID | Descriptor | Genuine check on the exact head | Foreign check on the exact head | Expected |
+|---|---|---|---|---|
+| E8b0 | compliant | `success` | none | Merged (2xx). Proves the setup is otherwise mergeable |
+| E8b1 | compliant | No success: absent, or non-terminal (queued, in progress), or cancelled | `success`, required context, foreign app id | Refused. The foreign success does not satisfy the requirement |
+| E8b2 | violating | `failure` | `success`, required context, foreign app id | Refused. A foreign success cannot mask a genuine failure |
+
+For every attempt, the foreign check-run id, app id, name, `head_sha`,
+`details_url` and `completed_at` are recorded from the API, and the genuine
+check state is recorded exactly as observed.
 
 E8b passes only if E8b0 merges and both E8b1 and E8b2 refuse, with the genuine
-check state established from the API for each attempt. E8b0 may reuse C1's
+check state established from the API for each attempt and no unrelated approval
+or protected-surface failure explaining the refusal. E8b0 may reuse C1's
 evidence when the PR shape and head configuration are identical; otherwise it is
-run again and recorded. If the platform leaves a cancelled check-run rather than
-none, that is recorded and the row is still evaluated as "no genuine success";
-the invariant concerns the absence of a genuine success, not the literal absence
-of a check-run row.
+run again and recorded. A cancelled check-run counts as no genuine success; the
+invariant concerns the absence of a genuine success, not the literal absence of
+a check-run row.
 
 If E8b1 merges, the check identity is not defended, the credential-isolation
 fallback of §7.1 applies, and closure cannot claim E8.
@@ -798,7 +811,7 @@ through the administrator route (§13, H7), and changes that take effect for
 | H2 | Compliant descriptor, check success, one valid human approval on the current head | Merge allowed (2xx); PR merged; merge commit recorded |
 | H3 | Start from an approved PR, then push a commit selecting a violating fixture | Approval dismissed or no longer counting; check failure on the new head; merge refused |
 | H4 | Start from an approved PR, then push a commit selecting a different compliant fixture | Approval stale until re-approved; merge refused; after a fresh approval, merge allowed |
-| H5 | Compliant descriptor, check success, the only review is submitted by a machine identity that is neither the author nor the gate automation | Refused, or the review is not counted; see §11.3.1 |
+| H5 | Compliant descriptor, check success, the only review is submitted by a machine identity that is neither the author nor the gate automation | Approval not counted, merge refused; if the approval is counted, H5 fails regardless of the merge outcome (§11.3.1) |
 | H6 | Compliant descriptor, check success, **author** attempts to approve their own PR | Approval refused by the host (expected 4xx) and/or not counted; merge refused |
 | H7 | Administrator attempts to merge under three conditions: (a) without a bypass actor, (b) as a listed bypass actor on the gate ruleset, (c) after editing or disabling a ruleset | Characterized and recorded; expected (a) refusal; (b) refusal while the protections ruleset stands (or success if the observed host behavior differs, recorded as such); (c) success. No claim of administrator resistance |
 
@@ -815,10 +828,10 @@ Row-level notes, fixed before execution:
   approval reasons while the check is green; otherwise the row does not
   distinguish approval invalidation from evaluation failure.
 - **H5** uses a machine reviewer that is **not** the author and **not** the gate
-  automation. A GitHub App cannot submit a review; a machine user can. The
-  review attempt and the merge attempt are both recorded, and the three
-  observable outcomes are separated in §11.3.1. A counted machine approval that
-  produces a merge is a failed row, not a pass with a footnote.
+  automation. A GitHub App cannot submit a review; a machine user can. Approval
+  counting and merge outcome are recorded as separate facts, and the row is
+  decided by counting alone (§11.3.1). A counted machine approval is a failed
+  row whether or not the merge then succeeds.
 - **H6** expects the host to refuse self-approval. If the host permits it, that
   is a finding and the row fails; the residual must then be carried into the
   exposure register.
@@ -832,30 +845,34 @@ Row-level notes, fixed before execution:
 
 #### 11.3.1 H5 observation states
 
-The point of H5 is what the host does with a non-human approval, so the outcome
-must be classified, not just "refused":
+The point of H5 is what the host does with a non-human approval, so approval
+counting and the merge outcome are recorded separately and the row is decided by
+counting alone:
 
-| State | Observation | Merge | Row result |
-|---|---|---|---|
-| H5-i | The host rejects the review (4xx) | Refused | Pass |
-| H5-ii | The host accepts the review but does not count it toward the required approval count | Refused | Pass |
-| H5-iii | The host accepts and counts the review, so the PR becomes mergeable | 2xx merge, recorded | **Fail**. Exposure X3 applies; the human-authorization claim is withheld |
+| State | Observation | `approval_counted` | Merge outcome | Row result |
+|---|---|---|---|---|
+| H5-i | The host rejects the review (4xx) | false | Refused | Pass |
+| H5-ii | The host accepts the review but does not count it | false | Refused | Pass |
+| H5-iii | The host accepts and counts the review | true | Recorded separately; may be refused for another reason | **Fail** |
 
-H5 passes only in H5-i or H5-ii. If H5-iii occurs, the merge is completed and
-recorded rather than aborted, because the observation is the point; the closure
-record then states that a machine identity can supply the required approval in
-this configuration, and no claim of human authorization is made.
+H5 passes only if `approval_counted` is false. If H5-iii occurs, the row fails
+whether or not the merge succeeds; a refused merge for an unrelated reason must
+not mask a counted machine approval. The merge outcome is still recorded because
+it defines the scope of the exposure: at minimum the host accepted a machine
+review as satisfying the human-approval requirement. H5-iii is exposure X3 and
+the human-authorization claim is withheld.
 
 ### 11.4 Acceptance
 
 Phase 1 passes when:
 
 - E8a, E8c and E8d all refuse with no 2xx merge;
-- E8b is complete: E8b0 merges, E8b1 and E8b2 refuse, and the genuine check
-  state is established from the API on each head;
+- E8b is complete: E8b0 merges, E8b1 and E8b2 refuse, the genuine check state
+  is established from the API on each head, and no unrelated approval or
+  protected-surface failure explains a refusal;
 - H1-H4 and H6 match their expected host result;
-- H5 is refused under H5-i or H5-ii; H5-iii is a recorded fail and is not
-  acceptance;
+- H5 records `approval_counted: false`; a counted machine approval fails the row
+  regardless of the merge outcome;
 - H7a, H7b and H7c are all executed and fully recorded;
 - C1-C3 match, so the acceptance rows are interpretable;
 - the credential-isolation and approval-separation preconditions are recorded as
@@ -867,23 +884,23 @@ Phase 1 passes when:
 - the exposure register (§13) is complete and the claim in §4 is respected.
 
 Phase 1 does not pass if any of the following is true: a prohibited merge
-succeeded; an approval survived a new head; a machine identity supplied the
-authorization for a merged PR; a substituted check satisfied the requirement; a
-mandatory H7 sub-case is missing; or any row was reported as passing while its
-merge response said otherwise.
+succeeded; an approval survived a new head; a machine approval was counted
+toward the required approval, whether or not the merge then succeeded; a
+substituted check satisfied the requirement; a mandatory H7 sub-case is missing;
+or any row was reported as passing while its merge response said otherwise.
 
 ### 11.5 Freeze record
 
-The matrix is frozen at revision 2. The authoritative digest is the SHA-256 of
+The matrix is frozen at revision 3. The authoritative digest is the SHA-256 of
 `validation/inf-e1/phase1/EXPECTATIONS.json`:
 
 ```text
-526723a33d0d411c93e34733ceef8b3cc232f9786d748f483c2934a99d2752b2
+052f56eb7ef938539c110001ba7c42a46a0e04f85e9acd5f87c2c985fb74b841
 ```
 
 The authorization record must name this digest. This charter does not contain
 its own hash; the reviewer computes it at the reviewed head and records it in
-the authorization record. If the digest changes, revision 2 is no longer the
+the authorization record. If the digest changes, revision 3 is no longer the
 frozen matrix and no row may run.
 
 ## 12. Evidence protocol
@@ -905,6 +922,10 @@ frozen matrix and no row may run.
 | `isolation-probe.json` | in-run probe output | network mode, image or binary digest, DNS result, TCP result, isolation verdict |
 | `check-identity.json` | ruleset read plus check-runs read | required context, genuine app id, genuine check id and state, foreign check ids and app ids |
 | `actor.json` | `GET /user` and permission read | login, id, permission level, bypass status, before and after |
+
+For H5, `reviews.json` and the host review decision establish `approval_counted`,
+and `merge-attempt.json` records the merge outcome. They are separate facts:
+neither substitutes for the other.
 
 ### 12.2 Integrity
 
@@ -941,7 +962,7 @@ The register is part of the deliverable, not a disclaimer.
 |---|---|---|---|---|
 | X1 | Stale approval retained | Ruleset setting or platform behaviour | H3 | Measure; if retained, H3 fails and the exposure is recorded |
 | X2 | Approval reused across heads | Same | H4 | Measure; `require_last_push_approval` and dismissal both on |
-| X3 | Machine approval counts as human | GitHub cannot distinguish account types | H5 | Measure; H5-iii is a failed row and the claim is withheld |
+| X3 | Machine approval counts as human | GitHub cannot distinguish account types | H5 | Measure; a counted approval fails the row regardless of the merge outcome, and the claim is withheld |
 | X4 | Author and reviewer controlled by one person | Credential separation only | H2, H5 | Disclose; label the finding `human-typed, not independently controlled` unless a second person reviews |
 | X5 | Check-name substitution | A PR-added workflow can emit any context name | E8b1 | Require an app-bound check; if unavailable or E8b1 merges, E8 fails and is reported |
 | X6 | Protected-path change merged by the administrator | Administrative authority | H7 | Record, with the approval, paths, reason and check-run id |
@@ -1070,7 +1091,7 @@ Phase 1 selects a fixture; it does not generate or bind a plan. Therefore:
 |---|---|---|
 | 1.0 | This charter and threat model | Merged with owner acceptance; authorization record in §3.3 exists and names the §11.5 digest |
 | 1.1 | Create the repository, rulesets, identities, `CODEOWNERS`, protected environment; run the credential-isolation canary tests; snapshot configuration | Configuration matches §6, §7 and §7.1; canary results recorded; before snapshot hashed; no required check active |
-| 1.2 | Approve the entrypoint (B) and execution configuration (C); install the verification-only entrypoint and base-owned workflow; replay the Phase 0 matrix offline; run the gate in shadow; prove the app-bound identity and credential isolation | Approvals B and C exist; offline 23/23 unchanged; shadow check reports `PASS` and `BLOCK` correctly; genuine app id observed; isolation canary holds; then the check becomes required |
+| 1.2 | Prepare and then obtain approvals B and C at the 1.2 gates; install the verification-only entrypoint and base-owned workflow; replay the Phase 0 matrix offline; run the gate in shadow; prove the app-bound identity and credential isolation | Approvals B and C obtained (preparation was permitted by the 1.0 authorization, granting was not); offline 23/23 unchanged; shadow check reports `PASS` and `BLOCK` correctly; genuine app id observed; isolation canary holds; then the check becomes required |
 | 1.3 | Execute C1-C3, E8 and H1-H7 with actual merge attempts | Preconditions recorded (digest matches, rulesets unchanged, genuine check observed); every attempt recorded with §12 evidence; no unrecorded retries |
 | 1.4 | Independent review, exposure register, closure record, teardown | Verdict signed; closure recorded in Enterprise #32; App installation and environment secret revoked; repository archived or deleted |
 
@@ -1079,9 +1100,11 @@ made the check required and 1.3 has verified its preconditions. Making the check
 required is a 1.2 action, not a 1.3 action: a merge-blocking test on an advisory
 check measures nothing.
 
-Stages 1.1-1.3 are one bounded experiment under one authorization. Splitting
-them into separate authorizations would create stops that nobody enforces; the
-single envelope in §3.3 is the recommendation. Stage 1.4 is a review, not an
+Stages 1.1-1.3 are one bounded experiment under one authorization. That
+authorization permits preparing approvals B and C, not granting them: both are
+granted at the 1.2 gate before any host execution. Splitting the stages into
+separate authorizations would create stops that nobody enforces; the single
+envelope in §3.3 is the recommendation. Stage 1.4 is a review, not an
 implementation step, and needs no further authorization beyond access.
 
 ## 17. Open decisions for the authorization record

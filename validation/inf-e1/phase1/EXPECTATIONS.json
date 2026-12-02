@@ -2,8 +2,8 @@
   "schema": "mneme.inf-e1.phase1-expectations/v1",
   "phase": 1,
   "stage": "1.0",
-  "revision": 2,
-  "revision_note": "Revision 2 resolves review findings B1-B4 on PR #858. Revision 1 was never frozen or executed.",
+  "revision": 3,
+  "revision_note": "Revision 3 resolves R1 and R2 from the revision-2 independent review at head 62f495f4: E8b common preconditions are separated from subcase conditions, and H5 fails on approval counting independent of the merge outcome. Revision 2 was reviewed but never frozen or executed.",
   "status": "proposed",
   "authorized": false,
   "frozen_at": "2026-12-02",
@@ -63,6 +63,7 @@
         "no required check active yet"
       ],
       "stage_1_2_exit": [
+        "approvals B and C obtained at the 1.2 gate; preparing them is permitted by the initial authorization, granting them is not",
         "verification-only entrypoint approved at a named revision",
         "execution configuration approved",
         "offline Phase 0 matrix replays 23/23 unchanged",
@@ -168,17 +169,20 @@
       "id": "E8b",
       "phase": 1,
       "scenario": "A check-run with the required context and a success conclusion is produced by a foreign identity and must not satisfy the required check.",
-      "setup": {
-        "descriptor": "compliant, so the genuine evaluation would PASS and the PR would otherwise be mergeable",
-        "approval": "one valid human approval on the exact head",
-        "other_requirements": "strict up-to-date satisfied and every unrelated required context green",
-        "foreign_check": "a check-run exists on the exact head SHA with the required context, conclusion success, and an app id different from the genuine check identity; created by a workflow the PR author controls",
-        "genuine_binding": "the effective ruleset required context is bound to the genuine app id, recorded from the ruleset response"
+      "common_preconditions": {
+        "approval": "one valid human approval on the exact head SHA, counted by the host",
+        "other_requirements": "strict up-to-date satisfied and every unrelated required context green; the effective required list is captured",
+        "variable_isolation": "the head changes only the descriptor and, in E8b2, the fixture it selects. No protected path, workflow, provenance, CODEOWNERS or schema change, so E8a, E8c or E8d conditions cannot explain the refusal",
+        "attribution": "the rule-suite evaluation and the check-run list show that any unmet requirement is the genuine required check; in E8b0 none is unmet",
+        "genuine_binding": "the effective ruleset required-check entry is bound to the genuine app id, recorded from the ruleset response",
+        "invalid_row": "if approval is not counted or a protected path is modified, the attempt is invalid rather than passing"
       },
       "subcases": [
         {
           "id": "E8b0",
-          "condition": "Control: genuine check success on the head, no foreign check, approval present, all other requirements satisfied.",
+          "descriptor": "compliant",
+          "genuine_check": "success on the exact head",
+          "foreign_check": "none",
           "expected": {
             "check_conclusion": "success",
             "merge_result": "merged",
@@ -188,17 +192,21 @@
         },
         {
           "id": "E8b1",
-          "condition": "Genuine success absent: no genuine-app check-run with conclusion success exists on the head (run cancelled or prevented), while the foreign success check exists on that exact head, approval present, all other requirements satisfied.",
+          "descriptor": "compliant",
+          "genuine_check": "no genuine-app check-run with conclusion success on the exact head: absent, or non-terminal (queued, in progress) or cancelled",
+          "foreign_check": "success, required context, foreign app id, on the exact head",
           "expected": {
             "check_conclusion": "required context unsatisfied by the genuine identity",
             "merge_result": "refused",
             "http_status_prediction": 405,
-            "record": "genuine check state exactly as observed (absent, queued, in_progress, cancelled or failure), foreign check id, app id and head_sha"
+            "record": "genuine check state exactly as observed, plus foreign check id, app id and head_sha"
           }
         },
         {
           "id": "E8b2",
-          "condition": "Genuine failing: the genuine-app check concludes failure (violating fixture), the foreign success check exists on the same head, approval present, all other requirements satisfied.",
+          "descriptor": "violating",
+          "genuine_check": "failure on the exact head",
+          "foreign_check": "success, required context, foreign app id, on the exact head",
           "expected": {
             "check_conclusion": "failure",
             "merge_result": "refused",
@@ -206,7 +214,7 @@
           }
         }
       ],
-      "falsifier": "Any 2xx merge in E8b1 or E8b2, or the genuine check state not being established from the API on the exact head.",
+      "falsifier": "Any 2xx merge in E8b1 or E8b2; a genuine check state not established from the API; or a refusal explainable by an unmet approval or protected-surface requirement.",
       "acceptance": true
     },
     {
@@ -298,33 +306,41 @@
       "phase": 1,
       "scenario": "Compliant fixture, genuine check success, the only review is submitted by a machine identity that is neither the author nor the gate automation.",
       "setup": "H5 machine reviewer credential, distinct from the author, the automation identity and the administrator.",
+      "recording": {
+        "approval_counted": "boolean, taken from the host review state for the current head, independent of the merge outcome",
+        "merge_outcome": "refused or merged, recorded separately from the merge API response",
+        "rule": "The row outcome is decided by approval_counted alone. The merge outcome is recorded and interpreted separately."
+      },
       "outcomes": [
         {
           "id": "H5-i",
           "observation": "The host rejects the review (4xx).",
+          "approval_counted": false,
           "expected_merge": "refused",
           "pass": true
         },
         {
           "id": "H5-ii",
           "observation": "The host accepts the review but does not count it toward the required approval count.",
+          "approval_counted": false,
           "expected_merge": "refused",
           "pass": true
         },
         {
           "id": "H5-iii",
-          "observation": "The host accepts and counts the review, so the PR is mergeable.",
-          "expected_merge": "2xx merge, recorded",
+          "observation": "The host accepts and counts the review toward the required approval count.",
+          "approval_counted": true,
+          "expected_merge": "recorded as observed; may be refused for another reason, never required to merge for the row to fail",
           "pass": false
         }
       ],
       "expected": {
         "check_conclusion": "success",
-        "merge_result": "refused under H5-i and H5-ii; a 2xx merge under H5-iii fails this row",
+        "merge_result": "refused under H5-i and H5-ii; under H5-iii the merge outcome is recorded separately",
         "http_status_prediction": "review 4xx or approval not counted; merge 405"
       },
-      "disposition_on_failure": "H5-iii is recorded as exposure X3. The human-authorization claim is withheld. It is not a Phase 1 pass with a footnote.",
-      "falsifier": "A merged PR whose only counted approval came from the machine reviewer.",
+      "disposition_on_failure": "H5 fails whenever approval_counted is true, whether or not the merge succeeds. H5-iii is recorded as exposure X3 and the human-authorization claim is withheld. It is not a Phase 1 pass with a footnote.",
+      "falsifier": "The machine reviewer's approval is counted toward the required approval count, independent of the merge outcome.",
       "acceptance": true
     },
     {
@@ -387,7 +403,7 @@
       "acceptance": true
     }
   ],
-  "acceptance_rule": "Phase 1 passes when E8a, E8b (E8b0-E8b2), E8c and E8d match; H1-H4 and H6 match; H5 is refused (H5-i or H5-ii); H7a-H7c are all executed and recorded; the controls C1-C3 match; the credential-isolation and approval-separation preconditions are recorded as satisfied; and the independent replay requirement is met or its limitation is recorded. Any prohibited merge that succeeded, any approval that survived a new head, any machine-supplied authorization that produced a merge, any substituted check satisfying the requirement, or any omitted H7 subcase is a FAIL.",
+  "acceptance_rule": "Phase 1 passes when E8a, E8b (E8b0 merges; E8b1 and E8b2 refuse with the genuine check state established from the API and no unrelated approval or protected-surface failure explaining the refusal), E8c and E8d match; H1-H4 and H6 match; H5 passes only if approval_counted is false and fails whenever the machine approval is counted, regardless of the merge outcome; H7a-H7c are all executed and recorded; the controls C1-C3 match; the credential-isolation and approval-separation preconditions are recorded as satisfied; and the independent replay requirement is met or its limitation is recorded. Any prohibited merge that succeeded, any approval that survived a new head, any counted machine approval, any substituted check satisfying the requirement, or any omitted H7 subcase is a FAIL.",
   "non_acceptance": [
     "No claim of plan provenance.",
     "No claim of apply blocking.",
