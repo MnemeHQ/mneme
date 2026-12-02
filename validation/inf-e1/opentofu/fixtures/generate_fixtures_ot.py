@@ -17,7 +17,6 @@ import hashlib
 import json
 import os
 import shutil
-import stat
 import subprocess
 import sys
 from pathlib import Path
@@ -25,7 +24,8 @@ from typing import Any
 
 from adapter_ot import integrity_ot
 from adapter_ot.phase0_reuse import phase0_primitives
-from harness import supervise
+
+from fixtures import container_eval
 
 CREATE_CASES = (
     "compliant",
@@ -73,43 +73,20 @@ def _plan_show(
     plan_file: Path,
     plan_json: Path,
     var_file: str | None = None,
+    container: dict[str, str] | None = None,
 ) -> tuple[bytes, dict[str, Any]]:
-    plan_argv = [
-        str(tofu),
-        "plan",
-        "-input=false",
-        "-refresh=false",
-        "-lock=false",
-        "-no-color",
-    ]
-    if var_file:
-        plan_argv.extend(["-var-file", var_file])
-    plan_argv.extend(["-out", str(plan_file)])
-    plan_stdout = plan_file.with_suffix(".plan.stdout.txt")
-    plan_step = supervise.run_step(
-        "plan",
-        plan_argv,
-        cwd=workspace,
-        env=env,
-        stdout_path=plan_stdout,
-        stderr_path=plan_file.with_suffix(".plan.stderr.txt"),
+    if not container:
+        raise RuntimeError("read-only container evaluation boundary is required")
+    return container_eval.run_plan_show(
+        docker=container["docker"],
+        image=container["image"],
+        tofu=container["tofu"],
+        workspace=workspace,
+        output=plan_file.parent,
+        plan_name=plan_file.name,
+        json_name=plan_json.name,
+        var_file=var_file,
     )
-    if plan_step.exit_code != 0 or plan_step.signal is not None:
-        raise SystemExit(f"plan failed for {plan_file.name}")
-    show_step = supervise.run_step(
-        "show",
-        [str(tofu), "show", "-json", str(plan_file)],
-        cwd=workspace,
-        env=env,
-        stdout_path=plan_json,
-        stderr_path=plan_json.with_suffix(".show.stderr.txt"),
-    )
-    if show_step.exit_code != 0 or show_step.signal is not None:
-        raise SystemExit(f"show failed for {plan_json.name}")
-    return plan_json.read_bytes(), {
-        "plan": plan_step.as_dict(),
-        "show": show_step.as_dict(),
-    }
 
 
 def _copy_module(
@@ -166,22 +143,6 @@ def initialize_disposable(
     }
 
 
-def _readonly(path: Path) -> None:
-    for root, dirs, files in os.walk(path):
-        for name in files:
-            target = Path(root) / name
-            try:
-                target.chmod(target.stat().st_mode & ~stat.S_IWRITE)
-            except OSError:
-                pass
-        for name in dirs:
-            target = Path(root) / name
-            try:
-                target.chmod(target.stat().st_mode & ~stat.S_IWRITE)
-            except OSError:
-                pass
-
-
 def freeze_initialized_inputs(
     *,
     workspace: Path,
@@ -189,19 +150,18 @@ def freeze_initialized_inputs(
     initialization: dict[str, Any],
     metadata: dict[str, Any],
 ) -> dict[str, Any]:
-    """Freeze initialized inputs before evaluation."""
+    """Freeze initialized inputs before evaluation, including state files."""
     files = []
     for path in sorted(workspace.rglob("*")):
         if not path.is_file():
             continue
-        if ".terraform/providers" in path.as_posix() or path.name == ".terraform.lock.hcl" or path.suffix in {".tf", ".json"}:
-            files.append(
-                {
-                    "path": path.relative_to(workspace).as_posix(),
-                    "bytes": path.stat().st_size,
-                    "sha256": phase0_primitives.sha256_file(path),
-                }
-            )
+        files.append(
+            {
+                "path": path.relative_to(workspace).as_posix(),
+                "bytes": path.stat().st_size,
+                "sha256": phase0_primitives.sha256_file(path),
+            }
+        )
     manifest = {
         "schema": "mneme.inf-e1.opentofu.initialized-input-freeze/v0",
         "workspace": workspace.name,
@@ -209,6 +169,42 @@ def freeze_initialized_inputs(
         "metadata": metadata,
         "files": files,
         "read_only_mount_plan": ["workspace"],
+    }
+    phase0_primitives.write_json(out_path, manifest)
+    return manifest
+
+
+def freeze_case_inputs(
+    *,
+    workspace: Path,
+    out_path: Path,
+    case_id: str,
+    state_path: Path | None = None,
+) -> dict[str, Any]:
+    """Freeze one case's complete effective inputs, including synthetic state."""
+    files = []
+    candidates = list(workspace.rglob("*"))
+    if state_path is not None and Path(state_path).is_file():
+        candidates.append(Path(state_path))
+    for path in sorted(candidates):
+        if not path.is_file():
+            continue
+        try:
+            relative = path.relative_to(workspace).as_posix()
+        except ValueError:
+            relative = f"state/{path.name}"
+        files.append(
+            {
+                "path": relative,
+                "bytes": path.stat().st_size,
+                "sha256": phase0_primitives.sha256_file(path),
+            }
+        )
+    manifest = {
+        "schema": "mneme.inf-e1.opentofu.case-input-freeze/v0",
+        "case_id": case_id,
+        "files": files,
+        "read_only_mount": "workspace",
     }
     phase0_primitives.write_json(out_path, manifest)
     return manifest
@@ -275,7 +271,6 @@ def _evaluation_workspace(
 ) -> None:
     shutil.copytree(frozen_workspace, target)
     shutil.copy2(approved_lock, target / ".terraform.lock.hcl")
-    _readonly(target)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -288,6 +283,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--temp-dir", type=Path, required=True)
     parser.add_argument("--freeze-manifest", type=Path, required=True)
     parser.add_argument("--owner-acceptance-ref", default="MnemeHQ/mneme-enterprise#32")
+    parser.add_argument("--docker", default="docker")
+    parser.add_argument("--container-image", required=True)
+    parser.add_argument("--tofu-in-container", default="/workspace/tofu")
     args = parser.parse_args(argv)
 
     module_source = args.phase0_root / "terraform"
@@ -340,6 +338,11 @@ def main(argv: list[str] | None = None) -> int:
 
     eval_workspace = args.temp_dir / "eval-main"
     _evaluation_workspace(init_workspace, eval_workspace, args.approved_lock)
+    container = {
+        "docker": args.docker,
+        "image": args.container_image,
+        "tofu": args.tofu_in_container,
+    }
     manifest: dict[str, object] = {
         "producer": "opentofu",
         "tofu_version": None,
@@ -359,6 +362,7 @@ def main(argv: list[str] | None = None) -> int:
             plan_file=plan_file,
             plan_json=plan_json,
             var_file=f"cases/{case}.tfvars.json",
+            container=container,
         )
         parsed = json.loads(data)
         manifest["tofu_version"] = parsed.get("terraform_version")
@@ -390,6 +394,7 @@ def main(argv: list[str] | None = None) -> int:
         env=env,
         plan_file=inline_plan,
         plan_json=inline_json,
+        container=container,
     )
     manifest["cases"]["unsupported-inline-sg"] = {
         "fixture": "unsupported-inline-sg.plan.json",
@@ -413,7 +418,12 @@ def main(argv: list[str] | None = None) -> int:
         workspace = args.temp_dir / f"eval-state-{case}"
         _evaluation_workspace(init_workspace, workspace, args.approved_lock)
         shutil.copy2(module_source / "states" / STATE_FILES[case], workspace / "terraform.tfstate")
-        _readonly(workspace)
+        freeze_case_inputs(
+            workspace=workspace,
+            out_path=generation_dir / f"{case}.inputs.json",
+            case_id=case,
+            state_path=workspace / "terraform.tfstate",
+        )
         plan_file = args.out_dir / f"{case}.tfplan"
         plan_json = args.out_dir / f"{case}.plan.json"
         data, steps = _plan_show(
@@ -423,6 +433,7 @@ def main(argv: list[str] | None = None) -> int:
             plan_file=plan_file,
             plan_json=plan_json,
             var_file=f"cases/{case}.tfvars.json",
+            container=container,
         )
         manifest["cases"][case] = {
             "fixture": f"{case}.plan.json",

@@ -12,16 +12,20 @@ from run_regressions_ot import (
 def _result(case_id: str, variants=None):
     required = MANDATORY_VARIANTS[case_id]
     if variants is None:
-        variants = {
-            variant: {
-                "evidence": {
-                    "production_path": "test",
-                    "fault_applied": True,
-                    "production_classification": "UNEVALUATED",
-                }
+        variants = {}
+        for variant in required:
+            checks = {
+                "execution_verified": True,
+                "policy_status": "UNEVALUATED",
+                "schema_valid": True,
+                "subject_status": "verified",
+                "binding_status": "valid",
             }
-            for variant in required
-        }
+            if case_id == "OT-R3.5":
+                checks = {"inventory_status": "explicitly_excluded", "schema_valid": True}
+            variants[variant] = {
+                "evidence": {"production_path": "test", "checks": checks}
+            }
     return {"id": case_id, "variants": variants}
 
 
@@ -45,8 +49,7 @@ def test_missing_mandatory_variant_cannot_satisfy_closure():
             required[0]: {
                 "evidence": {
                     "production_path": "test",
-                    "fault_applied": True,
-                    "production_classification": "UNEVALUATED",
+                    "checks": {"execution_verified": True, "policy_status": "UNEVALUATED"},
                 }
             }
         }
@@ -71,9 +74,22 @@ def test_missing_result_is_rejected():
     assert any("missing" in problem for problem in problems)
 
 
-def test_variant_evidence_must_attest_the_fault():
+def test_variant_evidence_must_carry_production_checks():
     results = [_result(case_id) for case_id in EXPECTED_IDS]
-    results[0]["variants"]["genuine_opentofu_envelope"]["evidence"]["fault_applied"] = False
+    results[0]["variants"]["genuine_opentofu_envelope"]["evidence"]["checks"] = None
     ok, problems, _derived = validate_results(load_regressions(), results)
     assert ok is False
-    assert any("does not attest" in problem for problem in problems)
+    assert any("production checks" in problem for problem in problems)
+
+
+def test_submitted_classification_is_not_trusted():
+    results = [_result(case_id) for case_id in EXPECTED_IDS]
+    results[0]["variants"]["genuine_opentofu_envelope"]["evidence"]["production_classification"] = "PASS"
+    results[0]["variants"]["genuine_opentofu_envelope"]["evidence"]["checks"] = {
+        "schema_valid": False,
+        "execution_verified": True,
+        "policy_status": "PASS",
+    }
+    ok, _problems, derived = validate_results(load_regressions(), results)
+    assert derived["OT-R1.1"] == "UNEVALUATED"
+    assert ok is False

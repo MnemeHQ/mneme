@@ -59,6 +59,36 @@ def validate_execution_authorization(
     return Authorization(not problems, tuple(problems))
 
 
+def validate_isolation_bundle(negative: Any, positive: Any, expected_image: str | None) -> tuple[bool, tuple[str, ...]]:
+    problems: list[str] = []
+    if not isinstance(negative, dict):
+        return False, ("negative isolation record is missing",)
+    if negative.get("mode") != "docker_network_none":
+        problems.append("negative isolation mode is not docker_network_none")
+    if negative.get("verified") is not True:
+        problems.append("negative isolation is not verified")
+    probe = negative.get("probe")
+    if not isinstance(probe, dict) or probe.get("blocked") is not True:
+        problems.append("negative isolation probe.blocked is not true")
+    elif not str(probe.get("dns", "")).startswith("blocked:") or not str(probe.get("tcp", "")).startswith("blocked:"):
+        problems.append("negative isolation DNS/TCP are not blocked")
+    if expected_image is not None and negative.get("container_image") != expected_image:
+        problems.append("negative isolation container image does not match")
+    if not isinstance(positive, dict):
+        problems.append("positive control record is missing")
+    else:
+        if positive.get("pass") is not True:
+            problems.append("positive control did not pass")
+        if positive.get("network") != "bridge":
+            problems.append("positive control did not run on bridge network")
+        observed = positive.get("observed")
+        if not isinstance(observed, dict) or observed.get("dns") != "resolved" or observed.get("tcp") != "connected":
+            problems.append("positive control did not observe DNS resolution and TCP connection")
+        if observed.get("blocked") is not False:
+            problems.append("positive control reports blocked connectivity")
+    return not problems, tuple(problems)
+
+
 def _write_context(
     *,
     output: Path,
@@ -99,6 +129,9 @@ def execute_case(
     entrypoint_sources: dict[str, Path],
     timeout_seconds: float,
     authorization_path: Path,
+    isolation_record_path: Path,
+    positive_control_path: Path,
+    owner_approval_path: Path,
     snapshot_root: Path | None = None,
     container_image: str | None = None,
 ) -> dict[str, Any]:
@@ -119,6 +152,14 @@ def execute_case(
     if not auth.valid:
         raise PermissionError(f"execution is not authorized: {auth.problems}")
 
+    negative_isolation = phase0_primitives.load_json(isolation_record_path)
+    positive_control = phase0_primitives.load_json(positive_control_path)
+    isolation_ok, isolation_problems = validate_isolation_bundle(
+        negative_isolation, positive_control, container_image
+    )
+    if not isolation_ok:
+        raise PermissionError(f"isolation evidence is not acceptable: {isolation_problems}")
+
     output.mkdir(parents=True, exist_ok=False)
     generation = phase0_primitives.load_json(generation_path)
     generation_steps = generation.get("steps") if isinstance(generation, dict) else None
@@ -133,6 +174,7 @@ def execute_case(
         "executions": {},
         "provenance": str(provenance_path),
         "binding_set": str(binding_set_path),
+        "owner_approval": str(owner_approval_path),
         "revision": str(revision_path),
         "expected_revision": expected_revision,
         "snapshot_root": str(snapshot_root) if snapshot_root is not None else ".",
@@ -154,8 +196,11 @@ def execute_case(
     }
     python = sys.executable
     for decision, query in queries.items():
-        run_dir = output / "runs" / decision
+        run_dir = output / "logs" / decision
+        opa_output = output / "opa" / decision
         run_dir.mkdir(parents=True)
+        if opa_output.exists():
+            raise FileExistsError(f"OPA output directory must not exist: {opa_output}")
         opa_argv = [
             python,
             str(harness_path),
@@ -174,11 +219,13 @@ def execute_case(
             "--entrypoint",
             query,
             "--output",
-            str(run_dir),
+            str(opa_output),
             "--toolchain-lock",
             str(toolchain_lock_path),
             "--config-lock",
             str(config_lock_path),
+            "--isolation-record",
+            str(isolation_record_path),
             "--timeout",
             str(timeout_seconds),
         ]
@@ -191,7 +238,7 @@ def execute_case(
             stderr_path=run_dir / "opa.stderr.txt",
         )
         supervise.write_binding_view(
-            execution_path=run_dir / "execution.json",
+            execution_path=opa_output / "execution.json",
             output_path=run_dir / "binding-view.json",
             canonical_binding_entrypoint=entrypoints[decision],
             executable_opa_query=query,
@@ -200,7 +247,7 @@ def execute_case(
             python,
             str(Path(__file__).parent / "harness" / "verify_cli.py"),
             "--execution",
-            str(run_dir / "execution.json"),
+            str(opa_output / "execution.json"),
             "--input",
             str(plan_path),
             "--policy",
@@ -222,13 +269,13 @@ def execute_case(
             "--policy-digest",
             policy_digest,
             "--decision",
-            str(run_dir / "decision.json"),
+            str(opa_output / "decision.json"),
             "--decision-id",
             decision,
             "--stdout",
-            str(run_dir / "stdout.txt"),
+            str(opa_output / "stdout.txt"),
             "--stderr",
-            str(run_dir / "stderr.txt"),
+            str(opa_output / "stderr.txt"),
             "--timeout",
             str(timeout_seconds),
             "--binding-view",
@@ -255,7 +302,7 @@ def execute_case(
                 "verify": verify_step,
             },
             implementation_revision=phase0_primitives.load_json(revision_path).get("revision", ""),
-            supervisor_sha256=phase0_primitives.sha256_file(Path(__file__)),
+            supervisor_sha256=phase0_primitives.sha256_file(Path(supervise.__file__)),
             artifacts={
                 "verification.json": phase0_primitives.sha256_file(
                     run_dir / "verification.json"
@@ -267,19 +314,18 @@ def execute_case(
             run_record_path=run_dir / "run-record.json",
             verification_path=run_dir / "verification.json",
             generation_path=generation_path,
-            execution_path=run_dir / "execution.json",
+            execution_path=opa_output / "execution.json",
             binding_view_path=run_dir / "binding-view.json",
             expected_binding_entrypoint=entrypoints[decision],
             expected_opa_query=query,
         )
         phase0_primitives.write_json(run_dir / "attestation.json", attestation.as_dict())
-        if not attestation.valid:
-            raise RuntimeError(f"attestation failed for {decision}: {attestation.problems}")
-        context_files["decisions"][decision] = str(run_dir / "decision.json")
+        context_files["decisions"][decision] = str(opa_output / "decision.json")
         context_files["executions"][decision] = {
-            "execution": str(run_dir / "execution.json"),
-            "stdout": str(run_dir / "stdout.txt"),
-            "stderr": str(run_dir / "stderr.txt"),
+            "execution": str(opa_output / "execution.json"),
+            "stdout": str(opa_output / "stdout.txt"),
+            "stderr": str(opa_output / "stderr.txt"),
+            "verification": str(run_dir / "verification.json"),
             "generation": str(generation_path),
             "run_record": str(run_dir / "run-record.json"),
             "binding_view": str(run_dir / "binding-view.json"),
@@ -288,6 +334,7 @@ def execute_case(
         }
 
     _write_context(output=output, case_id=case_id, files=context_files)
+    context_files["directory"] = str(output)
     return context_files
 
 
@@ -315,6 +362,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--opa", type=Path, required=True)
     parser.add_argument("--harness", type=Path, required=True)
     parser.add_argument("--authorization", type=Path, required=True)
+    parser.add_argument("--isolation-record", type=Path, required=True)
+    parser.add_argument("--positive-control", type=Path, required=True)
+    parser.add_argument("--owner-approval", type=Path, required=True)
     parser.add_argument("--snapshot-root", type=Path)
     parser.add_argument("--timeout", type=float, default=120.0)
     parser.add_argument("--container-image")
@@ -349,6 +399,9 @@ def main(argv: list[str] | None = None) -> int:
         entrypoint_sources={key: Path(value) for key, value in json.loads(args.entrypoint_sources).items()},
         timeout_seconds=args.timeout,
         authorization_path=args.authorization,
+        isolation_record_path=args.isolation_record,
+        positive_control_path=args.positive_control,
+        owner_approval_path=args.owner_approval,
         snapshot_root=args.snapshot_root,
         container_image=args.container_image,
     )

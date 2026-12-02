@@ -117,21 +117,34 @@ def _derive_variant(variant: str, evidence: Any) -> str:
     production_path = evidence.get("production_path")
     if not isinstance(production_path, str) or not production_path:
         raise ValueError(f"variant {variant} lacks a production path")
-    if evidence.get("fault_applied") is not True and variant != "genuine_opentofu_envelope":
-        raise ValueError(f"variant {variant} does not attest the injected fault")
-    if variant == "genuine_opentofu_envelope" and evidence.get("genuine_envelope_verified") is not True:
-        raise ValueError("genuine envelope variant does not attest genuine recognition")
-    if evidence.get("schema_valid") is False:
+    checks = evidence.get("checks")
+    if not isinstance(checks, dict):
+        raise TypeError(f"variant {variant} lacks production checks")
+    if checks.get("config_integrity") is False:
         return "UNEVALUATED"
-    if evidence.get("subject_status") == "mismatch":
+    recognition = checks.get("recognition_state")
+    if recognition in {"missing", "unrecognized"}:
+        return "UNEVALUATED"
+    if recognition == "mismatch":
         return "REJECT_EVIDENCE"
-    binding_status = evidence.get("binding_status")
+    envelope = checks.get("envelope_classification")
+    if envelope in {"UNEVALUATED", "REJECT_EVIDENCE"}:
+        return envelope
+    if checks.get("schema_valid") is False:
+        return "UNEVALUATED"
+    if checks.get("subject_status") == "mismatch":
+        return "REJECT_EVIDENCE"
+    binding_status = checks.get("binding_status")
     if binding_status not in (None, "valid"):
         return "NO_VERIFIED_PASS"
-    classification = evidence.get("production_classification")
-    if classification not in VALID:
-        raise ValueError(f"variant {variant} has an invalid production classification")
-    return classification
+    if checks.get("execution_verified") is not True:
+        return "UNEVALUATED"
+    policy_status = checks.get("policy_status")
+    if policy_status in VALID:
+        return policy_status
+    if checks.get("inventory_status") == "explicitly_excluded":
+        return "PASS"
+    raise ValueError(f"variant {variant} has no derivable production outcome")
 
 
 def _validate_result(case_id: str, result: Any) -> tuple[bool, str]:
@@ -154,7 +167,7 @@ def _validate_result(case_id: str, result: Any) -> tuple[bool, str]:
             if case_id == "OT-R3.5" and evidence.get("inventory_status") != "explicitly_excluded":
                 return False, f"{case_id}: variant {variant} does not prove explicit exclusion"
             derived.append(_derive_variant(variant, evidence))
-        except (AttributeError, ValueError) as exc:
+        except (AttributeError, TypeError, ValueError) as exc:
             return False, f"{case_id}: {exc}"
     aggregate = phase0_adapter.aggregate_case_classification(derived)
     expected = _normalize_expected(case_id, str(result.get("expected", "")))

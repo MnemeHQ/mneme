@@ -42,7 +42,7 @@
 
 ## Test results
 
-- OT2 unit/synthetic suite: 140 passed.
+- OT2 unit/synthetic suite: 144 passed.
 - Reused Phase 0 tests that do not execute OPA: 80 passed.
 - `test_matrix_faults.py` and `test_final_gates.py` were not run because they can execute the pinned OPA binary; that is an OT2.2 authorization dependency.
 - Encoding check: OK.
@@ -64,6 +64,9 @@
 - Missing INF-002 or INF-003 cannot aggregate PASS.
 - Repeated regression IDs, missing results, unknown results and missing mandatory variants cannot satisfy closure.
 - Initialization that replaces or discards the approved lock fails closed.
+- End-to-end synthetic orchestration/verifier/attestation/matrix path reaches PASS, BLOCK and UNEVALUATED without manufacturing verification success.
+- Isolation requires measured negative and positive controls.
+- Read-only container evaluation uses `--read-only` with read-only workspace mounts; no chmod fallback.
 
 ## Known limitations at H2
 

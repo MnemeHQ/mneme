@@ -16,9 +16,10 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from adapter_ot import case_eval, integrity_ot, schemas, subject, verify
+from adapter_ot import approval_ot, case_eval, integrity_ot, schemas, subject, verify
 from adapter_ot.inventory import inventory_as_dict
 from adapter_ot.phase0_reuse import phase0_adapter, phase0_binding, phase0_primitives
+from harness import attest
 
 OT_ROOT = Path(__file__).resolve().parent
 EXPECTATIONS = OT_ROOT / "EXPECTATIONS-OT.json"
@@ -33,6 +34,7 @@ CONTEXT_KEYS = (
     "executions",
     "provenance",
     "binding_set",
+    "owner_approval",
     "revision",
     "policy_dir",
     "manifest",
@@ -123,20 +125,39 @@ def _load_context(prepared: Path, case_id: str) -> dict[str, Any]:
     return context
 
 
-def _derive_binding_set(context: dict[str, Any], policy_digest: str):
-    config_lock = phase0_primitives.load_json(_resolve(context["directory"], context["config_lock"]))
-    return phase0_binding.load_binding_set(
-        _resolve(context["directory"], context["binding_set"]),
-        policy_dir=_resolve(context["directory"], context["policy_dir"]),
-        memory=phase0_primitives.load_json(_resolve(context["directory"], context["memory"])),
-        manifest=phase0_primitives.load_json(_resolve(context["directory"], context["manifest"])),
+def _derive_binding_set(
+    context: dict[str, Any], policy_digest: str, revision_record: dict[str, Any]
+):
+    root = Path(context["directory"])
+    config_lock = phase0_primitives.load_json(_resolve(root, context["config_lock"]))
+    candidate = phase0_primitives.load_json(_resolve(root, context["binding_set"]))
+    approval = approval_ot.validate_owner_approval_ot(
+        approval_path=_resolve(root, context["owner_approval"]),
+        candidate_document=candidate,
         policy_digest=policy_digest,
+        config_lock_sha256=phase0_primitives.sha256_file(_resolve(root, context["config_lock"])),
+        implementation_revision=revision_record.get("revision"),
+        commit_timestamp=revision_record.get("commit_timestamp"),
         policy_frozen_at=config_lock.get("policy_frozen_at"),
     )
+    if approval.valid and approval.binding_document is not None:
+        derived_path = root / "derived-binding-set.json"
+        phase0_primitives.write_json(derived_path, approval.binding_document)
+    else:
+        derived_path = _resolve(root, context["binding_set"])
+    bindings = phase0_binding.load_binding_set(
+        derived_path,
+        policy_dir=_resolve(root, context["policy_dir"]),
+        memory=phase0_primitives.load_json(_resolve(root, context["memory"])),
+        manifest=phase0_primitives.load_json(_resolve(root, context["manifest"])),
+        policy_digest=policy_digest,
+        policy_frozen_at=phase0_binding.parse_rfc3339(config_lock.get("policy_frozen_at")),
+    )
+    return bindings, approval
 
 
 def _derive_config_integrity(context: dict[str, Any]):
-    root = context["directory"]
+    root = Path(context["directory"])
     return integrity_ot.verify_config_ot(
         config_lock_path=_resolve(root, context["config_lock"]),
         policy_dir=_resolve(root, context["policy_dir"]),
@@ -152,7 +173,7 @@ def _derive_config_integrity(context: dict[str, Any]):
 
 
 def evaluate_context(context: dict[str, Any], case: dict[str, Any]) -> CaseResult:
-    root = context["directory"]
+    root = Path(context["directory"])
     plan_path = _resolve(root, context["plan"])
     plan_binary_path = _resolve(root, context["plan_binary"])
     plan = phase0_primitives.load_json(plan_path)
@@ -179,7 +200,8 @@ def evaluate_context(context: dict[str, Any], case: dict[str, Any]) -> CaseResul
         ot_root=OT_ROOT,
     )
     config_integrity = _derive_config_integrity(context)
-    bindings = _derive_binding_set(context, policy_digest)
+    revision_record = phase0_primitives.load_json(_resolve(root, context["revision"]))
+    bindings, _approval = _derive_binding_set(context, policy_digest, revision_record)
     exclusions = phase0_adapter.load_exclusions(_resolve(root, context["exclusions"]))
     required = case_eval.parse_decisions(case["decision"])
 
@@ -196,7 +218,15 @@ def evaluate_context(context: dict[str, Any], case: dict[str, Any]) -> CaseResul
         generation = phase0_primitives.load_json(_resolve(root, execution_info["generation"]))
         run_record = phase0_primitives.load_json(_resolve(root, execution_info["run_record"]))
         binding_view = phase0_primitives.load_json(_resolve(root, execution_info["binding_view"]))
-        attestation = phase0_primitives.load_json(_resolve(root, execution_info["attestation"]))
+        attestation_report = attest.attest_run(
+            run_record_path=_resolve(root, execution_info["run_record"]),
+            verification_path=_resolve(root, execution_info["verification"]),
+            generation_path=_resolve(root, execution_info["generation"]),
+            execution_path=execution_path,
+            binding_view_path=_resolve(root, execution_info["binding_view"]),
+            expected_binding_entrypoint=context["binding_entrypoints"][decision],
+            expected_opa_query=context["queries"][decision],
+        )
         document = phase0_primitives.load_json(decision_path)
         schema = schemas.validate_policy_document(document, decision)
         report = verify.verify_execution_ot(
@@ -223,7 +253,7 @@ def evaluate_context(context: dict[str, Any], case: dict[str, Any]) -> CaseResul
             expected_container_image=context.get("container_image"),
         )
         decision_documents[decision] = document
-        execution_verified[decision] = report.verified and attestation.get("valid") is True
+        execution_verified[decision] = report.verified and attestation_report.valid
         resolution = bindings.decisions.get(decision)
         if bindings.set_status != "valid":
             binding_status[decision] = bindings.set_status

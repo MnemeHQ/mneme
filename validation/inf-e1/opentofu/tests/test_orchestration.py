@@ -8,6 +8,7 @@ from orchestration import (
     AUTHORIZATION_SCHEMA,
     execute_case,
     validate_execution_authorization,
+    validate_isolation_bundle,
 )
 
 
@@ -44,6 +45,15 @@ def test_execution_authorization_rejects_mismatch():
     assert result.valid is False
 
 
+def test_isolation_bundle_requires_negative_and_positive_controls():
+    negative = {"mode": "docker_network_none", "verified": True, "probe": {"blocked": True, "dns": "blocked:x", "tcp": "blocked:y"}, "container_image": "img"}
+    positive = {"pass": True, "network": "bridge", "observed": {"dns": "resolved", "tcp": "connected", "blocked": False}}
+    ok, problems = validate_isolation_bundle(negative, positive, "img")
+    assert ok is True, problems
+    negative["probe"]["blocked"] = False
+    assert validate_isolation_bundle(negative, positive, "img")[0] is False
+
+
 def test_execute_case_refuses_without_authorization(tmp_path):
     revision = tmp_path / "revision.json"
     revision.write_text(json.dumps({"revision": "a" * 40}), encoding="utf-8")
@@ -77,5 +87,8 @@ def test_execute_case_refuses_without_authorization(tmp_path):
             entrypoint_sources={"INF-001": PHASE0_ROOT / "policy" / "admin_ingress.rego"},
             timeout_seconds=120,
             authorization_path=authorization,
+            isolation_record_path=tmp_path / "isolation.json",
+            positive_control_path=tmp_path / "positive.json",
+            owner_approval_path=tmp_path / "owner.json",
         )
     assert not (tmp_path / "out").exists()

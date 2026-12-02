@@ -38,6 +38,8 @@ run_matrix_ot.py           23-row artifact runner
 run_regressions_ot.py      33-row artifact runner
 freeze_ot.py               freeze manifest and external receipt
 fixtures/                  generation scripts, overrides, provenance template
+fixtures/container_eval.py read-only container evaluation boundary
+tests/                     unit, negative and synthetic end-to-end tests
 ```
 
 ## Reuse
