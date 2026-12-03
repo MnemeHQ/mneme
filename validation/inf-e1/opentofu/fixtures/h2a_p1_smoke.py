@@ -29,6 +29,14 @@ TOFU_SHA256 = "932936976b1de05f122dd3ead932364280a1078d0cc960345646d3656c9251a6"
 PROVIDER_LINUX_SHA256 = "2ede1946c7da024987f949000b07c274f81b387f994ab694f788721f338dd345"
 PROVIDER_BINARY_SHA256 = "61f7c36911b0deb184384413a86dbc80ad610689bb2a98ebb0771bf6a65c42dd"
 APPROVED_LOCK_SHA256 = "41e79c82cd0223c124ebaeb8b6a5b905b1fcd0bcb2e707db174c2231d8226303"
+OVERRIDE_SHA256 = "ae8feae9c1201ff3ac1d96657dfbdb8a709dffee8afcf00b8024b9451223cb32"
+SOURCE_MODULE_HASHES = {
+    "main.tf": "30bde7cd59aa6ede5008bf3a271ed87026013f8b8961ec77fa83ab6e7c1ae6e0",
+    "variables.tf": "346fff0dae818d9b32b563851963777c35cca7df415bbabcde4e6e7954580125",
+    "provider.tf": "8949632695b4c90d2c7d90d05e47d2f7217f9590d781a868f3ca29ffd80c2a29",
+    "versions.tf": "da168dab1339ca8774f4e6cded93c3182ab5bd5985c82e5d85851f88ace3f693",
+    "cases/compliant.tfvars.json": "e0a34bc62ff79ac22b776601363afd5fa984001ededafc6802f50946d4726b4b",
+}
 CONTAINER_IMAGE = "python@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016"
 PHASE0_ROOT = Path(__file__).resolve().parents[2] / "phase0"
 EXPECTED_ADDRESSES = {
@@ -211,6 +219,11 @@ def main(argv: list[str] | None = None) -> int:
         raise SystemExit("Linux OpenTofu binary hash does not match the pin")
     if _hash(args.approved_lock) != APPROVED_LOCK_SHA256:
         raise SystemExit("approved dependency lock hash does not match the pin")
+    if _hash(args.override) != OVERRIDE_SHA256:
+        raise SystemExit("OpenTofu override hash does not match the pin")
+    for relative, expected in SOURCE_MODULE_HASHES.items():
+        if _hash(args.module / relative) != expected:
+            raise SystemExit(f"source module hash does not match the pin: {relative}")
     provider_zip = args.mirror / "registry.terraform.io" / "hashicorp" / "aws" / "terraform-provider-aws_6.74.0_linux_amd64.zip"
     if _hash(provider_zip) != PROVIDER_LINUX_SHA256:
         raise SystemExit("Linux provider archive hash does not match the pin")
@@ -420,6 +433,8 @@ def main(argv: list[str] | None = None) -> int:
             "provider_linux_sha256": PROVIDER_LINUX_SHA256,
             "provider_binary_sha256": PROVIDER_BINARY_SHA256,
             "approved_lock_sha256": APPROVED_LOCK_SHA256,
+            "override_sha256": OVERRIDE_SHA256,
+            "source_module_sha256": SOURCE_MODULE_HASHES,
             "container_image": CONTAINER_IMAGE,
         },
         "non_claims": [

@@ -49,7 +49,7 @@ The Phase 0 identity, binding, revision, isolation, policy-document, coverage an
 ## Frozen contracts
 
 - E4-OT: `errored: true` mutation of a genuine OpenTofu base plan; `synthetic_fault_injection`; expected `UNEVALUATED`; never eligible for PASS.
-- E2/E3: genuine generated OpenTofu provenance. The only approved generation change is a `required_version` override from Terraform 1.17.2 to OpenTofu 1.13.11.
+- E2/E3: genuine generated OpenTofu provenance. The only approved generation change is a `required_version` override from Terraform 1.17.2 to OpenTofu 1.13.11 and an explicit `registry.terraform.io/hashicorp/aws = 6.74.0` provider entry, preserving the approved provider identity.
 - Producer recognition requires the declared profile, pinned binary hash, version command and envelope. Plan JSON alone is insufficient.
 - The OPA process exit and the harness exit are separate facts.
 - `canonical_binding_entrypoint` and `executable_opa_query` are separate fields everywhere.
