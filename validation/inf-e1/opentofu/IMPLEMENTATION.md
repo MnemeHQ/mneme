@@ -42,7 +42,7 @@
 
 ## Test results
 
-- OT2 unit/synthetic suite: 144 passed.
+- OT2 unit/synthetic suite: 149 passed.
 - Reused Phase 0 tests that do not execute OPA: 80 passed.
 - `test_matrix_faults.py` and `test_final_gates.py` were not run because they can execute the pinned OPA binary; that is an OT2.2 authorization dependency.
 - Encoding check: OK.
@@ -65,8 +65,10 @@
 - Repeated regression IDs, missing results, unknown results and missing mandatory variants cannot satisfy closure.
 - Initialization that replaces or discards the approved lock fails closed.
 - End-to-end synthetic orchestration/verifier/attestation/matrix path reaches PASS, BLOCK and UNEVALUATED without manufacturing verification success.
+- Mount-overlap regression test rejects writable output placed inside or around frozen inputs.
 - Isolation requires measured negative and positive controls.
 - Read-only container evaluation uses `--read-only` with read-only workspace mounts; no chmod fallback.
+- H2-A uses a dedicated writable output sibling with mount-overlap assertions, measured write rejection, before/after input/provider hashes and an exact three-create P1 inventory assertion.
 
 ## Known limitations at H2
 

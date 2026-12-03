@@ -1,16 +1,18 @@
 """H2-A generation-only P1 smoke test (execute only after owner authorization).
 
-This is the smallest genuine OpenTofu generation path: one compliant P1 base
-plan, one JSON conversion, disposable Linux initialization, approved lock
-preservation, frozen inputs, measured network isolation and a read-only
-container evaluation. It performs no OPA evaluation and no matrix execution.
+Smallest genuine OpenTofu generation path: one compliant P1 base plan, one JSON
+conversion, disposable Linux initialization, approved lock preservation, frozen
+inputs, measured write/network isolation and a read-only evaluation container.
+
+The writable output mount is a dedicated sibling directory. It contains no
+frozen inputs, initialization workspace, toolchain or CLI configuration.
 """
 from __future__ import annotations
 
 import argparse
-import datetime as dt
 import json
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 from typing import Any
@@ -25,17 +27,29 @@ from fixtures import container_eval
 
 TOFU_SHA256 = "932936976b1de05f122dd3ead932364280a1078d0cc960345646d3656c9251a6"
 PROVIDER_LINUX_SHA256 = "2ede1946c7da024987f949000b07c274f81b387f994ab694f788721f338dd345"
+PROVIDER_BINARY_SHA256 = "61f7c36911b0deb184384413a86dbc80ad610689bb2a98ebb0771bf6a65c42dd"
 APPROVED_LOCK_SHA256 = "41e79c82cd0223c124ebaeb8b6a5b905b1fcd0bcb2e707db174c2231d8226303"
 CONTAINER_IMAGE = "python@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016"
 PHASE0_ROOT = Path(__file__).resolve().parents[2] / "phase0"
-
-
-def utc_now() -> str:
-    return dt.datetime.now(dt.UTC).isoformat(timespec="microseconds").replace("+00:00", "Z")
+EXPECTED_ADDRESSES = {
+    'aws_vpc_security_group_egress_rule.egress["https_private"]',
+    'aws_vpc_security_group_ingress_rule.ingress["postgres_private"]',
+    'aws_vpc_security_group_ingress_rule.ingress["ssh_private"]',
+}
 
 
 def _hash(path: Path) -> str:
     return phase0_primitives.sha256_file(path)
+
+
+def assert_disjoint_mounts(writable: list[Path], readonly: list[Path]) -> None:
+    """Fail if any writable host path overlaps any read-only host path."""
+    writable_resolved = [Path(path).resolve() for path in writable]
+    readonly_resolved = [Path(path).resolve() for path in readonly]
+    for write_path in writable_resolved:
+        for read_path in readonly_resolved:
+            if write_path == read_path or write_path.is_relative_to(read_path) or read_path.is_relative_to(write_path):
+                raise ValueError(f"writable mount overlaps read-only mount: {write_path} <-> {read_path}")
 
 
 def _copy_module(source: Path, target: Path, override: Path, approved_lock: Path) -> None:
@@ -86,6 +100,93 @@ def _write(path: Path, value: Any) -> None:
     phase0_primitives.write_json(path, value)
 
 
+def _git(repo: Path, *args: str) -> str:
+    proc = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, check=False)
+    if proc.returncode != 0:
+        raise SystemExit(f"git {' '.join(args)} failed: {proc.stderr.strip()}")
+    return proc.stdout.strip()
+
+
+def _verify_repository(repo: Path, expected_revision: str) -> dict[str, str]:
+    head = _git(repo, "rev-parse", "HEAD")
+    if head != expected_revision:
+        raise SystemExit(f"repository HEAD {head} does not match the authorization revision")
+    status = _git(repo, "status", "--porcelain", "--untracked-files=all")
+    if status:
+        raise SystemExit("repository worktree is not clean")
+    return {"head": head, "status": status, "clean": "true"}
+
+
+def _frozen_hashes(root: Path) -> dict[str, str]:
+    return {
+        path.relative_to(root).as_posix(): _hash(path)
+        for path in sorted(root.rglob("*"))
+        if path.is_file()
+    }
+
+
+def _provider_binary(frozen: Path) -> Path:
+    matches = sorted(frozen.rglob("terraform-provider-aws_v6.74.0_x5"))
+    if len(matches) != 1:
+        raise SystemExit(f"expected one installed provider binary, found {len(matches)}")
+    return matches[0]
+
+
+def _expected_p1(plan: Any) -> dict[str, Any]:
+    if not isinstance(plan, dict):
+        raise SystemExit("plan JSON is not an object")
+    changes = plan.get("resource_changes")
+    if not isinstance(changes, list) or len(changes) != 3:
+        raise SystemExit("P1 expected exactly three resource changes")
+    addresses = set()
+    for change in changes:
+        if not isinstance(change, dict):
+            raise SystemExit("P1 resource change is not an object")
+        if change.get("change", {}).get("actions") != ["create"]:
+            raise SystemExit("P1 resource change is not a create")
+        if change.get("mode") != "managed":
+            raise SystemExit("P1 resource change is not managed")
+        addresses.add(change.get("address"))
+    if addresses != EXPECTED_ADDRESSES:
+        raise SystemExit(f"P1 inventory mismatch: {sorted(addresses)}")
+    if plan.get("format_version") != "1.2":
+        raise SystemExit("P1 format_version is not 1.2")
+    if plan.get("terraform_version") != "1.13.11":
+        raise SystemExit("P1 producer version is not 1.13.11")
+    if plan.get("errored") is not False:
+        raise SystemExit("P1 errored is not false")
+    if plan.get("resource_drift"):
+        raise SystemExit("P1 resource_drift is not empty")
+    return {
+        "format_version": plan.get("format_version"),
+        "terraform_version": plan.get("terraform_version"),
+        "errored": plan.get("errored"),
+        "resource_changes": len(changes),
+        "addresses": sorted(addresses),
+        "all_create": True,
+        "all_managed": True,
+    }
+
+
+def _write_probe() -> str:
+    return (
+        "import json,pathlib\n"
+        "r={}\n"
+        "for p in ['/work/.h2a-write-probe','/cli/.h2a-write-probe','/mirror/.h2a-write-probe']:\n"
+        "    try:\n"
+        "        pathlib.Path(p).write_text('x')\n"
+        "        r[p]='written'\n"
+        "    except Exception as exc:\n"
+        "        r[p]=type(exc).__name__\n"
+        "try:\n"
+        "    pathlib.Path('/out/.h2a-write-probe').write_text('x')\n"
+        "    r['/out']='written'\n"
+        "except Exception as exc:\n"
+        "    r['/out']=type(exc).__name__\n"
+        "print(json.dumps(r,sort_keys=True))\n"
+    )
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--docker", default="docker")
@@ -94,6 +195,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--approved-lock", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--implementation-revision", required=True)
+    parser.add_argument("--repo-root", type=Path, default=Path(__file__).resolve().parents[4])
     parser.add_argument("--module", type=Path, default=PHASE0_ROOT / "terraform")
     parser.add_argument("--override", type=Path, default=Path(__file__).parent / "overrides" / "versions_ot_override.tf")
     parser.add_argument("--netprobe", type=Path, default=PHASE0_ROOT / "harness" / "netprobe.py")
@@ -104,6 +206,7 @@ def main(argv: list[str] | None = None) -> int:
         raise SystemExit("output directory must not exist")
     if len(args.implementation_revision) != 40:
         raise SystemExit("implementation revision must be a 40-hex revision")
+    repository = _verify_repository(args.repo_root, args.implementation_revision)
     if _hash(args.tofu_linux) != TOFU_SHA256:
         raise SystemExit("Linux OpenTofu binary hash does not match the pin")
     if _hash(args.approved_lock) != APPROVED_LOCK_SHA256:
@@ -115,11 +218,11 @@ def main(argv: list[str] | None = None) -> int:
     args.out.mkdir(parents=True)
     workspace = args.out / "workspace"
     frozen = args.out / "frozen"
+    output_dir = args.out / "output"
     evidence = args.out / "evidence"
     cli_dir = args.out / "cli"
-    tmp_dir = args.out / "tmp"
+    (output_dir / "tmp").mkdir(parents=True)
     evidence.mkdir()
-    tmp_dir.mkdir()
     _cli_config(cli_dir / "tofu.tfrc")
     _copy_module(args.module, workspace, args.override, args.approved_lock)
     tofu_dir = args.tofu_linux.parent
@@ -134,7 +237,7 @@ def main(argv: list[str] | None = None) -> int:
             image=CONTAINER_IMAGE,
             command=command,
             workspace=workspace_path,
-            output=args.out,
+            output=output_dir,
             workspace_mode=mode,
             extra_mounts=mounts,
             env=env,
@@ -145,6 +248,9 @@ def main(argv: list[str] | None = None) -> int:
         step = supervise.run_step(name, container, cwd=args.out, timeout_seconds=300, stdout_path=stdout, stderr_path=stderr)
         _write(evidence / f"{name}.step.json", step.as_dict())
         return step
+
+    assert_disjoint_mounts([output_dir], [frozen, cli_dir, args.mirror, tofu_dir, probe_dir])
+    assert_disjoint_mounts([workspace], [args.mirror, tofu_dir, cli_dir, probe_dir])
 
     run(
         "positive-control",
@@ -196,6 +302,10 @@ def main(argv: list[str] | None = None) -> int:
         "init_executed_during_evaluation": False,
     }
     _write(evidence / "freeze-manifest.json", freeze)
+    before_hashes = _frozen_hashes(frozen)
+    provider_before = _hash(_provider_binary(frozen))
+    if provider_before != PROVIDER_BINARY_SHA256:
+        raise SystemExit("installed provider binary hash does not match the pin")
 
     run(
         "negative-control",
@@ -211,21 +321,47 @@ def main(argv: list[str] | None = None) -> int:
     if negative_result.get("blocked") is not True:
         raise SystemExit("negative isolation probe did not show blocked DNS/TCP")
 
+    run(
+        "write-probe",
+        ["python3", "-c", _write_probe()],
+        workspace_path=frozen,
+        mode="ro",
+        network="none",
+        read_only=True,
+        stdout=evidence / "write-probe.json",
+        stderr=evidence / "write-probe.stderr.txt",
+    )
+    write_result = json.loads((evidence / "write-probe.json").read_text(encoding="utf-8"))
+    for path in ("/work/.h2a-write-probe", "/cli/.h2a-write-probe", "/mirror/.h2a-write-probe"):
+        if write_result.get(path) == "written":
+            raise SystemExit(f"read-only mount accepted a write: {path}")
+    if write_result.get("/out") != "written":
+        raise SystemExit("designated output directory did not accept a write")
+    (output_dir / ".h2a-write-probe").unlink(missing_ok=True)
+
     plan_json, steps = container_eval.run_plan_show(
         docker=args.docker,
         image=CONTAINER_IMAGE,
         tofu="/opt/tofu/tofu",
         workspace=frozen,
-        output=args.out,
+        output=output_dir,
         plan_name="plan.tfplan",
         json_name="plan.json",
         var_file="/work/cases/compliant.tfvars.json",
         extra_mounts=mounts,
         env=env,
     )
+    plan_file = output_dir / "plan.tfplan"
+    plan_json_path = output_dir / "plan.json"
+    after_hashes = _frozen_hashes(frozen)
+    if before_hashes != after_hashes:
+        raise SystemExit("frozen inputs changed during evaluation")
+    provider_after = _hash(_provider_binary(frozen))
+    if provider_after != PROVIDER_BINARY_SHA256:
+        raise SystemExit("installed provider binary changed during evaluation")
     parsed = json.loads(plan_json)
-    plan_file = args.out / "plan.tfplan"
-    plan_json_path = args.out / "plan.json"
+    expected_p1 = _expected_p1(parsed)
+
     evidence_doc = {
         "schema": "mneme.inf-e1.opentofu.h2a-generation-smoke/v0",
         "status": "generated_not_evaluated",
@@ -235,6 +371,12 @@ def main(argv: list[str] | None = None) -> int:
         "container_image": CONTAINER_IMAGE,
         "network_mode": "none",
         "read_only_rootfs": True,
+        "mounts": {
+            "writable": [str(output_dir)],
+            "read_only": [str(frozen), str(cli_dir), str(args.mirror), str(tofu_dir), str(probe_dir)],
+            "disjoint": True,
+        },
+        "repository": repository,
         "commands": commands,
         "initialization": {
             "exit_code": init.exit_code,
@@ -248,9 +390,19 @@ def main(argv: list[str] | None = None) -> int:
             "positive_control": positive_result,
             "negative_control": negative_result,
         },
+        "writes": {
+            "probe": write_result,
+            "frozen_inputs_rejected": all(write_result.get(path) != "written" for path in ("/work/.h2a-write-probe", "/cli/.h2a-write-probe", "/mirror/.h2a-write-probe")),
+            "output_write_succeeded": write_result.get("/out") == "written",
+        },
         "frozen_inputs": {
             "manifest_sha256": _hash(evidence / "freeze-manifest.json"),
             "files": len(files),
+            "before_sha256": before_hashes,
+            "after_sha256": after_hashes,
+            "unchanged": before_hashes == after_hashes,
+            "provider_binary_sha256_before": provider_before,
+            "provider_binary_sha256_after": provider_after,
         },
         "evaluation": {
             "init_executed": False,
@@ -262,18 +414,11 @@ def main(argv: list[str] | None = None) -> int:
             "plan_json_source": "show_stdout",
             "conversion_no_rerun": True,
         },
-        "expected_p1": {
-            "format_version": parsed.get("format_version"),
-            "terraform_version": parsed.get("terraform_version"),
-            "errored": parsed.get("errored"),
-            "resource_changes": len(parsed.get("resource_changes") or []),
-            "format_ok": parsed.get("format_version") == "1.2",
-            "producer_ok": parsed.get("terraform_version") == "1.13.11",
-            "errored_false": parsed.get("errored") is False,
-        },
+        "expected_p1": expected_p1,
         "toolchain": {
             "tofu_sha256": TOFU_SHA256,
             "provider_linux_sha256": PROVIDER_LINUX_SHA256,
+            "provider_binary_sha256": PROVIDER_BINARY_SHA256,
             "approved_lock_sha256": APPROVED_LOCK_SHA256,
             "container_image": CONTAINER_IMAGE,
         },
