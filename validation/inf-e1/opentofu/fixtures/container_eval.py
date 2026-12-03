@@ -1,7 +1,8 @@
-"""Read-only container evaluation for fixture generation.
+"""Read-only container evaluation and initialization wiring.
 
-The frozen workspace is mounted read-only; only the output directory is
-writable. No chmod fallback is used and no permission error is suppressed.
+The frozen workspace is mounted read-only for evaluation; only the output
+directory is writable. No chmod fallback is used and no permission error is
+suppressed.
 """
 from __future__ import annotations
 
@@ -14,27 +15,31 @@ def build_argv(
     *,
     docker: str,
     image: str,
-    tofu: str,
+    command: list[str],
     workspace: Path,
     output: Path,
-    args: list[str],
+    workspace_mode: str = "ro",
+    extra_mounts: list[tuple[Path, str, str]] | None = None,
+    env: dict[str, str] | None = None,
+    network: str = "none",
+    read_only_rootfs: bool = True,
+    workdir: str | None = None,
 ) -> list[str]:
-    return [
-        docker,
-        "run",
-        "--rm",
-        "--network",
-        "none",
-        "--read-only",
-        "-v",
-        f"{Path(workspace).resolve()}:/workspace:ro",
-        "-v",
-        f"{Path(output).resolve()}:/out:rw",
-        image,
-        tofu,
-        "-chdir=/workspace",
-        *args,
-    ]
+    argv = [docker, "run", "--rm"]
+    if read_only_rootfs:
+        argv.append("--read-only")
+    argv.extend(["--network", network])
+    argv.extend(["-v", f"{Path(workspace).resolve()}:/work:{workspace_mode}"])
+    argv.extend(["-v", f"{Path(output).resolve()}:/out:rw"])
+    for host, container, mode in extra_mounts or []:
+        argv.extend(["-v", f"{Path(host).resolve()}:{container}:{mode}"])
+    for key, value in (env or {}).items():
+        argv.extend(["-e", f"{key}={value}"])
+    if workdir is not None:
+        argv.extend(["-w", workdir])
+    argv.append(image)
+    argv.extend(command)
+    return argv
 
 
 def run_plan_show(
@@ -47,8 +52,12 @@ def run_plan_show(
     plan_name: str,
     json_name: str,
     var_file: str | None = None,
+    extra_mounts: list[tuple[Path, str, str]] | None = None,
+    env: dict[str, str] | None = None,
 ) -> tuple[bytes, dict[str, object]]:
     plan_args = [
+        tofu,
+        "-chdir=/work",
         "plan",
         "-input=false",
         "-refresh=false",
@@ -63,10 +72,12 @@ def run_plan_show(
         build_argv(
             docker=docker,
             image=image,
-            tofu=tofu,
+            command=plan_args,
             workspace=workspace,
             output=output,
-            args=plan_args,
+            workspace_mode="ro",
+            extra_mounts=extra_mounts,
+            env=env,
         ),
         cwd=output,
         timeout_seconds=300,
@@ -80,10 +91,12 @@ def run_plan_show(
         build_argv(
             docker=docker,
             image=image,
-            tofu=tofu,
+            command=[tofu, "-chdir=/work", "show", "-json", f"/out/{plan_name}"],
             workspace=workspace,
             output=output,
-            args=["show", "-json", f"/out/{plan_name}"],
+            workspace_mode="ro",
+            extra_mounts=extra_mounts,
+            env=env,
         ),
         cwd=output,
         timeout_seconds=300,
@@ -92,7 +105,4 @@ def run_plan_show(
     )
     if show_step.exit_code != 0 or show_step.signal is not None:
         raise RuntimeError(f"read-only show failed: {show_step.exit_code} {show_step.signal}")
-    return (output / json_name).read_bytes(), {
-        "plan": plan_step.as_dict(),
-        "show": show_step.as_dict(),
-    }
+    return (output / json_name).read_bytes(), {"plan": plan_step.as_dict(), "show": show_step.as_dict()}
