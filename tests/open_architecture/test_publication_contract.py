@@ -898,3 +898,102 @@ def test_synthetic_blob_is_stored_without_text_conversion():
     except (OSError, subprocess.CalledProcessError):
         pytest.skip("git is not available")
     assert out.strip().endswith("text: unset")
+
+
+# ── Reviewer follow-ups (PR #864) ───────────────────────────────────────────
+
+
+class TestGateOrderingAndManifestCoupling:
+    def test_multi_reason_result_is_exact_and_ordered(self, tmp_path):
+        manifest = _manifest()
+        manifest["cohort_declaration"] = "blind_efficacy_cohort"
+        manifest["approval"]["approval_ref"] = ""
+        bundle = _write_bundle(tmp_path, _profile(), manifest)
+        assert check_publishable(bundle, source_reader=_reader()) == [
+            "active_holdout_risk",
+            "approval_missing",
+            "manifest_schema_invalid",
+            "synthetic_bundle",
+        ]
+
+    def test_profile_slug_mismatch(self):
+        profile = _profile()
+        manifest = _manifest()
+        manifest["profile_slug"] = "other-example"
+        manifest["snapshot_id"] = "other-example@v1"
+        manifest = _seal(profile, manifest)
+        assert _manifest_reasons(manifest, profile) == ("profile_slug_mismatch",)
+
+    def test_approved_ref_license_mismatch(self):
+        profile = _profile()
+        manifest = _manifest()
+        manifest["approved_public_source_refs"][0]["license"] = "Apache-2.0"
+        manifest = _seal(profile, manifest)
+        assert _manifest_reasons(manifest, profile) == ("approved_ref_license_mismatch",)
+
+    def test_bundle_edited_on_disk_without_reseal_fails(self, tmp_path):
+        profile = _profile()
+        profile["summary"] += " edited after approval"
+        bundle = _write_bundle(tmp_path, profile, _manifest(), seal=False)
+        assert _gate(bundle) == ["profile_digest_mismatch"]
+
+
+class TestStrictLoaderLimits:
+    HUGE_INT = b"1" * 5000
+    DEEP = b"[" * 100_000 + b"]" * 100_000
+
+    @pytest.mark.parametrize("raw", [b'{"a": ' + HUGE_INT + b"}", DEEP], ids=["huge_int", "deep"])
+    def test_loader_maps_to_json_invalid(self, raw):
+        with pytest.raises(PublicationContractError) as exc:
+            load_json_strict(raw)
+        assert exc.value.reasons == ("json_invalid",)
+
+    @pytest.mark.parametrize("which", ["huge_int", "deep"])
+    def test_gate_maps_to_json_invalid(self, tmp_path, which):
+        bundle = tmp_path / "bundle"
+        shutil.copytree(VALID_DIR, bundle)
+        raw = (bundle / "profile.json").read_bytes()
+        if which == "huge_int":
+            raw = raw.replace(b'"summary":', b'"big": ' + self.HUGE_INT + b',\n  "summary":', 1)
+        else:
+            raw = self.DEEP
+        (bundle / "profile.json").write_bytes(raw)
+        reasons = _gate(bundle)
+        assert {"profile_unparseable", "json_invalid"} <= set(reasons)
+
+
+class TestSymlinkRejection:
+    def test_symlinked_bundle_file_rejected(self, tmp_path):
+        bundle = tmp_path / "bundle"
+        bundle.mkdir()
+        shutil.copy(VALID_DIR / "manifest.json", bundle / "manifest.json")
+        target = (VALID_DIR / "profile.json").resolve()
+        try:
+            (bundle / "profile.json").symlink_to(target)
+        except (OSError, NotImplementedError) as exc:
+            pytest.skip(f"symlinks unavailable: {exc}")
+        reasons = _gate(bundle)
+        assert {"bundle_file_set_invalid", "profile_unparseable"} <= set(reasons)
+
+
+class TestInvisibleCharacters:
+    @pytest.mark.parametrize(
+        "char", ["\u202a", "\u202e", "\u2066", "\u2069", "\u200b", "\u200d", "\u2060", "\ufeff"]
+    )
+    def test_bidi_and_zero_width_fail_gate(self, tmp_path, char):
+        profile = _profile()
+        profile["summary"] = f"looks{char}harmless"
+        assert "unsafe_string_content" in _gate(_write_bundle(tmp_path, profile, _manifest()))
+
+
+class TestCanonicalJsonReuse:
+    def test_matches_rule_identity_for_accepted_values(self):
+        from mneme.rule_identity import canonical_json as rule_identity_canonical_json
+
+        value = {"b": [1, "é", None, True], "a": {"z": -3}}
+        assert canonical_json(value) == rule_identity_canonical_json(value).encode("ascii")
+
+    @pytest.mark.parametrize("bad", [float("inf"), float("-inf"), [{"x": float("nan")}]])
+    def test_rejects_non_finite_anywhere(self, bad):
+        with pytest.raises(ValueError):
+            canonical_json({"nested": bad})

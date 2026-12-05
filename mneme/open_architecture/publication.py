@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import re
 from collections.abc import Callable, Iterable
 from functools import cache
@@ -28,6 +29,8 @@ from urllib.parse import quote, urlsplit
 
 import jsonschema
 from jsonschema import Draft202012Validator
+
+from mneme.rule_identity import canonical_json as _rule_identity_canonical_json
 
 # ── Errors ──────────────────────────────────────────────────────────────────
 
@@ -70,6 +73,9 @@ DENYLIST_KEY_COMPOUNDS = (
 UNSAFE_SUBSTRINGS = ("-----BEGIN", "ghp_", "AKIA")
 _SCRIPT_RE = re.compile(r"<script", re.IGNORECASE)
 _UNSAFE_CONTROL_RE = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f]")
+# Bidi embedding/override/isolate controls (Trojan Source) and zero-width or
+# invisible formatting characters that can disguise text on a public page.
+_UNSAFE_FORMAT_RE = re.compile(r"[\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]")
 
 _SHA256_RE = re.compile(r"sha256:[0-9a-f]{64}")
 _COMMIT_RE = re.compile(r"[0-9a-f]{40}")
@@ -84,16 +90,31 @@ SourceReader = Callable[[str, str, str], bytes]
 # ── Canonical serialisation and digests ─────────────────────────────────────
 
 
+def _reject_non_finite(value: Any) -> None:
+    """Raise ValueError if any float in the tree is NaN or +/-Infinity."""
+    stack = [value]
+    while stack:
+        item = stack.pop()
+        if isinstance(item, float) and not math.isfinite(item):
+            raise ValueError(f"non-finite number {item!r} is not allowed in canonical JSON")
+        if isinstance(item, dict):
+            stack.extend(item.values())
+        elif isinstance(item, (list, tuple)):
+            stack.extend(item)
+
+
 def canonical_json(value: Any) -> bytes:
     """Canonical bytes for hashing.
 
-    Same parameters as the OA export (``export.py``) and ``rule_identity``
-    canonical JSON (sorted keys, compact separators, ASCII-escaped) plus
-    ``allow_nan=False``.
+    Reuses ``mneme.rule_identity.canonical_json`` (sorted keys, compact
+    separators, ASCII-escaped). That function keeps ``json.dumps``'s default
+    ``allow_nan=True`` because ADR-030 rule identity never sees floats, so this
+    contract rejects NaN/Infinity first: ``NaN`` is not valid JSON and would
+    give a digest no strict consumer can reproduce. Output is identical to
+    ``json.dumps(..., allow_nan=False)`` for every accepted value.
     """
-    return json.dumps(
-        value, sort_keys=True, separators=(",", ":"), ensure_ascii=True, allow_nan=False
-    ).encode("ascii")
+    _reject_non_finite(value)
+    return _rule_identity_canonical_json(value).encode("ascii")
 
 
 def sha256_digest(data: bytes) -> str:
@@ -153,6 +174,12 @@ def load_json_strict(data: bytes) -> Any:
         )
     except json.JSONDecodeError as exc:
         raise PublicationContractError(["json_invalid"], [str(exc)]) from None
+    except (ValueError, RecursionError) as exc:
+        # ValueError: e.g. an integer beyond sys.get_int_max_str_digits().
+        # RecursionError: pathologically deep nesting. Both fail closed.
+        raise PublicationContractError(
+            ["json_invalid"], [f"{type(exc).__name__}: {str(exc)[:200]}"]
+        ) from None
 
 
 def load_json_file(path: Path) -> Any:
@@ -581,7 +608,9 @@ def _denylisted_key(key: str) -> bool:
 
 
 def _unsafe_string(text: str) -> bool:
-    if _UNSAFE_CONTROL_RE.search(text) or _SCRIPT_RE.search(text):
+    if _UNSAFE_CONTROL_RE.search(text) or _UNSAFE_FORMAT_RE.search(text):
+        return True
+    if _SCRIPT_RE.search(text):
         return True
     return any(marker in text for marker in UNSAFE_SUBSTRINGS)
 

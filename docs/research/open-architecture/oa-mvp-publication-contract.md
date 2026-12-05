@@ -34,6 +34,38 @@ source checkout. That is deliberate for a research contract.
 | Maintainer intent | What a maintainer says the project decided | Only through a scoped consent record |
 | Canonical authority | Accepted, governed decisions | Canonical Decision Index via `DecisionProposal` ([ADR-023](../../adr/ADR-023-canonical-decision-index-and-runtime-projection-boundary.md), [ADR-027](../../adr/ADR-027-decision-mcp-proposal-ingestion-and-authority-boundary.md), [decision-research-store.md](decision-research-store.md)) |
 
+### Relation to the O1A programme and Batch 01
+
+[program.md](program.md) keeps research evidence out of project authority
+(discovered intent, candidate, `DecisionProposal`, human acceptance, canonical
+decision). An OA-MVP profile sits at the first step of that chain and never
+moves along it by being published.
+
+[benchmark-methodology.md](benchmark-methodology.md) defines Batch 01 benchmark
+gold: reviewed reference decisions with classification, domain, purpose,
+authority, scope, lifecycle and relationship labels, plus applicability
+scenarios, scored against frozen baselines. Public profile evidence is a
+different thing:
+
+- Gold is a label set built to score Mneme. Profile evidence is a pinned,
+  hashed source span that supports one stated interpretation for a reader.
+- Gold carries benchmark labels and scenario expectations. A profile carries
+  none of them; those keys are denylisted and the schema rejects unknown keys.
+- Gold is frozen in benchmark artifacts and is never edited for publication. A
+  profile is a new, versioned, separately approved artifact.
+
+[`benchmarks/open_architecture/batch_01/manifest.yaml`](../../../benchmarks/open_architecture/batch_01/manifest.yaml)
+pins the five Batch 01 repositories (adrkit, GSA agentic-coding-quickstart,
+helix, archlint, modonome) at exact commits. Batch 01 records reach a profile
+only through a bounded derivative snapshot: a small, paraphrased,
+source-anchored selection that passes this contract and is approved by digest.
+`ref-*` ids, labels, scenarios and corrections are never copied.
+
+Batch 01 Stage B closed with `scope_accuracy` 0.00
+([`batch_01_closure.json`](../../../benchmarks/open_architecture/batch_01/batch_01_closure.json)).
+Machine scope labels are therefore never published as fact. A profile's `scope`
+is either supported by cited source or `null` (unknown).
+
 Review status is not authorisation. `maintainer_confirmed` is neither
 endorsement nor canonical authority. A profile never becomes canonical because
 it was published.
@@ -46,9 +78,17 @@ it was published.
   status (including `maintainer_confirmed`, which needs a consent reference).
 - Snapshots are immutable and versioned, each sealed with digests.
 - No private artifacts, unpublished annotations or active held-out data.
-- All published OA-MVP repositories are excluded from future blind efficacy
-  cohorts (`cohort_declaration: "disclosed_excluded_from_blind_efficacy"`).
-  Backstage is disclosed calibration only; no #843 release or closure is implied.
+- All ten OA-MVP repositories are excluded from future blind efficacy cohorts,
+  whether or not a profile for them is ever published: adrkit
+  (`mbeacom/adrkit`), archlint (`muhammetsafak/archlint`), modonome
+  (`enumind/modonome`), helix (`AZX-PBC-OSS/helix`), GSA-TTS
+  agentic-coding-quickstart (`GSA-TTS/agentic-coding-quickstart`), Backstage,
+  Dapr, OpenTofu, Open Policy Agent and the OpenHands SDK. The first five
+  repository names come from the Batch 01 manifest; the exact upstream
+  repository for the other five is bound at snapshot time. Every bundle also
+  carries `cohort_declaration: "disclosed_excluded_from_blind_efficacy"`, which
+  the gate checks. Backstage is disclosed calibration only; no #843 release or
+  closure is implied.
 - A frozen Batch 01 record is never published just because it exists. It can
   only reach the public through a bounded derivative snapshot that passes this
   contract.
@@ -73,6 +113,22 @@ control observations are optional, only when sourced) and
 - A control observation (`status: observed | candidate`) records that a control
   mechanism exists at the pinned revision. It is not enforcement proof and not a
   coverage claim. `coverage_percent` and Protected/enforced labels are rejected.
+
+This is a **minimal, optional, sourced shape**. Empty arrays are valid and are
+the expected value when nothing is sourced. The full relationship schema
+(typed edge vocabulary, direction and cardinality semantics), the component
+ontology and the control model (enforcement and coverage semantics) remain
+**DEFERRED**.
+
+**Divergence for owner review.** The reduced-scope guidance in the latest
+Growth Ops #161 comments makes component map, relationships and control
+observations optional and only when sourced. This contract keeps them in v0 as
+required keys whose value may be `[]`, rather than omitting them or making the
+keys optional. The reason is the explicit-unknowns rule in (e): a consumer can
+tell "none published for this snapshot" from a malformed document. The shape is
+kept to id, text and evidence so that it does not pre-empt the deferred
+models. If the owner prefers the keys optional or absent in v0, that is a
+schema change before any real snapshot.
 
 ## (e) Explicit unknowns
 
@@ -133,7 +189,8 @@ consumer's job (#57).
 Checks:
 
 1. File set is exactly `{profile.json, manifest.json}` (regular files).
-2. Strict JSON load (UTF-8, no duplicate keys, no NaN/Infinity, no floats), then
+2. Strict JSON load (UTF-8, no duplicate keys, no NaN/Infinity, no floats;
+   oversized integers and pathological nesting fail as `json_invalid`), then
    `validate_profile` and `validate_manifest`.
 3. Every evidence anchor is verified through `source_reader`
    (`anchor_hash_mismatch`, `anchor_span_out_of_range`,
@@ -149,7 +206,9 @@ Checks:
    credential, token, api_key, password, secret, private, coverage, protected,
    enforced.
 9. No unsafe string (`unsafe_string_content`): control characters other than
-   `\n` and `\t`, `-----BEGIN`, `ghp_`, `AKIA`, `<script`.
+   `\n` and `\t`, Unicode bidi controls (U+202A-U+202E, U+2066-U+2069),
+   zero-width and invisible format characters (U+200B-U+200F, U+2060-U+2064,
+   U+FEFF), `-----BEGIN`, `ghp_`, `AKIA`, `<script`.
 10. `synthetic: true` fails unless `allow_synthetic` is set (`synthetic_bundle`),
     so the committed fixture can never pass the real gate.
 
@@ -177,9 +236,10 @@ version 1), `profile_sha256`, `approved_public_source_refs[]`, `exclusions[]`,
 `license_attribution`, `approval`, `publication_purpose`, `cohort_declaration`,
 `synthetic`, `snapshot_digest`.
 
-Digests: `canonical_json` is `json.dumps(sort_keys=True, separators=(",", ":"),
-ensure_ascii=True, allow_nan=False)`, the OA export and `rule_identity`
-parameters plus `allow_nan=False`. Digests use the `sha256:<hex>` convention.
+Digests: `canonical_json` reuses `mneme.rule_identity.canonical_json`
+(`sort_keys=True`, `separators=(",", ":")`, `ensure_ascii=True`) and first
+rejects NaN and Infinity, which `rule_identity` itself allows. The output is
+ASCII bytes. Digests use the `sha256:<hex>` convention.
 
 Approval ordering, to avoid circularity:
 
