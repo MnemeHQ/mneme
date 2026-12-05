@@ -1,0 +1,35 @@
+{
+  "schema_version": "oa-snapshot-manifest/0.1",
+  "snapshot_id": "synthetic-example@v1",
+  "profile_slug": "synthetic-example",
+  "profile_version": 1,
+  "parent_snapshot_digest": null,
+  "profile_sha256": "sha256:0f0d810bcca82c4c5819228783fcf5825f43903290736746dc8035807b44135c",
+  "approved_public_source_refs": [
+    {
+      "repository": "example/synthetic-architecture",
+      "commit_sha": "0a5f1c7e0a5f1c7e0a5f1c7e0a5f1c7e0a5f1c7e",
+      "license": "MIT",
+      "license_ref": "LICENSE"
+    }
+  ],
+  "exclusions": [
+    "benchmark gold, reference labels and scenarios",
+    "unpublished annotations and non-public artifacts",
+    "active held-out data"
+  ],
+  "license_attribution": {
+    "basis": "Synthetic fixture text written for Mneme tests; the fictional upstream declares MIT.",
+    "attribution_text": "Synthetic example repository (fixture). Not a real project."
+  },
+  "approval": {
+    "approval_ref": "synthetic-approval-fixture-0001",
+    "approved_by": "synthetic-approver-fixture",
+    "approval_date": "2026-12-04",
+    "approved_profile_sha256": "sha256:0f0d810bcca82c4c5819228783fcf5825f43903290736746dc8035807b44135c"
+  },
+  "publication_purpose": "exploratory_architecture_profile",
+  "cohort_declaration": "disclosed_excluded_from_blind_efficacy",
+  "synthetic": true,
+  "snapshot_digest": "sha256:26d5f29d51e25239d3f72d7c6014e617993a23b89253f3bd246981455a864b45"
+}

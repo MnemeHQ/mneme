@@ -1,0 +1,2 @@
+# Synthetic source blobs are hash-addressed evidence. Preserve exact bytes.
+source/** -text
