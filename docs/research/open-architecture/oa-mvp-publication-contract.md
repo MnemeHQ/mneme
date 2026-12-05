@@ -1,0 +1,220 @@
+# OA-MVP publication-only profile contract (v0)
+
+Tracking: MnemeHQ/mneme#862 (parent: Growth Ops OA-MVP #161).
+
+## (a) Purpose and status
+
+This contract defines what one public, exploratory architecture profile may
+contain and how it is sealed for publication. It is a research publication
+contract, not a Core runtime capability. Nothing here is read by `mneme check`,
+the MCP server, enforcement or the Canonical Decision Index.
+
+Independent (blind) validation of OA-MVP profiles is **DEFERRED**. It is never
+claimed and never waived. Every profile carries `independent_validation:
+"deferred"` as a constant.
+
+Artifacts:
+
+- [`schema/oa-profile.v0.schema.json`](schema/oa-profile.v0.schema.json): the profile.
+- [`schema/oa-snapshot-manifest.v0.schema.json`](schema/oa-snapshot-manifest.v0.schema.json): the snapshot manifest.
+- `mneme/open_architecture/publication.py`: validators, anchor helpers and the
+  fail-closed gate.
+- `tests/open_architecture/fixtures/publication/`: a synthetic fixture only.
+
+The schemas live outside the Python package, like
+`benchmarks/open_architecture/schema/`, so the validator works only from a
+source checkout. That is deliberate for a research contract.
+
+## (b) Four-way separation
+
+| Kind | What it is | Where it lives |
+| --- | --- | --- |
+| Public profile evidence | Pinned, hashed spans of public upstream files, plus the interpretation they support | An approved OA-MVP snapshot |
+| Benchmark gold | Frozen Batch 01 `ref-*` reference decisions, scenarios, labels, closures | Benchmark artifacts, never in a profile |
+| Maintainer intent | What a maintainer says the project decided | Only through a scoped consent record |
+| Canonical authority | Accepted, governed decisions | Canonical Decision Index via `DecisionProposal` ([ADR-023](../../adr/ADR-023-canonical-decision-index-and-runtime-projection-boundary.md), [ADR-027](../../adr/ADR-027-decision-mcp-proposal-ingestion-and-authority-boundary.md), [decision-research-store.md](decision-research-store.md)) |
+
+Review status is not authorisation. `maintainer_confirmed` is neither
+endorsement nor canonical authority. A profile never becomes canonical because
+it was published.
+
+## (c) Publication policy (approved #439 OA-MVP extension)
+
+- Only already-public Batch 01 references plus public upstream evidence at exact
+  commit pins may inform a profile.
+- Every decision is labelled `documented` or `inferred`, with a separate review
+  status (including `maintainer_confirmed`, which needs a consent reference).
+- Snapshots are immutable and versioned, each sealed with digests.
+- No private artifacts, unpublished annotations or active held-out data.
+- All published OA-MVP repositories are excluded from future blind efficacy
+  cohorts (`cohort_declaration: "disclosed_excluded_from_blind_efficacy"`).
+  Backstage is disclosed calibration only; no #843 release or closure is implied.
+- A frozen Batch 01 record is never published just because it exists. It can
+  only reach the public through a bounded derivative snapshot that passes this
+  contract.
+- Each final snapshot needs Theo's explicit approval bound to its digest. A
+  correction means a new snapshot and a new approval.
+
+Related: #390, #438, #439, #841, #843. None of them is claimed closed by this
+contract.
+
+## (d) Optional sourced structure
+
+Per the Growth Ops #161 scope adjustment (component map, relationships and
+control observations are optional, only when sourced) and
+#862 deliverable 3:
+
+- `components`, `relationships` and `controls` are published only when backed
+  by cited evidence. Every entry carries `evidence_ids` (at least one).
+- A relationship edge records only what its cited evidence states. It is not
+  diagram inference. `kind` is a free snake_case label, not an ontology enum.
+- There is no graph ontology and no component taxonomy. Unknown keys (for
+  example a component `type`) are rejected.
+- A control observation (`status: observed | candidate`) records that a control
+  mechanism exists at the pinned revision. It is not enforcement proof and not a
+  coverage claim. `coverage_percent` and Protected/enforced labels are rejected.
+
+## (e) Explicit unknowns
+
+Per #862 ("Unknowns explicit/null, not invented"):
+
+- Decision `rationale`, `scope` and `lifecycle` are required keys whose value is
+  a non-empty string or `null`. `null` means "unknown, not invented". These
+  fields are never machine-promoted.
+- `components`, `relationships` and `controls` are required keys whose value may
+  be `[]`, meaning "none published for this snapshot".
+- Neither `null` nor `[]` is a negative claim about the project.
+- A missing key is always a schema error.
+- `license` and `license_ref` follow the same rule: explicit `null` is allowed
+  in a schema-valid draft and fails the publish gate.
+
+## (f) Source anchors
+
+An anchor is `(repository, commit_sha, path, start_line..end_line,
+content_sha256)`:
+
+- `repository`: `owner/repo` on github.com.
+- `commit_sha`: the exact 40-hex commit. It must match a `source_revisions`
+  entry.
+- `path`: repo-relative POSIX. No leading `/`, no backslash, no empty, `.` or
+  `..` segment, no control characters. Spaces, `#`, `?` and non-ASCII are allowed.
+- Lines are 1-indexed and inclusive. They are delimited by LF in the raw blob
+  bytes at that commit. A line's bytes include its terminator, a CR before LF is
+  retained, a lone CR is not a delimiter, and nothing is normalised. The final
+  line may lack a terminator. An out-of-range span is an error.
+- `content_sha256` is `sha256:<hex>` of the exact concatenated raw bytes of the
+  range.
+
+The pinned link is derived, never stored:
+`https://github.com/{repository}/blob/{commit_sha}/{path}#L{start}-L{end}`,
+where `path` is percent-encoded per segment as UTF-8 (`urllib.parse.quote(path,
+safe="/")`). For example `docs/my adr #1?.md` becomes `docs/my%20adr%20%231%3F.md`.
+
+An evidence anchor supports a stated interpretation (a decision, component,
+relationship or control observation) only. It is not proof of enforcement,
+coverage, correctness or maintainer intent.
+
+## (g) Fail-closed public export gate
+
+`check_publishable(bundle_dir, *, source_reader, allow_synthetic=False)`
+returns sorted reason codes. An empty list is the only pass. There is no partial
+pass. `assert_publishable` raises on any reason.
+
+`source_reader(repository, commit_sha, path) -> bytes` is a required keyword
+argument with no default. `None` yields `anchor_verification_unavailable`, so a
+bundle whose anchors cannot be verified never passes. The reader must return the
+exact raw blob at the pinned commit (no text-mode reads, no newline
+normalisation). The contract cannot detect a reader that returns wrong bytes for
+the right path. `directory_source_reader(root)` reads
+`root/<owner>/<repo>/<commit_sha>/<path>` for fixtures and local mirrors and
+refuses paths that resolve outside `root`. Fetching from GitHub is the
+consumer's job (#57).
+
+Checks:
+
+1. File set is exactly `{profile.json, manifest.json}` (regular files).
+2. Strict JSON load (UTF-8, no duplicate keys, no NaN/Infinity, no floats), then
+   `validate_profile` and `validate_manifest`.
+3. Every evidence anchor is verified through `source_reader`
+   (`anchor_hash_mismatch`, `anchor_span_out_of_range`,
+   `anchor_source_unreadable`).
+4. Approval block present with non-empty fields (`approval_missing`).
+5. No null licence basis in source revisions, approved refs or attribution
+   (`license_basis_missing`).
+6. `cohort_declaration` present and exact (`active_holdout_risk`).
+7. Every source revision and the `upstream_url` repository are in
+   `approved_public_source_refs`, and the host is github.com (`private_source`).
+8. No denylisted key anywhere (`denylisted_key`): gold, adjudication,
+   expected_governing_decision_ids, scenario, reference_decision_id, holdout,
+   credential, token, api_key, password, secret, private, coverage, protected,
+   enforced.
+9. No unsafe string (`unsafe_string_content`): control characters other than
+   `\n` and `\t`, `-----BEGIN`, `ghp_`, `AKIA`, `<script`.
+10. `synthetic: true` fails unless `allow_synthetic` is set (`synthetic_bundle`),
+    so the committed fixture can never pass the real gate.
+
+The denylist and unsafe-pattern checks are heuristics. The primary guarantees
+are the schema allowlist (`additionalProperties: false` everywhere), the exact
+bundle file set and mandatory anchor verification.
+
+## (h) Field reference and versioning
+
+Profile (`oa-profile/0.1`): `project_slug`, `project_name`, `upstream_url`,
+`summary`, `reviewed_at`, `methodology_version`, `independent_validation`,
+`source_revisions[]`, `decisions[]`, `components[]`, `relationships[]`,
+`controls[]`, `evidence[]`, `limitations[]`. See the schema for each entry.
+Semantic rules: ids unique within and across decisions, components and
+controls; evidence ids unique; no dangling or unreferenced evidence; no
+duplicate or self relationship; relationship endpoints resolve to components;
+`end_line >= start_line`; evidence pinned to a listed source revision; `ref-`,
+`cand-` and `ddec-` ids rejected; `maintainer_consent_ref` present iff
+`review_status` is `maintainer_confirmed` or `maintainer_corrected`. The consent
+reference is scoped to that decision id and that profile version.
+
+Manifest (`oa-snapshot-manifest/0.1`): `snapshot_id` (`<slug>@v<version>`),
+`profile_slug`, `profile_version` (≥1), `parent_snapshot_digest` (null iff
+version 1), `profile_sha256`, `approved_public_source_refs[]`, `exclusions[]`,
+`license_attribution`, `approval`, `publication_purpose`, `cohort_declaration`,
+`synthetic`, `snapshot_digest`.
+
+Digests: `canonical_json` is `json.dumps(sort_keys=True, separators=(",", ":"),
+ensure_ascii=True, allow_nan=False)`, the OA export and `rule_identity`
+parameters plus `allow_nan=False`. Digests use the `sha256:<hex>` convention.
+
+Approval ordering, to avoid circularity:
+
+1. `profile_sha256` = digest of the canonical profile.
+2. The owner approves that value (`approval.approved_profile_sha256`).
+3. `snapshot_digest` = digest of the canonical manifest without
+   `snapshot_digest`, so it seals the manifest including the approval.
+
+The approval never covers a digest that includes the approval itself.
+
+Versioning: a correction is a new snapshot with `profile_version + 1`,
+`parent_snapshot_digest` equal to the previous `snapshot_digest`, the same slug
+and a new approval (`check_successor`). A version number is never reused.
+Narrowing a free field (for example `relationship.kind`) or adding keys needs a
+new schema version.
+
+Divergence from the #862 suggested field list, for consumer agreement:
+
+- `approval` is a nested object so the approved digest travels with who and when.
+- `independent_validation` is a constant so no profile can claim validation.
+- `cohort_declaration` makes the blind-cohort exclusion machine-checkable.
+- `synthetic` lets fixtures exist without ever passing the real gate.
+- `maintainer_consent_ref` replaces a free maintainer flag with a scoped reference.
+- `components`, `relationships` and `controls` are kept minimal (id, text,
+  evidence) because richer modelling is deferred.
+
+## (i) Deferred and consumers
+
+Deferred: relationship schema and typed vocabulary, component ontology,
+control model (enforcement or coverage semantics), online blob fetching,
+independent validation, any real profile or snapshot, and the #862 exit gate
+(owner review plus consumer sign-off).
+
+Consumers read only approved bundles that pass the gate:
+
+- Data Engine #57 export adapter: supplies a source reader over raw pinned blobs.
+- Site #389 static pages: must still HTML-escape every string. The gate's
+  `<script` check does not replace output escaping.
