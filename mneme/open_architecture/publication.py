@@ -10,14 +10,18 @@ docs/research/open-architecture/oa-mvp-publication-contract.md.
 Scope of this module:
 
 - stdlib plus ``jsonschema`` only; no network, no SQLite, no CLI wiring;
-- schemas are loaded from the source checkout (``docs/research/...``), the
-  same repo-relative pattern ``mneme.open_architecture.schemas`` uses;
+- schemas ship as package data (``mneme/open_architecture/schema/``) and are
+  loaded with :mod:`importlib.resources`, so a non-editable install resolves
+  them; the ``docs/research/open-architecture/schema/`` copies are the
+  documented reference and a test pins byte-identical parity;
+- a missing or unreadable schema maps to the ``schema_unavailable`` reason code;
 - every failure is a :class:`PublicationContractError` carrying reason codes.
 """
 
 from __future__ import annotations
 
 import hashlib
+import importlib.resources
 import json
 import math
 import re
@@ -49,9 +53,8 @@ class PublicationContractError(Exception):
 
 # ── Constants ───────────────────────────────────────────────────────────────
 
-_SCHEMA_DIR = (
-    Path(__file__).parent.parent.parent / "docs" / "research" / "open-architecture" / "schema"
-)
+_SCHEMA_PACKAGE = "mneme.open_architecture"
+_SCHEMA_SUBDIR = "schema"
 PROFILE_SCHEMA_FILE = "oa-profile.v0.schema.json"
 MANIFEST_SCHEMA_FILE = "oa-snapshot-manifest.v0.schema.json"
 
@@ -210,14 +213,34 @@ _StrictValidator = jsonschema.validators.extend(
 )
 
 
+def _read_schema_text(name: str) -> str:
+    """Read a packaged schema via importlib.resources (works from a wheel)."""
+    resource = importlib.resources.files(_SCHEMA_PACKAGE).joinpath(_SCHEMA_SUBDIR, name)
+    return resource.read_text(encoding="utf-8")
+
+
 @cache
 def load_schema(name: str) -> dict[str, Any]:
-    schema = json.loads((_SCHEMA_DIR / name).read_text(encoding="utf-8"))
-    Draft202012Validator.check_schema(schema)
+    """Load and check a packaged schema.
+
+    Raises PublicationContractError(``schema_unavailable``) if the schema is
+    missing, unreadable, not JSON or not a valid Draft 2020-12 schema; an
+    install without its schemas must fail closed with a reason code, never an
+    uncaught exception. Failures are not cached.
+    """
+    try:
+        schema = json.loads(_read_schema_text(name))
+        Draft202012Validator.check_schema(schema)
+    except (OSError, UnicodeDecodeError, ValueError, TypeError,
+            ModuleNotFoundError, jsonschema.SchemaError) as exc:
+        raise PublicationContractError(
+            ["schema_unavailable"], [f"{name}: {type(exc).__name__}: {str(exc)[:200]}"]
+        ) from None
     return schema
 
 
 def _schema_errors(instance: Any, schema_name: str) -> list[str]:
+    """Schema error details. Raises PublicationContractError if unavailable."""
     validator = _StrictValidator(
         load_schema(schema_name), format_checker=Draft202012Validator.FORMAT_CHECKER
     )
@@ -368,9 +391,14 @@ def _profile_semantic_reasons(profile: dict[str, Any]) -> tuple[set[str], list[s
 def profile_reasons(profile: Any) -> tuple[list[str], list[str]]:
     """Return (sorted reason codes, details) for a profile; empty means valid."""
     reasons: set[str] = set()
-    details = _schema_errors(profile, PROFILE_SCHEMA_FILE)
-    if details:
-        reasons.add("profile_schema_invalid")
+    try:
+        details = _schema_errors(profile, PROFILE_SCHEMA_FILE)
+    except PublicationContractError as exc:
+        reasons.update(exc.reasons)
+        details = list(exc.details)
+    else:
+        if details:
+            reasons.add("profile_schema_invalid")
     if isinstance(profile, dict):
         sem_reasons, sem_details = _profile_semantic_reasons(profile)
         reasons |= sem_reasons
@@ -391,9 +419,14 @@ def validate_profile(profile: Any) -> None:
 def manifest_reasons(manifest: Any, profile: Any) -> tuple[list[str], list[str]]:
     """Return (sorted reason codes, details) for a manifest against its profile."""
     reasons: set[str] = set()
-    details = _schema_errors(manifest, MANIFEST_SCHEMA_FILE)
-    if details:
-        reasons.add("manifest_schema_invalid")
+    try:
+        details = _schema_errors(manifest, MANIFEST_SCHEMA_FILE)
+    except PublicationContractError as exc:
+        reasons.update(exc.reasons)
+        details = list(exc.details)
+    else:
+        if details:
+            reasons.add("manifest_schema_invalid")
     if not isinstance(manifest, dict) or not isinstance(profile, dict):
         if not isinstance(manifest, dict):
             reasons.add("manifest_schema_invalid")

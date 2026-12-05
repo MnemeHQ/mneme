@@ -21,9 +21,13 @@ Artifacts:
   fail-closed gate.
 - `tests/open_architecture/fixtures/publication/`: a synthetic fixture only.
 
-The schemas live outside the Python package, like
-`benchmarks/open_architecture/schema/`, so the validator works only from a
-source checkout. That is deliberate for a research contract.
+The validator loads the schemas as package data from
+`mneme/open_architecture/schema/` through `importlib.resources`, so it works
+from a non-editable install (the Data Engine #57 consumer installs `mneme-hq`
+from git). The copies under `schema/` here are the documented reference; a test
+pins the package and docs copies byte-identical, so edit both together. A
+missing or unreadable schema yields the reason code `schema_unavailable`, never
+an uncaught exception.
 
 ## (b) Four-way separation
 
@@ -191,7 +195,8 @@ Checks:
 1. File set is exactly `{profile.json, manifest.json}` (regular files).
 2. Strict JSON load (UTF-8, no duplicate keys, no NaN/Infinity, no floats;
    oversized integers and pathological nesting fail as `json_invalid`), then
-   `validate_profile` and `validate_manifest`.
+   `validate_profile` and `validate_manifest` (`schema_unavailable` if a
+   packaged schema cannot be loaded).
 3. Every evidence anchor is verified through `source_reader`
    (`anchor_hash_mismatch`, `anchor_span_out_of_range`,
    `anchor_source_unreadable`).
@@ -215,6 +220,43 @@ Checks:
 The denylist and unsafe-pattern checks are heuristics. The primary guarantees
 are the schema allowlist (`additionalProperties: false` everywhere), the exact
 bundle file set and mandatory anchor verification.
+
+## (g1) Deriving profiles from Batch 01
+
+Rules for the Data Engine #57 export adapter and any manual derivation, binding
+before the first real snapshot. They restate how a Batch 01 record becomes
+public profile evidence without copying benchmark gold.
+
+- `content_sha256` is computed from the raw blob fetched at the pinned commit,
+  over the exact line range. It is never computed from Batch 01 `raw_evidence`,
+  which is an excerpt and not byte-exact.
+- One evidence entry per span. Batch 01 `source_location` is free text and
+  includes multi-span and multi-file cases; parse it into separate per-span
+  evidence entries, each with its own path, line range and digest.
+- `dec-*` ids are semantic slugs (for example `dec-adr-markdown-format`). They
+  never encode or echo `ref-*` numbers.
+- `statement` is a paraphrase of what the cited source says, not the verbatim
+  Batch 01 `normalized_decision`.
+- `lifecycle` and `scope` come only from cited source text. Batch 01 benchmark
+  labels are never a source for them; with no cited support the value is
+  `null`.
+- Batch 01 `human_review_status: reviewed` does not carry over. A profile
+  decision starts `unreviewed`. `mneme_reviewed` means reviewed by Mneme against
+  the pinned sources for this profile version, and a new profile version needs
+  that review again.
+- Interpretation: explicit ADR or documentation text gives `documented`;
+  code-derived or ambiguous support gives `inferred`.
+- `license` and `license_ref` are looked up upstream at the pinned commit, not
+  inherited from Batch 01 or from a later revision.
+
+Architecture Audit JSON as an input:
+
+- It carries no commit SHA. Bind `commit_sha` from the audit database record
+  for that run, never from the default branch at export time.
+- Placeholder line ranges (`1-50`, `1-100`, `ADR import`) are not anchors.
+  Re-resolve them against the raw blob at the pinned commit or drop them.
+- `summary.coverage` is never carried over (coverage keys are denylisted and
+  coverage is not a claim this contract makes).
 
 ## (h) Field reference and versioning
 

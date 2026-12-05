@@ -55,5 +55,10 @@ Changelog = "https://github.com/MnemeHQ/mneme/releases"
 where = ["."]
 include = ["mneme*"]
 
+[tool.setuptools.package-data]
+# OA-MVP publication contract schemas (MnemeHQ/mneme#862); loaded via
+# importlib.resources so non-editable installs resolve them.
+"mneme.open_architecture" = ["schema/*.json"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]

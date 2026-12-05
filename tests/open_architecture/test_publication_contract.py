@@ -8,8 +8,11 @@ from __future__ import annotations
 
 import copy
 import json
+import os
 import shutil
 import subprocess
+import sys
+import zipfile
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -17,6 +20,7 @@ from typing import Any
 import pytest
 from jsonschema import Draft202012Validator
 
+from mneme.open_architecture import publication
 from mneme.open_architecture.publication import (
     MANIFEST_SCHEMA_FILE,
     PROFILE_SCHEMA_FILE,
@@ -997,3 +1001,126 @@ class TestCanonicalJsonReuse:
     def test_rejects_non_finite_anywhere(self, bad):
         with pytest.raises(ValueError):
             canonical_json({"nested": bad})
+
+
+# ── Packaged schemas (non-editable install) ─────────────────────────────────
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+PACKAGE_SCHEMA_DIR = REPO_ROOT / "mneme" / "open_architecture" / "schema"
+DOCS_SCHEMA_DIR = REPO_ROOT / "docs" / "research" / "open-architecture" / "schema"
+SCHEMA_FILES = (PROFILE_SCHEMA_FILE, MANIFEST_SCHEMA_FILE)
+_OFFLINE_MARKERS = (
+    "no matching distribution", "could not find a version", "connection",
+    "temporary failure", "network is unreachable", "getaddrinfo", "proxyerror",
+    "max retries exceeded", "ssl", "no module named pip",
+)
+
+
+class TestPackagedSchemas:
+    @pytest.mark.parametrize("name", SCHEMA_FILES)
+    def test_package_and_docs_copies_are_byte_identical(self, name):
+        assert (PACKAGE_SCHEMA_DIR / name).read_bytes() == (DOCS_SCHEMA_DIR / name).read_bytes()
+
+    def test_package_schema_set_matches_docs(self):
+        assert sorted(p.name for p in PACKAGE_SCHEMA_DIR.glob("*.json")) == sorted(SCHEMA_FILES)
+        assert sorted(p.name for p in DOCS_SCHEMA_DIR.glob("*.json")) == sorted(SCHEMA_FILES)
+
+    def test_schemas_load_through_importlib_resources(self):
+        import importlib.resources
+
+        for name in SCHEMA_FILES:
+            text = importlib.resources.files("mneme.open_architecture").joinpath(
+                "schema", name
+            ).read_text(encoding="utf-8")
+            assert json.loads(text) == load_schema(name)
+
+    def test_pyproject_declares_schema_package_data(self):
+        import tomllib
+
+        config = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+        package_data = config["tool"]["setuptools"]["package-data"]
+        assert "schema/*.json" in package_data["mneme.open_architecture"]
+
+    def test_unknown_schema_is_schema_unavailable(self):
+        with pytest.raises(PublicationContractError) as exc:
+            load_schema("missing.v0.schema.json")
+        assert exc.value.reasons == ("schema_unavailable",)
+
+    @pytest.mark.parametrize(
+        "failure",
+        [FileNotFoundError("gone"), PermissionError("denied"), ValueError("not json")],
+    )
+    def test_unreadable_schema_maps_to_reason_code(self, monkeypatch, tmp_path, failure):
+        def broken(name: str) -> str:
+            raise failure
+
+        load_schema.cache_clear()
+        monkeypatch.setattr(publication, "_read_schema_text", broken)
+        try:
+            assert "schema_unavailable" in _profile_reasons(_profile())
+            assert "schema_unavailable" in _manifest_reasons(_manifest(), _profile())
+            assert "schema_unavailable" in _gate(VALID_DIR)
+        finally:
+            load_schema.cache_clear()
+
+    def test_invalid_json_schema_maps_to_reason_code(self, monkeypatch):
+        load_schema.cache_clear()
+        monkeypatch.setattr(publication, "_read_schema_text", lambda name: '{"type": 7}')
+        try:
+            with pytest.raises(PublicationContractError) as exc:
+                load_schema(PROFILE_SCHEMA_FILE)
+            assert exc.value.reasons == ("schema_unavailable",)
+        finally:
+            load_schema.cache_clear()
+
+    def test_built_wheel_ships_and_resolves_schemas(self, tmp_path):
+        """Build a wheel from a minimal source copy and load schemas from it.
+
+        Uses an isolated build (pip fetches setuptools). Skips only when the
+        build backend cannot be obtained offline; any other failure fails.
+        """
+        src = tmp_path / "src"
+        src.mkdir()
+        shutil.copy2(REPO_ROOT / "pyproject.toml", src / "pyproject.toml")
+        shutil.copy2(REPO_ROOT / "README.md", src / "README.md")
+        shutil.copytree(
+            REPO_ROOT / "mneme", src / "mneme",
+            ignore=shutil.ignore_patterns("__pycache__", "*.pyc"),
+        )
+        out = tmp_path / "wheel"
+        proc = subprocess.run(
+            [sys.executable, "-m", "pip", "wheel", str(src), "--no-deps",
+             "--disable-pip-version-check", "-q", "-w", str(out)],
+            capture_output=True, text=True, timeout=600, check=False,
+        )
+        if proc.returncode != 0:
+            combined = (proc.stdout + proc.stderr).lower()
+            if any(marker in combined for marker in _OFFLINE_MARKERS):
+                pytest.skip(f"wheel build tooling unavailable: {combined[-300:]}")
+            pytest.fail(f"pip wheel failed: {proc.stdout} {proc.stderr}")
+        wheels = list(out.glob("mneme_hq-*.whl"))
+        assert len(wheels) == 1, wheels
+        with zipfile.ZipFile(wheels[0]) as zf:
+            names = set(zf.namelist())
+            for name in SCHEMA_FILES:
+                member = f"mneme/open_architecture/schema/{name}"
+                assert member in names, sorted(n for n in names if "open_architecture" in n)
+                assert zf.read(member) == (DOCS_SCHEMA_DIR / name).read_bytes()
+            installed = tmp_path / "installed"
+            zf.extractall(installed)
+
+        probe = "; ".join([
+            "import mneme, pathlib, sys",
+            "from mneme.open_architecture.publication import load_schema",
+            "root = pathlib.Path(sys.argv[1]).resolve()",
+            "assert pathlib.Path(mneme.__file__).resolve().is_relative_to(root), mneme.__file__",
+            f"[load_schema(n) for n in {list(SCHEMA_FILES)!r}]",
+            "print('ok')",
+        ])
+        env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
+        env["PYTHONPATH"] = str(installed)
+        run = subprocess.run(
+            [sys.executable, "-P", "-c", probe, str(installed)],
+            capture_output=True, text=True, cwd=tmp_path, env=env, timeout=120, check=False,
+        )
+        assert run.returncode == 0 and run.stdout.strip() == "ok", run.stderr

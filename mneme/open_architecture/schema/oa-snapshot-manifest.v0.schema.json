@@ -1,0 +1,109 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mnemehq.com/schema/open-architecture/oa-snapshot-manifest.v0.schema.json",
+  "title": "OA-MVP Snapshot Manifest v0",
+  "description": "Immutable, versioned snapshot manifest for one approved OA-MVP profile. The owner approves profile_sha256; snapshot_digest then seals the manifest including the approval. See docs/research/open-architecture/oa-mvp-publication-contract.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "snapshot_id",
+    "profile_slug",
+    "profile_version",
+    "parent_snapshot_digest",
+    "profile_sha256",
+    "approved_public_source_refs",
+    "exclusions",
+    "license_attribution",
+    "approval",
+    "publication_purpose",
+    "cohort_declaration",
+    "synthetic",
+    "snapshot_digest"
+  ],
+  "properties": {
+    "schema_version": { "const": "oa-snapshot-manifest/0.1" },
+    "snapshot_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*@v[1-9][0-9]*$"
+    },
+    "profile_slug": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+    "profile_version": { "type": "integer", "minimum": 1 },
+    "parent_snapshot_digest": {
+      "anyOf": [{ "$ref": "#/$defs/sha256" }, { "type": "null" }]
+    },
+    "profile_sha256": { "$ref": "#/$defs/sha256" },
+    "approved_public_source_refs": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/approvedSourceRef" }
+    },
+    "exclusions": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/nonEmptyString" }
+    },
+    "license_attribution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["basis", "attribution_text"],
+      "properties": {
+        "basis": { "$ref": "#/$defs/nonEmptyString" },
+        "attribution_text": { "$ref": "#/$defs/nonEmptyString" }
+      }
+    },
+    "approval": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["approval_ref", "approved_by", "approval_date", "approved_profile_sha256"],
+      "properties": {
+        "approval_ref": { "$ref": "#/$defs/nonEmptyString" },
+        "approved_by": { "$ref": "#/$defs/nonEmptyString" },
+        "approval_date": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "format": "date"
+        },
+        "approved_profile_sha256": { "$ref": "#/$defs/sha256" }
+      }
+    },
+    "publication_purpose": { "const": "exploratory_architecture_profile" },
+    "cohort_declaration": { "const": "disclosed_excluded_from_blind_efficacy" },
+    "synthetic": { "type": "boolean" },
+    "snapshot_digest": { "$ref": "#/$defs/sha256" }
+  },
+  "if": {
+    "properties": { "profile_version": { "const": 1 } },
+    "required": ["profile_version"]
+  },
+  "then": { "properties": { "parent_snapshot_digest": { "type": "null" } } },
+  "else": { "properties": { "parent_snapshot_digest": { "$ref": "#/$defs/sha256" } } },
+  "$defs": {
+    "nonEmptyString": { "type": "string", "minLength": 1 },
+    "sha256": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+    "repoPath": {
+      "type": "string",
+      "pattern": "^(?!\\.\\.?(/|$))(?!.*/\\.\\.?(/|$))[^/\\\\\\x00-\\x1f\\x7f]+(/[^/\\\\\\x00-\\x1f\\x7f]+)*$"
+    },
+    "approvedSourceRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["repository", "commit_sha", "license", "license_ref"],
+      "properties": {
+        "repository": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9-]+/(?!\\.\\.?$)[A-Za-z0-9._-]+$"
+        },
+        "commit_sha": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+        "license": {
+          "type": ["string", "null"],
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9.+-]*$"
+        },
+        "license_ref": {
+          "anyOf": [{ "$ref": "#/$defs/repoPath" }, { "type": "null" }]
+        }
+      }
+    }
+  }
+}
