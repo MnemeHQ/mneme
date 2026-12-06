@@ -1,0 +1,228 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mnemehq.com/schema/open-architecture/oa-profile.v0.schema.json",
+  "title": "OA-MVP Publication-Only Architecture Profile v0",
+  "description": "Exploratory, publication-only research profile. Not a Core runtime capability, not canonical authority, not benchmark gold. Independent validation is deferred. See docs/research/open-architecture/oa-mvp-publication-contract.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "project_slug",
+    "project_name",
+    "upstream_url",
+    "summary",
+    "reviewed_at",
+    "methodology_version",
+    "independent_validation",
+    "source_revisions",
+    "decisions",
+    "components",
+    "relationships",
+    "controls",
+    "evidence",
+    "limitations"
+  ],
+  "properties": {
+    "schema_version": { "const": "oa-profile/0.1" },
+    "project_slug": { "$ref": "#/$defs/slug" },
+    "project_name": { "$ref": "#/$defs/nonEmptyString" },
+    "upstream_url": {
+      "type": "string",
+      "pattern": "^https://github\\.com/[A-Za-z0-9-]+/(?!\\.\\.?$)[A-Za-z0-9._-]+$"
+    },
+    "summary": { "$ref": "#/$defs/nonEmptyString" },
+    "reviewed_at": { "$ref": "#/$defs/date" },
+    "methodology_version": { "$ref": "#/$defs/nonEmptyString" },
+    "independent_validation": { "const": "deferred" },
+    "source_revisions": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/sourceRevision" }
+    },
+    "decisions": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/decision" }
+    },
+    "components": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/component" }
+    },
+    "relationships": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/relationship" }
+    },
+    "controls": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/control" }
+    },
+    "evidence": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/evidence" }
+    },
+    "limitations": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "$ref": "#/$defs/nonEmptyString" }
+    }
+  },
+  "$defs": {
+    "nonEmptyString": { "type": "string", "minLength": 1 },
+    "nullableNonEmptyString": {
+      "description": "A non-empty string, or null meaning 'unknown, not invented'. Null is never a negative claim about the project.",
+      "type": ["string", "null"],
+      "minLength": 1
+    },
+    "slug": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$" },
+    "date": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "format": "date" },
+    "repository": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9-]+/(?!\\.\\.?$)[A-Za-z0-9._-]+$"
+    },
+    "commitSha": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+    "sha256": { "type": "string", "pattern": "^sha256:[0-9a-f]{64}$" },
+    "repoPath": {
+      "description": "Repo-relative POSIX path: no leading '/', no backslash, no empty, '.' or '..' segment, no control characters. Other characters are allowed and percent-encoded when a link is derived.",
+      "type": "string",
+      "pattern": "^(?!\\.\\.?(/|$))(?!.*/\\.\\.?(/|$))[^/\\\\\\x00-\\x1f\\x7f]+(/[^/\\\\\\x00-\\x1f\\x7f]+)*$"
+    },
+    "evidenceIds": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "type": "string", "pattern": "^ev-[a-z0-9][a-z0-9-]*$" }
+    },
+    "sourceRevision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["repository", "commit_sha", "license", "license_ref"],
+      "properties": {
+        "repository": { "$ref": "#/$defs/repository" },
+        "commit_sha": { "$ref": "#/$defs/commitSha" },
+        "license": {
+          "description": "SPDX licence identifier, or explicit null (allowed in schema-valid drafts; fails the publish gate).",
+          "type": ["string", "null"],
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9.+-]*$"
+        },
+        "license_ref": {
+          "description": "Path of the licence file at commit_sha, or explicit null (allowed in schema-valid drafts; fails the publish gate).",
+          "anyOf": [{ "$ref": "#/$defs/repoPath" }, { "type": "null" }]
+        }
+      }
+    },
+    "decision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "title",
+        "statement",
+        "rationale",
+        "scope",
+        "lifecycle",
+        "interpretation",
+        "review_status",
+        "evidence_ids",
+        "limitations"
+      ],
+      "properties": {
+        "id": { "type": "string", "pattern": "^dec-[a-z0-9][a-z0-9-]*$" },
+        "title": { "$ref": "#/$defs/nonEmptyString" },
+        "statement": { "$ref": "#/$defs/nonEmptyString" },
+        "rationale": { "$ref": "#/$defs/nullableNonEmptyString" },
+        "scope": { "$ref": "#/$defs/nullableNonEmptyString" },
+        "lifecycle": { "$ref": "#/$defs/nullableNonEmptyString" },
+        "interpretation": { "enum": ["documented", "inferred"] },
+        "review_status": {
+          "enum": [
+            "unreviewed",
+            "mneme_reviewed",
+            "maintainer_confirmed",
+            "maintainer_corrected",
+            "disputed"
+          ]
+        },
+        "maintainer_consent_ref": {
+          "description": "Opaque reference to a consent record scoped to this decision id and this profile version. Required iff review_status is maintainer_*; forbidden otherwise.",
+          "$ref": "#/$defs/nonEmptyString"
+        },
+        "evidence_ids": { "$ref": "#/$defs/evidenceIds" },
+        "limitations": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/nonEmptyString" }
+        }
+      },
+      "if": {
+        "properties": {
+          "review_status": { "enum": ["maintainer_confirmed", "maintainer_corrected"] }
+        },
+        "required": ["review_status"]
+      },
+      "then": { "required": ["maintainer_consent_ref"] },
+      "else": { "not": { "required": ["maintainer_consent_ref"] } }
+    },
+    "component": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "description", "evidence_ids"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^cmp-[a-z0-9][a-z0-9-]*$" },
+        "name": { "$ref": "#/$defs/nonEmptyString" },
+        "description": { "$ref": "#/$defs/nonEmptyString" },
+        "evidence_ids": { "$ref": "#/$defs/evidenceIds" }
+      }
+    },
+    "relationship": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["from", "to", "kind", "evidence_ids"],
+      "properties": {
+        "from": { "type": "string", "pattern": "^cmp-[a-z0-9][a-z0-9-]*$" },
+        "to": { "type": "string", "pattern": "^cmp-[a-z0-9][a-z0-9-]*$" },
+        "kind": {
+          "description": "Descriptive label of what the cited evidence states. Not an ontology enum.",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$"
+        },
+        "evidence_ids": { "$ref": "#/$defs/evidenceIds" }
+      }
+    },
+    "control": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "description", "status", "evidence_ids"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^ctl-[a-z0-9][a-z0-9-]*$" },
+        "description": { "$ref": "#/$defs/nonEmptyString" },
+        "status": {
+          "description": "observed: the cited evidence shows the mechanism exists at the pinned revision. candidate: suggested by the evidence, not confirmed. Neither is enforcement proof or a coverage claim.",
+          "enum": ["observed", "candidate"]
+        },
+        "evidence_ids": { "$ref": "#/$defs/evidenceIds" }
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "repository",
+        "commit_sha",
+        "path",
+        "start_line",
+        "end_line",
+        "content_sha256"
+      ],
+      "properties": {
+        "id": { "type": "string", "pattern": "^ev-[a-z0-9][a-z0-9-]*$" },
+        "repository": { "$ref": "#/$defs/repository" },
+        "commit_sha": { "$ref": "#/$defs/commitSha" },
+        "path": { "$ref": "#/$defs/repoPath" },
+        "start_line": { "type": "integer", "minimum": 1 },
+        "end_line": { "type": "integer", "minimum": 1 },
+        "content_sha256": { "$ref": "#/$defs/sha256" }
+      }
+    }
+  }
+}

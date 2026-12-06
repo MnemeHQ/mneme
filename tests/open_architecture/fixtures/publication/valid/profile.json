@@ -1,0 +1,121 @@
+{
+  "schema_version": "oa-profile/0.1",
+  "project_slug": "synthetic-example",
+  "project_name": "Synthetic Example (fixture)",
+  "upstream_url": "https://github.com/example/synthetic-architecture",
+  "summary": "Synthetic fixture profile for the OA-MVP publication contract tests. Not a real project.",
+  "reviewed_at": "2026-12-04",
+  "methodology_version": "oa-mvp-method/0.1-synthetic",
+  "independent_validation": "deferred",
+  "source_revisions": [
+    {
+      "repository": "example/synthetic-architecture",
+      "commit_sha": "0a5f1c7e0a5f1c7e0a5f1c7e0a5f1c7e0a5f1c7e",
+      "license": "MIT",
+      "license_ref": "LICENSE"
+    }
+  ],
+  "decisions": [
+    {
+      "id": "dec-storage-through-adapter",
+      "title": "Store records only through the storage adapter",
+      "statement": "The example service stores records only through the storage adapter module.",
+      "rationale": "So that the storage engine can be replaced in one place.",
+      "scope": null,
+      "lifecycle": "Accepted",
+      "interpretation": "documented",
+      "review_status": "unreviewed",
+      "evidence_ids": [
+        "ev-adr-storage-adapter"
+      ],
+      "limitations": []
+    },
+    {
+      "id": "dec-web-calls-service",
+      "title": "Web layer depends on the service layer, not persistence",
+      "statement": "Web layer code reaches stored data through the service layer.",
+      "rationale": null,
+      "scope": "web layer",
+      "lifecycle": null,
+      "interpretation": "inferred",
+      "review_status": "mneme_reviewed",
+      "evidence_ids": [
+        "ev-adr-web-layer"
+      ],
+      "limitations": [
+        "Inferred from one sentence; no code was inspected."
+      ]
+    }
+  ],
+  "components": [
+    {
+      "id": "cmp-web-layer",
+      "name": "Web layer",
+      "description": "Request-facing layer named in the synthetic ADR.",
+      "evidence_ids": [
+        "ev-adr-web-layer"
+      ]
+    },
+    {
+      "id": "cmp-service-layer",
+      "name": "Service layer",
+      "description": "Layer the web layer calls, per the synthetic ADR.",
+      "evidence_ids": [
+        "ev-adr-web-layer"
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "from": "cmp-web-layer",
+      "to": "cmp-service-layer",
+      "kind": "calls",
+      "evidence_ids": [
+        "ev-adr-web-layer"
+      ]
+    }
+  ],
+  "controls": [
+    {
+      "id": "ctl-no-db-in-web",
+      "description": "A lint rule flags direct database imports in the web layer.",
+      "status": "observed",
+      "evidence_ids": [
+        "ev-adr-lint-rule"
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "id": "ev-adr-storage-adapter",
+      "repository": "example/synthetic-architecture",
+      "commit_sha": "0a5f1c7e0a5f1c7e0a5f1c7e0a5f1c7e0a5f1c7e",
+      "path": "docs/adr/0001-example.md",
+      "start_line": 1,
+      "end_line": 11,
+      "content_sha256": "sha256:a3f1d9bb9484b192bbca75d7dcee5f385368a9a55017aa0e52d1c19c05e53c3b"
+    },
+    {
+      "id": "ev-adr-web-layer",
+      "repository": "example/synthetic-architecture",
+      "commit_sha": "0a5f1c7e0a5f1c7e0a5f1c7e0a5f1c7e0a5f1c7e",
+      "path": "docs/adr/0001-example.md",
+      "start_line": 12,
+      "end_line": 12,
+      "content_sha256": "sha256:50134ad4cadd56ce1a12e3bfce8f006bc04367ce17ef7d6356d46abb4017e336"
+    },
+    {
+      "id": "ev-adr-lint-rule",
+      "repository": "example/synthetic-architecture",
+      "commit_sha": "0a5f1c7e0a5f1c7e0a5f1c7e0a5f1c7e0a5f1c7e",
+      "path": "docs/adr/0001-example.md",
+      "start_line": 14,
+      "end_line": 16,
+      "content_sha256": "sha256:cdc719bea1ab126451b7cc4e1e7ceb7a201447a971342b47fae7f7c71f22f3a3"
+    }
+  ],
+  "limitations": [
+    "Synthetic fixture; no real project was analysed.",
+    "Independent validation is deferred."
+  ]
+}
