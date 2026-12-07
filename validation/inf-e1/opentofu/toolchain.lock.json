@@ -1,0 +1,50 @@
+{
+  "schema": "mneme.inf-e1.opentofu.toolchain-lock/v0",
+  "producer": "opentofu",
+  "tofu": {
+    "version": "1.13.11",
+    "release_tag": "v1.13.11",
+    "windows_amd64": {
+      "archive_sha256": "69c12bbd6b32a1f65bf7450a81085beae105ba40a06fc9d71f3009eac91182f0",
+      "binary_sha256": "684235b9e2000c30223d163d5f298eebc42833da3ebc09bd8ce588c45d0beb22"
+    },
+    "linux_amd64": {
+      "archive_sha256": "3bbd03884e96daa05e11c94ae3d785ba4506d945993c636868eb9b847e3298ba",
+      "binary_sha256": "932936976b1de05f122dd3ead932364280a1078d0cc960345646d3656c9251a6"
+    }
+  },
+  "aws_provider": {
+    "source": "registry.terraform.io/hashicorp/aws",
+    "version": "6.74.0",
+    "protocol": "5.0",
+    "windows_amd64": {
+      "archive_sha256": "97b47a55644fc2ca4f53d0e277f6d8d3a3bb7279734185740580aba7de28ff29"
+    },
+    "linux_amd64": {
+      "archive_sha256": "2ede1946c7da024987f949000b07c274f81b387f994ab694f788721f338dd345",
+      "binary_sha256": "61f7c36911b0deb184384413a86dbc80ad610689bb2a98ebb0771bf6a65c42dd"
+    },
+    "lock_file_sha256": "41e79c82cd0223c124ebaeb8b6a5b905b1fcd0bcb2e707db174c2231d8226303"
+  },
+  "opa": {
+    "version": "1.23.0",
+    "windows_amd64": {
+      "sha256": "ceac79fc9f9ee73a27429e8f291f8841d6638768db2e93be2bab277f5fdfaf1c"
+    },
+    "linux_amd64": {
+      "sha256": "e017efe78c61f66c2a242b8493ddad9a94dd704d839cb806a857d7cdfed41ee5"
+    }
+  },
+  "plan_format_version": "1.2",
+  "isolation": {
+    "container_runtime": "docker",
+    "container_image": "python@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016",
+    "network_mode": "none",
+    "read_only_rootfs": true
+  },
+  "notes": [
+    "Pins are inherited from the OT1.1-S0-A1/A2 bootstrap and G0 verification records.",
+    "No binary is copied into the repository; hashes are verified at run time.",
+    "Genuine plan generation and OPA evaluation require OT2.2 authorization."
+  ]
+}
