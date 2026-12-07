@@ -213,6 +213,7 @@ GATE_BENCHMARK_UNIT_PATHS: tuple[str, ...] = (
     "tests/open_architecture/test_stage_c_closure.py",
     "tests/open_architecture/test_batch_01_closure.py",
     "tests/open_architecture/test_publication_contract.py",
+    "tests/open_architecture/test_publication_malformed_inputs.py",
 )
 
 GATE_SHIPPED_PATHS: tuple[str, ...] = (
