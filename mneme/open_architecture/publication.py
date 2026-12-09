@@ -274,6 +274,24 @@ def _nonempty_str(value: Any) -> bool:
     return isinstance(value, str) and value.strip() != ""
 
 
+def _scalar_key(value: Any) -> Any:
+    """``value`` if it is a JSON scalar, else a fresh object that equals nothing.
+
+    Semantic checks run even when schema validation has already failed, so a
+    field may hold a list or object. Such a value must never reach a set or
+    dict key (``TypeError: unhashable type``) and must never match anything:
+    the schema failure is already reported.
+    """
+    if value is None or isinstance(value, (str, int, float)):
+        return value
+    return object()
+
+
+def _source_key(item: dict[str, Any]) -> tuple[Any, Any]:
+    """Hashable ``(repository, commit_sha)`` pair; malformed parts match nothing."""
+    return (_scalar_key(item.get("repository")), _scalar_key(item.get("commit_sha")))
+
+
 # ── Profile validation ──────────────────────────────────────────────────────
 
 
@@ -332,10 +350,10 @@ def _profile_semantic_reasons(profile: dict[str, Any]) -> tuple[set[str], list[s
             reasons.add("self_relationship")
             details.append(f"self relationship on {src!r}")
         for end in (src, dst):
-            if end not in component_ids:
+            if _scalar_key(end) not in component_ids:
                 reasons.add("unknown_relationship_component")
                 details.append(f"relationship endpoint {end!r} is not a component id")
-        triple = (src, dst, kind)
+        triple = (_scalar_key(src), _scalar_key(dst), _scalar_key(kind))
         if triple in triples:
             reasons.add("duplicate_relationship")
             details.append(f"duplicate relationship {triple!r}")
@@ -362,7 +380,7 @@ def _profile_semantic_reasons(profile: dict[str, Any]) -> tuple[set[str], list[s
     # Source revisions are unique; evidence is pinned to one of them.
     pinned: set[tuple[Any, Any]] = set()
     for rev in revisions:
-        key = (rev.get("repository"), rev.get("commit_sha"))
+        key = _source_key(rev)
         if key in pinned:
             reasons.add("duplicate_source_revision")
             details.append(f"duplicate source revision {key!r}")
@@ -373,13 +391,13 @@ def _profile_semantic_reasons(profile: dict[str, Any]) -> tuple[set[str], list[s
         if _is_int(start) and _is_int(end) and end < start:
             reasons.add("invalid_line_span")
             details.append(f"evidence {ev.get('id')!r}: end_line < start_line")
-        if (ev.get("repository"), ev.get("commit_sha")) not in pinned:
+        if _source_key(ev) not in pinned:
             reasons.add("evidence_revision_not_pinned")
             details.append(f"evidence {ev.get('id')!r} is not at a pinned source revision")
 
     # Maintainer consent coupling.
     for dec in decisions:
-        maintainer = dec.get("review_status") in MAINTAINER_REVIEW_STATUSES
+        maintainer = _scalar_key(dec.get("review_status")) in MAINTAINER_REVIEW_STATUSES
         has_consent = "maintainer_consent_ref" in dec
         if maintainer != has_consent:
             reasons.add("maintainer_consent_mismatch")
@@ -473,12 +491,12 @@ def manifest_reasons(manifest: Any, profile: Any) -> tuple[list[str], list[str]]
             details.append("version > 1 requires a sha256 parent_snapshot_digest")
 
     approved_refs = {
-        (ref.get("repository"), ref.get("commit_sha")): ref
+        _source_key(ref): ref
         for ref in _list_of_dicts(manifest.get("approved_public_source_refs"))
     }
     for rev in _list_of_dicts(profile.get("source_revisions")):
         key = (rev.get("repository"), rev.get("commit_sha"))
-        ref = approved_refs.get(key)
+        ref = approved_refs.get(_source_key(rev))
         if ref is None:
             reasons.add("source_revision_not_approved")
             details.append(f"source revision {key!r} is not in approved_public_source_refs")
@@ -718,11 +736,11 @@ def _license_reasons(profile: dict[str, Any], manifest: dict[str, Any]) -> set[s
 
 def _private_source_reasons(profile: dict[str, Any], manifest: dict[str, Any]) -> set[str]:
     approved = _list_of_dicts(manifest.get("approved_public_source_refs"))
-    approved_pairs = {(r.get("repository"), r.get("commit_sha")) for r in approved}
-    approved_repos = {r.get("repository") for r in approved}
+    approved_pairs = {_source_key(r) for r in approved}
+    approved_repos = {r.get("repository") for r in approved if isinstance(r.get("repository"), str)}
     reasons: set[str] = set()
     for rev in _list_of_dicts(profile.get("source_revisions")):
-        if (rev.get("repository"), rev.get("commit_sha")) not in approved_pairs:
+        if _source_key(rev) not in approved_pairs:
             reasons.add("private_source")
     upstream = profile.get("upstream_url")
     if not isinstance(upstream, str):
