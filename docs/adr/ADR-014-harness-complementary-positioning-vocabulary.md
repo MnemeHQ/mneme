@@ -36,10 +36,18 @@ scope: positioning.harness_vocab
 > "engineering decision governance" and left Decision Engineering unlocked
 > (mnemehq-site
 > `docs/site/scope-briefs/2026-10-07-business-type-and-decision-governance.md`).
+>
+> Amended 2026-12-10 (positioning-only): the §5.4 definition of engineering
+> decision governance now says it keeps each decision's intent, risk and
+> accountability explicit, and §5.9 defines the three terms. The existing
+> meaning is kept word for word and ADR-031 is unchanged: the three terms
+> describe what a governed decision's record makes explicit, not DG1 resolver
+> inputs. No category, runtime behaviour, enforcement, schema, freeze or
+> integration-status change is made.
 
 **Status:** Accepted
 **Date:** 2026-05-16
-**Amended:** 2026-09-25 · 2026-11-26
+**Amended:** 2026-09-25 · 2026-11-26 · 2026-12-10
 **Deciders:** Theo Valmis
 
 ---
@@ -240,7 +248,7 @@ evidence and evolution as separate stages) are not canonical.
 | Term | Role |
 |---|---|
 | **Decision Engineering** | The discipline (this section). |
-| **Engineering Decision Governance** | The resulting capability: decisions that govern deterministically and explainably. Its semantics are ADR-031 (DG1), unchanged by this amendment. Completing the stages does not by itself guarantee it. |
+| **Engineering Decision Governance** | The resulting capability: decisions that govern deterministically and explainably, keeping each decision's intent, risk and accountability explicit (§5.9). Its semantics are ADR-031 (DG1), unchanged by this amendment. Completing the stages does not by itself guarantee it. |
 | **The decision and control layer for agentic software development** | Mneme's commercial category, per ADR-001. Unchanged. |
 | **Architectural Drift Prevention** | The first use case (ADR-001, ADR-013). |
 | **Mneme** | Implements supported aspects of the discipline, starting with architectural decisions (§5.6). |
@@ -248,7 +256,9 @@ evidence and evolution as separate stages) are not canonical.
 Write that Decision Engineering produces engineering decision governance,
 never the reverse, and never treat the two terms as synonyms. Engineering
 decision governance keeps the meaning ADR-031 gives decision governance:
-effective resolution, governance change and evidence identity.
+effective resolution, governance change and evidence identity, keeping each
+decision's intent, risk and accountability explicit (amended 2026-12-10,
+§5.9).
 
 #### 5.5 Position among disciplines
 
@@ -312,6 +322,59 @@ freeze, enforcement, retrieval, schema or integration-status change. The §1
 layer names and order, the §2 framing, the §3 prohibitions, the §4
 compliance rule, ADR-013 and ADR-031 are unchanged.
 
+#### 5.9 Intent, risk and accountability (amendment 2026-12-10)
+
+Engineering decision governance keeps each decision's intent, risk and
+accountability explicit. The site's definition sentence (mnemehq-site
+`PUBLISHING.md`, under ADR-016) gains the same closing clause and keeps the
+rest word for word:
+
+> Engineering decision governance is the system that determines which
+> engineering decisions govern a given change, why, and with what evidence,
+> keeping each decision's intent, risk and accountability explicit.
+
+The three terms mean:
+
+- **Intent** — why the decision was made (its rationale) and, separately,
+  how firmly it is worded. Firmness is the statement-intent classification of
+  ADR-026 and ADR-028 (prescriptive, advisory, neutral); rationale is what the
+  decision's record states. The two are distinct and must not be merged.
+- **Risk** — the decision's stated consequences and its enforcement
+  potential: what its record says follows from following or breaking it, and
+  how much of it can be protected deterministically (ADR-026 tier semantics
+  and Mneme Potential). It is not a risk score: no risk field or risk
+  calculation ships in Core.
+- **Accountability** — authority and provenance: who decided and who answers
+  for the decision. Acceptance follows ADR-027, and precedence and
+  supersession follow ADR-031. Recorded identities are claims, not
+  authenticated principals (§5.3); RBAC, SSO, directory and enterprise-policy
+  authority sit outside DG1 (ADR-031 §6 and non-goals).
+
+**Relation to ADR-031.** ADR-031 defines decision governance semantics
+(effective resolution, governance change and evidence identity) and is
+unchanged. Intent, risk and accountability are properties the governed
+decision's record makes explicit and that those outputs can explain. They
+are not DG1 resolver inputs and they add no `GovernanceContext` field,
+precedence rule or trace cause. No DG1 answer may depend on them beyond what
+ADR-031 already defines.
+
+**Authority boundary.** Profile pages and Open Architecture surfaces
+(including the O1A research harness and its exports) describe decisions;
+they never confer authority on them. Research candidates are not promoted
+into the canonical Decision Index or DecisionProposal authority
+(`docs/architecture/README.md`, research boundary).
+
+**Claims.** Surfaces that use the three terms follow ADR-001 Claim Levels
+and §5.6: they name what the record and the shipped capabilities make
+explicit, and they do not imply a risk score, authenticated accountability
+or enforcement that does not ship.
+
+**What this amendment does not change.** ADR-001's category line ("the
+decision and control layer for agentic software development"), ADR-031
+semantics, enforcement behaviour, retrieval, schema, the Layer 1 freeze and
+integration status are unchanged, as are §1 to §5.8 except the §5.4
+definition clause.
+
 ---
 
 ## Consequences
@@ -349,7 +412,12 @@ compliance rule, ADR-013 and ADR-031 are unchanged.
   New variants must conform to the prohibitions in §3 above.
 - **ADR-031** — Decision Governance Semantics (DG1). §5 names engineering
   decision governance as the capability that Decision Engineering produces
-  and takes its semantics from ADR-031 unchanged.
+  and takes its semantics from ADR-031 unchanged. §5.9 (2026-12-10) names
+  intent, risk and accountability as what that capability keeps explicit,
+  without adding resolver inputs.
+- **ADR-026, ADR-027, ADR-028** — statement-intent firmness and enforcement
+  potential (ADR-026, ADR-028) and the acceptance authority path (ADR-027)
+  that §5.9 cites for intent, risk and accountability.
 - **ADR-025** — Trusted Test Execution Attestation (Proposed). §5 keeps
   Verify to conformance and makes no attestation claim.
 - `docs/plans/2026-05-16-wave-2-ontology-followups.md` — the Wave 2 plan
