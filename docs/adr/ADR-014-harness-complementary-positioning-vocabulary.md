@@ -43,7 +43,9 @@ scope: positioning.harness_vocab
 > meaning is kept word for word and ADR-031 is unchanged: the three terms
 > describe what a governed decision's record makes explicit, not DG1 resolver
 > inputs. No category, runtime behaviour, enforcement, schema, freeze or
-> integration-status change is made.
+> integration-status change is made. This is a positioning-only amendment to
+> an accepted ADR: it adds no implementation, schema, resolver input,
+> precedence rule or enforcement behaviour.
 
 **Status:** Accepted
 **Date:** 2026-05-16
@@ -336,8 +338,14 @@ rest word for word:
 The three terms mean:
 
 - **Intent** — why the decision was made (its rationale) and, separately,
-  how firmly it is worded. Firmness is the statement-intent classification of
-  ADR-026 and ADR-028 (prescriptive, advisory, neutral); rationale is what the
+  how firmly it is worded. Firmness is the statement-intent classification
+  that ADR-026 originates (Decision, "Intent classification"): advisory
+  wording marks a statement guidance, unequivocal prescriptive wording is
+  deterministic, and absent markers default to Guidance. ADR-028 is cited
+  only for its operational boundary: the supported public API
+  `assess_decision_intent`, which returns ADR-026's verdict with precedence
+  applied as `prescriptive`, `advisory` or `neutral`, from text only,
+  deterministically and without side effects. Rationale is what the
   decision's record states. The two are distinct and must not be merged.
 - **Risk** — risk context: the consequences and risks the decision's own
   record states, meaning what it says follows from following or breaking the
@@ -423,10 +431,11 @@ definition clause.
   and takes its semantics from ADR-031 unchanged. §5.9 (2026-12-10) names
   intent, risk and accountability as what that capability keeps explicit,
   without adding resolver inputs.
-- **ADR-026, ADR-027, ADR-028** — statement-intent firmness (ADR-026,
-  ADR-028), enforcement feasibility (ADR-026), which §5.9 keeps distinct from
-  risk context, and the acceptance path (ADR-027) that §5.9 cites for
-  recorded accountability.
+- **ADR-026, ADR-027, ADR-028** — statement-intent classification and
+  enforcement feasibility (ADR-026), which §5.9 keeps distinct from risk
+  context; the public `assess_decision_intent` boundary that exposes
+  ADR-026's verdict (ADR-028); and the acceptance path (ADR-027) that §5.9
+  cites for recorded accountability.
 - **ADR-025** — Trusted Test Execution Attestation (Proposed). §5 keeps
   Verify to conformance and makes no attestation claim.
 - `docs/plans/2026-05-16-wave-2-ontology-followups.md` — the Wave 2 plan
