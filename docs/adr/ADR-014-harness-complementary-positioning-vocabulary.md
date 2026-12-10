@@ -339,16 +339,23 @@ The three terms mean:
   how firmly it is worded. Firmness is the statement-intent classification of
   ADR-026 and ADR-028 (prescriptive, advisory, neutral); rationale is what the
   decision's record states. The two are distinct and must not be merged.
-- **Risk** — the decision's stated consequences and its enforcement
-  potential: what its record says follows from following or breaking it, and
-  how much of it can be protected deterministically (ADR-026 tier semantics
-  and Mneme Potential). It is not a risk score: no risk field or risk
-  calculation ships in Core.
-- **Accountability** — authority and provenance: who decided and who answers
-  for the decision. Acceptance follows ADR-027, and precedence and
-  supersession follow ADR-031. Recorded identities are claims, not
-  authenticated principals (§5.3); RBAC, SSO, directory and enterprise-policy
-  authority sit outside DG1 (ADR-031 §6 and non-goals).
+- **Risk** — risk context: the consequences and risks the decision's own
+  record states, meaning what it says follows from following or breaking the
+  decision. Risk context is distinct from enforcement feasibility, which is
+  whether the decision can be checked deterministically (ADR-026 tier
+  semantics and Mneme Potential). Enforcement feasibility describes how a
+  decision can be checked; it does not establish the likelihood or impact of
+  violating it. Mneme does not perform risk assessment, risk scoring, or
+  likelihood or impact estimation: no risk field or risk calculation ships in
+  Core.
+- **Accountability** — the recorded decision authority, ownership and
+  provenance, including who is identified as having accepted the decision.
+  These records preserve accountability claims without independently
+  authenticating the people or organizations involved. Acceptance follows
+  ADR-027, and precedence and supersession follow ADR-031. Recorded
+  identities are claims, not authenticated principals (§5.3); RBAC, SSO,
+  directory and enterprise-policy authority sit outside DG1 (ADR-031 §6 and
+  non-goals).
 
 **Relation to ADR-031.** ADR-031 defines decision governance semantics
 (effective resolution, governance change and evidence identity) and is
@@ -366,8 +373,9 @@ into the canonical Decision Index or DecisionProposal authority
 
 **Claims.** Surfaces that use the three terms follow ADR-001 Claim Levels
 and §5.6: they name what the record and the shipped capabilities make
-explicit, and they do not imply a risk score, authenticated accountability
-or enforcement that does not ship.
+explicit, and they do not imply risk assessment or a risk score, treat
+enforcement feasibility as a measure of risk, imply authenticated or verified
+accountability, or imply enforcement that does not ship.
 
 **What this amendment does not change.** ADR-001's category line ("the
 decision and control layer for agentic software development"), ADR-031
@@ -415,9 +423,10 @@ definition clause.
   and takes its semantics from ADR-031 unchanged. §5.9 (2026-12-10) names
   intent, risk and accountability as what that capability keeps explicit,
   without adding resolver inputs.
-- **ADR-026, ADR-027, ADR-028** — statement-intent firmness and enforcement
-  potential (ADR-026, ADR-028) and the acceptance authority path (ADR-027)
-  that §5.9 cites for intent, risk and accountability.
+- **ADR-026, ADR-027, ADR-028** — statement-intent firmness (ADR-026,
+  ADR-028), enforcement feasibility (ADR-026), which §5.9 keeps distinct from
+  risk context, and the acceptance path (ADR-027) that §5.9 cites for
+  recorded accountability.
 - **ADR-025** — Trusted Test Execution Attestation (Proposed). §5 keeps
   Verify to conformance and makes no attestation claim.
 - `docs/plans/2026-05-16-wave-2-ontology-followups.md` — the Wave 2 plan
