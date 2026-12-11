@@ -547,3 +547,209 @@ class TestBaselineIntegrity:
         d = ss.compute_session_delta(repo, base)
         assert "shy.txt" not in d.new
         assert "not evaluated" in d.skipped.get("shy.txt", "")
+
+
+class TestNonBlockingNoteLoop:
+    """A non-blocking Stop note must not re-prompt the agent in a loop.
+
+    Stop ``hookSpecificOutput.additionalContext`` continues the turn, and the
+    harness resets its consecutive-continuation cap whenever a tool runs. An
+    unchanged degraded-but-permit note therefore reaches the agent once; any
+    repeat (or any note on a stop_hook_active turn) goes to the user via
+    ``systemMessage``, which does not continue the turn. Trusted blocking
+    verdicts are unaffected.
+    """
+
+    @staticmethod
+    def _unevaluated_note_setup(repo):
+        assert _run(_session_start(repo))[0] == 0
+        from mneme.integrations.claude_code import session_state as ss
+
+        big = repo / "huge_generated.txt"
+        big.write_text("x\n" * (ss.MAX_FILE_BYTES // 2 + 5), encoding="utf-8")
+
+    def test_repeated_stop_with_same_note_does_not_reprompt(self, repo):
+        self._unevaluated_note_setup(repo)
+        first = json.loads(_run(_stop_event(repo))[2])
+        assert "huge_generated.txt" in first["hookSpecificOutput"]["additionalContext"]
+        # A tool call in between resets the harness cap, so stop_hook_active
+        # can be false again: the same note must still not continue the turn.
+        for active in (False, True, False):
+            rc, _, out = _run(_stop_event(repo, stop_hook_active=active))
+            assert rc == 0
+            emitted = json.loads(out)
+            assert "hookSpecificOutput" not in emitted
+            assert "decision" not in emitted
+            assert "huge_generated.txt" in emitted["systemMessage"]
+
+    def test_note_on_stop_hook_active_turn_never_continues(self, repo):
+        self._unevaluated_note_setup(repo)
+        rc, _, out = _run(_stop_event(repo, stop_hook_active=True))
+        assert rc == 0
+        emitted = json.loads(out)
+        assert "hookSpecificOutput" not in emitted
+        assert "decision" not in emitted
+        assert "not evaluated" in emitted["systemMessage"]
+
+    def test_changed_note_reaches_agent_again(self, repo):
+        self._unevaluated_note_setup(repo)
+        _run(_stop_event(repo))
+        from mneme.integrations.claude_code import session_state as ss
+
+        (repo / "second_huge.txt").write_text(
+            "y\n" * (ss.MAX_FILE_BYTES // 2 + 5), encoding="utf-8"
+        )
+        emitted = json.loads(_run(_stop_event(repo))[2])
+        assert "second_huge.txt" in emitted["hookSpecificOutput"]["additionalContext"]
+
+    def test_real_violation_still_blocks_after_note_was_delivered(self, repo):
+        self._unevaluated_note_setup(repo)
+        _run(_stop_event(repo))
+        (repo / "storage_db.py").write_text("import psycopg2\n", encoding="utf-8")
+        for active in (False, True):
+            rc, _, out = _run(_stop_event(repo, stop_hook_active=active))
+            assert rc == 0
+            assert json.loads(out)["decision"] == "block"
+
+    def test_repeated_warn_mode_report_does_not_reprompt(self, repo, monkeypatch):
+        monkeypatch.setenv("MNEME_HOOK_MODE", "warn")
+        assert _run(_session_start(repo))[0] == 0
+        (repo / "storage_db.py").write_text("import psycopg2\n", encoding="utf-8")
+        first = json.loads(_run(_stop_event(repo))[2])
+        assert first["hookSpecificOutput"]["additionalContext"]
+        emitted = json.loads(_run(_stop_event(repo))[2])
+        assert "hookSpecificOutput" not in emitted
+        assert "decision" not in emitted
+        assert "psycopg2" in emitted["systemMessage"]
+
+    def test_non_git_note_delivered_once(self, tmp_path, monkeypatch):
+        monkeypatch.setenv("MNEME_SESSION_STATE_DIR", str(tmp_path / "state"))
+        (tmp_path / "state").mkdir()
+        (tmp_path / ".mneme").mkdir()
+        (tmp_path / ".mneme" / "project_memory.json").write_text(
+            FIXTURE.read_text(encoding="utf-8"), encoding="utf-8"
+        )
+        first = json.loads(_run(_stop_event(tmp_path))[2])
+        assert "inactive" in first["hookSpecificOutput"]["additionalContext"]
+        emitted = json.loads(_run(_stop_event(tmp_path))[2])
+        assert "hookSpecificOutput" not in emitted
+        assert "inactive" in emitted["systemMessage"]
+
+
+def _big_new_file(repo, name):
+    from mneme.integrations.claude_code import session_state as ss
+
+    (repo / name).write_text("x\n" * (ss.MAX_FILE_BYTES // 2 + 5), encoding="utf-8")
+
+
+def _assert_user_only(out, needle):
+    emitted = json.loads(out)
+    assert "hookSpecificOutput" not in emitted, "a note must not continue the turn"
+    assert "decision" not in emitted
+    assert needle in emitted["systemMessage"]
+
+
+class TestNoteContinuationBudgetFailClosed:
+    """870-B1/B2: the continuation bound is independent of note content and
+    of ledger health. Any state that cannot be read, trusted or persisted
+    degrades to systemMessage only; it never starts a continuation."""
+
+    def test_distinct_notes_exhaust_budget(self, repo):
+        from mneme.integrations.claude_code import session_state as ss
+
+        assert _run(_session_start(repo))[0] == 0
+        continued = 0
+        for i in range(ss.STOP_NOTE_CONTINUATION_BUDGET + 4):
+            _big_new_file(repo, f"huge_{i}.txt")  # every note text differs
+            emitted = json.loads(_run(_stop_event(repo))[2])
+            if "hookSpecificOutput" in emitted:
+                continued += 1
+            else:
+                assert "not evaluated" in emitted["systemMessage"]
+        assert continued == ss.STOP_NOTE_CONTINUATION_BUDGET
+
+    def test_permission_denied_ledger_write_never_continues(self, repo, monkeypatch):
+        from mneme.integrations.claude_code import session_state as ss
+
+        assert _run(_session_start(repo))[0] == 0
+        _big_new_file(repo, "huge.txt")
+
+        def denied(*a, **k):
+            raise PermissionError("denied")
+
+        monkeypatch.setattr(ss.tempfile, "mkstemp", denied)
+        # Tool-call resets make stop_hook_active false again; still bounded.
+        for active in (False, False, True, False):
+            _assert_user_only(_run(_stop_event(repo, stop_hook_active=active))[2],
+                              "huge.txt")
+
+    def test_failed_atomic_replace_never_continues(self, repo, monkeypatch):
+        from mneme.integrations.claude_code import session_state as ss
+
+        assert _run(_session_start(repo))[0] == 0
+        _big_new_file(repo, "huge.txt")
+        real_replace = ss.os.replace
+
+        def failing_replace(src, dst):
+            if str(dst).endswith(".stop-notes.json"):
+                raise OSError("replace failed")
+            return real_replace(src, dst)
+
+        monkeypatch.setattr(ss.os, "replace", failing_replace)
+        for active in (False, False, False):
+            _assert_user_only(_run(_stop_event(repo, stop_hook_active=active))[2],
+                              "huge.txt")
+        leftovers = [p.name for p in ss.state_dir().iterdir() if ".tmp" in p.name]
+        assert leftovers == [], "failed writes must not leave temp files behind"
+
+    def test_unavailable_state_dir_never_continues(self, repo, monkeypatch, tmp_path):
+        blocker = tmp_path / "not_a_dir"
+        blocker.write_text("file", encoding="utf-8")
+        monkeypatch.setenv("MNEME_SESSION_STATE_DIR", str(blocker))
+        for active in (False, False, False):
+            rc, _, out = _run(_stop_event(repo, stop_hook_active=active))
+            assert rc == 0
+            _assert_user_only(out, "baseline")
+
+    def test_corrupt_ledger_does_not_rearm(self, repo):
+        from mneme.integrations.claude_code import session_state as ss
+
+        assert _run(_session_start(repo))[0] == 0
+        _big_new_file(repo, "huge.txt")
+        ledger = ss.stop_note_ledger_path(repo, "sess-1")
+        ledger.write_text("{ corrupt", encoding="utf-8")
+        for _ in range(3):
+            _assert_user_only(_run(_stop_event(repo))[2], "huge.txt")
+
+    def test_schema_invalid_ledger_does_not_rearm(self, repo):
+        from mneme.integrations.claude_code import session_state as ss
+
+        assert _run(_session_start(repo))[0] == 0
+        _big_new_file(repo, "huge.txt")
+        ledger = ss.stop_note_ledger_path(repo, "sess-1")
+        ledger.write_text(json.dumps({"version": 1, "continuations": -5,
+                                      "seen": []}), encoding="utf-8")
+        _assert_user_only(_run(_stop_event(repo))[2], "huge.txt")
+
+    def test_oversized_ledger_is_not_read(self, repo):
+        from mneme.integrations.claude_code import session_state as ss
+
+        assert _run(_session_start(repo))[0] == 0
+        _big_new_file(repo, "huge.txt")
+        ledger = ss.stop_note_ledger_path(repo, "sess-1")
+        ledger.write_text(" " * (ss.MAX_STOP_NOTE_LEDGER_BYTES + 1), encoding="utf-8")
+        _assert_user_only(_run(_stop_event(repo))[2], "huge.txt")
+
+    def test_blocking_verdict_unaffected_by_exhausted_or_broken_ledger(self, repo):
+        from mneme.integrations.claude_code import session_state as ss
+
+        assert _run(_session_start(repo))[0] == 0
+        ss.stop_note_ledger_path(repo, "sess-1").write_text("{ corrupt",
+                                                            encoding="utf-8")
+        (repo / "storage_db.py").write_text("import psycopg2\n", encoding="utf-8")
+        for active in (False, True, False):
+            assert json.loads(_run(_stop_event(repo, stop_hook_active=active))[2])[
+                "decision"] == "block"
+        (repo / "storage_db.py").write_text("import sqlite3\n", encoding="utf-8")
+        rc, _, out = _run(_stop_event(repo, stop_hook_active=True))
+        assert out.strip() == "", "a verified repair must still allow completion"

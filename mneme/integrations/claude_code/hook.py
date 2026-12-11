@@ -37,9 +37,11 @@ from mneme.integrations.claude_code.session_state import (
     cleanup_stale,
     compute_session_delta,
     enumerate_repo_files,
+    claim_stop_note_continuation,
     load_snapshot,
     save_snapshot,
     snapshot_path,
+    stop_note_ledger_path,
 )
 from mneme.integrations.claude_code.shell_preflight import (
     Classification,
@@ -1665,6 +1667,40 @@ def _emit_stop_feedback(stdout: TextIO, message: str) -> None:
     stdout.write("\n")
 
 
+def _emit_stop_note(
+    stdout: TextIO,
+    message: str,
+    envelope: Dict[str, Any],
+    root: Path,
+) -> None:
+    """Deliver a non-blocking Stop note without creating a re-prompt loop.
+
+    Stop ``additionalContext`` continues the turn, and Claude Code resets its
+    consecutive-continuation cap whenever a tool runs, so a note re-emitted
+    on every Stop can re-prompt the agent indefinitely (e.g. while it waits
+    on background work). A note may continue the turn only when it is not a
+    ``stop_hook_active`` turn AND a unit of the per-session, content-
+    independent continuation budget was durably claimed first. Any missing,
+    exhausted, unreadable or unwritable budget state fails closed to
+    ``systemMessage``: visible to the user, never continuing the turn.
+    Trusted blocking verdicts never use this path.
+    """
+    continue_turn = False
+    if envelope.get("stop_hook_active") is not True:
+        try:
+            ledger = stop_note_ledger_path(
+                root, str(envelope.get("session_id") or "")
+            )
+            continue_turn = claim_stop_note_continuation(ledger, message)
+        except Exception:  # noqa: BLE001 - any ledger fault fails closed
+            continue_turn = False
+    if continue_turn:
+        _emit_stop_feedback(stdout, message)
+        return
+    json.dump({"systemMessage": message}, stdout)
+    stdout.write("\n")
+
+
 def session_start_event(
     envelope: Dict[str, Any],
     stderr: TextIO,
@@ -1827,6 +1863,14 @@ def stop_event(
     blocks only on trusted verdicts over the session delta, so a real repair
     passes on re-evaluation, and Claude Code's documented eight-consecutive-
     block cap bounds any unresolvable case.
+
+    Non-blocking notes (degraded states, warn-mode reports) are different:
+    they carry no verdict to re-check, and Stop ``additionalContext``
+    continues the turn while tool calls reset the harness cap. They go
+    through ``_emit_stop_note``: a small per-session continuation budget,
+    claimed durably before use, never spent on ``stop_hook_active`` turns,
+    and failing closed to ``systemMessage``, so a note can never sustain a
+    re-prompt loop.
     """
     memory = _select_memory(Path(envelope.get("cwd") or "."), selection_note)
     if memory is None:
@@ -1836,10 +1880,12 @@ def stop_event(
 
     files = enumerate_repo_files(root)
     if files is None:
-        _emit_stop_feedback(
+        _emit_stop_note(
             stdout,
             "mneme: not inside a git work tree; the session-delta gate is "
             "inactive for this turn.",
+            envelope,
+            root,
         )
         return 0
 
@@ -1853,27 +1899,33 @@ def stop_event(
             captured = None
             detail = str(e)
         if captured is None:
-            _emit_stop_feedback(
+            _emit_stop_note(
                 stdout,
                 "mneme: no session baseline exists and capture failed "
                 f"({detail or 'repository enumeration failed'}); nothing can "
                 "be attributed to this session this turn.",
+                envelope,
+                root,
             )
             return 0
         try:
             save_snapshot(spath, captured)
         except OSError as e:
-            _emit_stop_feedback(
+            _emit_stop_note(
                 stdout,
                 f"mneme: no session baseline exists and storing one failed "
                 f"({e}); nothing can be attributed to this session this turn.",
+                envelope,
+                root,
             )
             return 0
-        _emit_stop_feedback(
+        _emit_stop_note(
             stdout,
             "mneme: no session baseline was found; captured one now. "
             "Repository mutations made before this point cannot be attributed "
             "to this session and were not evaluated.",
+            envelope,
+            root,
         )
         return 0
 
@@ -1979,10 +2031,12 @@ def stop_event(
 
     if not offenders:
         if notes:
-            _emit_stop_feedback(
+            _emit_stop_note(
                 stdout,
                 "mneme session-delta gate completed with unevaluated "
                 "changes: " + " ".join(notes),
+                envelope,
+                root,
             )
         return 0
 
@@ -1999,7 +2053,7 @@ def stop_event(
     reason_text = "\n".join(parts)
 
     if mode == "warn":
-        _emit_stop_feedback(stdout, reason_text)
+        _emit_stop_note(stdout, reason_text, envelope, root)
         return 0
 
     json.dump({"decision": "block", "reason": reason_text}, stdout)

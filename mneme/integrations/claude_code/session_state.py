@@ -63,6 +63,102 @@ def snapshot_path(root: Path, session_id: str) -> Path:
     )
 
 
+# Non-blocking Stop notes (ADR-021 degraded states, warn-mode reports) may
+# continue the turn at most this many times per session, whatever their
+# text. The bound is content-independent: varying sizes, filenames or reasons
+# cannot re-arm it.
+STOP_NOTE_CONTINUATION_BUDGET = 2
+MAX_STOP_NOTE_LEDGER_BYTES = 4096
+_STOP_NOTE_LEDGER_VERSION = 1
+
+
+def stop_note_ledger_path(root: Path, session_id: str) -> Path:
+    """Per-session continuation budget for non-blocking Stop notes."""
+    snap = snapshot_path(root, session_id)
+    return snap.with_name(snap.stem + ".stop-notes.json")
+
+
+def _note_key(message: str) -> str:
+    return hashlib.sha256(message.encode("utf-8")).hexdigest()
+
+
+def _read_stop_note_ledger(path: Path) -> Optional[dict]:
+    """Untrusted read. A missing ledger is a fresh budget; anything else that
+    is unreadable, oversized or malformed returns None (fail closed)."""
+    try:
+        with open(path, "rb") as fh:
+            raw_bytes = fh.read(MAX_STOP_NOTE_LEDGER_BYTES + 1)
+    except FileNotFoundError:
+        return {"continuations": 0, "seen": []}
+    except OSError:
+        return None
+    if len(raw_bytes) > MAX_STOP_NOTE_LEDGER_BYTES:
+        return None
+    try:
+        raw = json.loads(raw_bytes.decode("utf-8"))
+    except (UnicodeError, ValueError):
+        return None
+    if not isinstance(raw, dict) or raw.get("version") != _STOP_NOTE_LEDGER_VERSION:
+        return None
+    count = raw.get("continuations")
+    seen = raw.get("seen")
+    if (
+        type(count) is not int
+        or not 0 <= count <= STOP_NOTE_CONTINUATION_BUDGET
+        or not isinstance(seen, list)
+        or len(seen) > STOP_NOTE_CONTINUATION_BUDGET
+        or not all(isinstance(k, str) for k in seen)
+    ):
+        return None
+    return {"continuations": count, "seen": seen}
+
+
+def claim_stop_note_continuation(path: Path, message: str) -> bool:
+    """Spend one unit of the session's note-continuation budget.
+
+    True only when the ledger was trusted, ``message`` was not already shown,
+    budget remains, and the spend was durably recorded BEFORE the caller
+    continues the turn. Every other outcome is False, and the caller must
+    then deliver the note without continuing the turn.
+
+    Writes use a unique temp file and an atomic replace, so concurrent Stop
+    hooks can never corrupt the ledger; a lost concurrent increment costs at
+    most one extra continuation per concurrent writer.
+    """
+    state = _read_stop_note_ledger(path)
+    if state is None:
+        return False
+    key = _note_key(message)
+    if key in state["seen"] or state["continuations"] >= STOP_NOTE_CONTINUATION_BUDGET:
+        return False
+    payload = json.dumps(
+        {
+            "version": _STOP_NOTE_LEDGER_VERSION,
+            "continuations": state["continuations"] + 1,
+            "seen": state["seen"] + [key],
+        }
+    )
+    tmp_name: Optional[str] = None
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        fd, tmp_name = tempfile.mkstemp(
+            prefix=path.name + ".", suffix=".tmp", dir=str(path.parent)
+        )
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(payload)
+        os.replace(tmp_name, path)
+        tmp_name = None
+    except OSError:
+        return False
+    finally:
+        if tmp_name is not None:
+            try:
+                os.unlink(tmp_name)
+            except OSError:
+                pass
+    return True
+
+
 def enumerate_repo_files(root: Path) -> Optional[List[str]]:
     """Policy-root-relative POSIX paths of tracked + untracked-not-ignored files.
 
