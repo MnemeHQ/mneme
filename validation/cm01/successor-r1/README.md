@@ -1,6 +1,6 @@
 # CM-01 successor-r1: patched dependency environment
 
-Successor dependency environment for the CM-01 harnesses (M1–M8, P0-F1, P0 cancellation, B0-M). It clears the 11 medium-or-higher Socket repository alerts on the CM-01 npm projects, plus the low Hono advisory, without touching historical evidence. Tracked under MnemeHQ/mneme-growth-ops#157.
+Successor dependency environment for the CM-01 harnesses (M1–M8, P0-F1, P0 cancellation, B0-M). In the successor environment it addresses the 11 npm advisories Socket reports on the CM-01 projects (10 medium or higher, plus the low Hono advisory GHSA-3gg2-335m-rxc6), without touching historical evidence. It is not a repository-wide security clearance: the historical locks still carry the vulnerable versions, and the twelfth alert (Python `opentelemetry-api`) is out of scope. Tracked under MnemeHQ/mneme-growth-ops#157.
 
 ## What changed
 
@@ -28,41 +28,47 @@ Each affected project under `validation/cm01/<project>/` has a successor copy of
 
 ## Replay
 
-`replay.mjs` re-runs each harness with the successor locks, at the harness's own declared baseline commit, in a throwaway detached worktree. It uses a minimal environment that passes no API keys or tokens. It then compares the replay verdict with the tracked historical verdict.
+`replay.mjs` re-runs each harness with the successor locks, at the harness's own declared baseline commit, in a throwaway detached worktree, and compares the fresh verdict with the tracked historical verdict.
 
 ```text
 node validation/cm01/successor-r1/replay.mjs            # all groups
 node validation/cm01/successor-r1/replay.mjs s1a-m      # one group
 ```
 
-| Group | Baseline | Runs |
-|---|---|---|
-| `s1a-m` | `942de7b` | M1–M8 (`npm run mN`) |
-| `p0-f1` | `adf50933` | `run-f1.mjs` + `verify-f1-evidence.mjs` |
-| `p0-cancellation` | `ddeb85e` | `run-cancellation.mjs` + `verify-evidence.mjs` |
-| `b0-benchmark` | `f8591102` | `run-b0m.mjs` + `verify-b0m-evidence.mjs` |
+| Group | Baseline | Runs | Expected harness exit | Expected verifier |
+|---|---|---|---|---|
+| `s1a-m` | `942de7b` | M1–M8 (`npm run mN`) | 0, except M4: 1 | none |
+| `p0-f1` | `adf50933` | `run-f1.mjs` + `verify-f1-evidence.mjs` | 0 | exit 0, VERIFIED, no failed checks |
+| `p0-cancellation` | `ddeb85e` | `run-cancellation.mjs` + `verify-evidence.mjs` | 1 (recorded FAIL) | exit 0, VERIFIED, no failed checks |
+| `b0-benchmark` | `f8591102` | `run-b0m.mjs` + `verify-b0m-evidence.mjs` | 0 | exit 1, BLOCKED, exactly `B0M-ONLY-B0` |
+
+A group is accepted only if all of these hold:
+
+- **Committed inputs only.** The harness overlay comes from `git archive HEAD` and the successor pairs from `git show HEAD:…`. The runner refuses to start if anything under `successor-r1/` other than `evidence/` differs from HEAD. Reports record HEAD, the overlay tree ids, and the git blob id and SHA-256 of every pair applied.
+- **Declared inventory.** Every installed project either has a successor pair or is declared unaffected (`s1a-local`). Each successor project must resolve all four patched packages at or above the floors. Malformed versions fail, and so does any patched package found in an unaffected project.
+- **Fresh evidence.** Each run's historical evidence is deleted from the worktree before the harness starts, except declared inputs (F1's `calibration-100ms*.json` from its separate calibration run). The verdict file must then exist, be newer than the run's start, parse, and carry every summarized field. Reports record the SHA-256 of every evidence file the run produced.
+- **Exit codes.** Each harness must exit with its declared code. A crash, timeout or spawn failure is never read as a recorded FAIL. Each verifier must match its exit code, status and exact failed-check set.
+- **Tree outside the overlay.** Compared with the baseline, it may differ only by the successor pairs applied there, each byte-identical to its committed blob (`node_modules` excluded).
+- **Cleanup.** The worktree and the environment sandbox must both be removed.
 
 **Why each group replays at its own baseline.** The harnesses' M4 guard and declared-baseline checks are tied to those commits. Running from current `main` fails the guard because of later, legitimate ADR-034 M4 work, whatever the dependencies are. The same applies to M4's ADR-9902 checks, which behave differently with the current `mneme` code.
 
-**Expected verifier result for B0.** `verify-b0m-evidence.mjs` check `B0M-ONLY-B0` requires the tree to differ from the baseline only under `b0-benchmark/`. B0 imports the F1 dependency tree, so the successor swaps `p0-f1/package.json` and `p0-f1/package-lock.json`, and that check fails by construction. `replay.mjs` lists it as the one expected failure, and any other failed verifier check fails the replay.
+**Expected verifier result for B0.** `verify-b0m-evidence.mjs` check `B0M-ONLY-B0` requires the tree to differ from the baseline only under `b0-benchmark/`. B0 imports the F1 dependency tree, so the successor swaps `p0-f1/package.json` and `p0-f1/package-lock.json`, and that check fails by construction. The runner accepts it only together with the tree check above: the two F1 files must be the only difference outside `b0-benchmark/` and byte-identical to the committed pair. The historical verifier is unchanged.
 
-**Not replayed:** `verify-b0m-supplemental.mjs` pins the historical B0 and F1 lock digests by design, so under successor locks it fails on those digests and nothing else.
+**Not replayed:** `verify-b0m-supplemental.mjs` pins the historical B0 and F1 lock digests by design, so under successor locks it fails on those digests and nothing else. Full successor verification of the supplemental raw-transport evidence is therefore not claimed.
 
-## Result (2026-12-11, Windows, Node 24.13.1, Python 3.12.10)
+## Execution boundary
 
-| Group | Verdict parity | Verifier |
-|---|---|---|
-| `s1a-m` | M1–M3 and M5–M8 PASS, M4 FAIL (same as recorded) | n/a |
-| `p0-f1` | PASS (same as recorded) | VERIFIED |
-| `p0-cancellation` | FAIL (same as the original P0 finding) | VERIFIED |
-| `b0-benchmark` | PASS (same as recorded) | only `B0M-ONLY-B0`, expected (see above) |
+The runner reduces the environment. It does not sandbox anything.
 
-Every installed tree resolved cross-spawn 7.1.2, hono 4.13.24, @hono/node-server 2.1.11 and ajv 8.20.0, all above the advisory floors.
+- Harnesses, verifiers, `npm`, `git` and `tar` get a reduced environment. Only system variables, `PATH`, `TEMP`/`TMP` and `CM01_PYTHON` pass through. `HOME`, `USERPROFILE`, `APPDATA` and `LOCALAPPDATA` point to an empty per-group sandbox. npm uses a sandbox cache and an empty user config, so `~/.npmrc` is not read.
+- `PATH` is inherited, because the harnesses resolve their Python through it. `node`, `npm-cli.js`, `git`, `tar` and Python are resolved once and their absolute paths recorded. npm runs as `node npm-cli.js`, with no shell.
+- Every command has a timeout: install 15 min, harness 30 min, verifier 10 min, git 5 min.
+- **Network access is not restricted.** `npm ci` needs the public registry, and the runner does not cut the network for later steps.
+- A process can still read any file the operating-system user can read.
 
-Reports are written to `evidence/<group>.json`. Each one records:
-- the baseline and source SHA;
-- the lock digest and resolved versions of the patched packages for each project, with a floor check;
-- harness and verifier exit codes;
-- the historical and replay verdicts side by side.
+Run it only on a disposable machine or VM with no credentials, signed in as an unprivileged user. Never run it in CI or on a workstation that holds tokens. See `../HISTORICAL.md`.
 
-Replay evidence carries its own provenance. It does not replace or re-sign the historical records.
+## Result
+
+See `evidence/<group>.json`. Each report's `source_sha` names the commit whose runner and inputs produced it. Replay evidence carries its own provenance. It does not replace or re-sign the historical records.
