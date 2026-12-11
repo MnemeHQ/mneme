@@ -37,11 +37,10 @@ from mneme.integrations.claude_code.session_state import (
     cleanup_stale,
     compute_session_delta,
     enumerate_repo_files,
+    claim_stop_note_continuation,
     load_snapshot,
-    record_stop_note,
     save_snapshot,
     snapshot_path,
-    stop_note_delivered,
     stop_note_ledger_path,
 )
 from mneme.integrations.claude_code.shell_preflight import (
@@ -1677,28 +1676,29 @@ def _emit_stop_note(
     """Deliver a non-blocking Stop note without creating a re-prompt loop.
 
     Stop ``additionalContext`` continues the turn, and Claude Code resets its
-    consecutive-continuation cap whenever a tool runs, so an unchanged note
-    re-emitted on every Stop re-prompts the agent indefinitely (e.g. while it
-    waits on background work). A note therefore reaches Claude at most once
-    per session for identical content, and never on a ``stop_hook_active``
-    turn. Otherwise it goes out as ``systemMessage``: still visible to the
-    user, but it does not continue the turn. Trusted blocking verdicts never
-    use this path.
+    consecutive-continuation cap whenever a tool runs, so a note re-emitted
+    on every Stop can re-prompt the agent indefinitely (e.g. while it waits
+    on background work). A note may continue the turn only when it is not a
+    ``stop_hook_active`` turn AND a unit of the per-session, content-
+    independent continuation budget was durably claimed first. Any missing,
+    exhausted, unreadable or unwritable budget state fails closed to
+    ``systemMessage``: visible to the user, never continuing the turn.
+    Trusted blocking verdicts never use this path.
     """
-    ledger = stop_note_ledger_path(root, str(envelope.get("session_id") or ""))
-    if envelope.get("stop_hook_active") is True or stop_note_delivered(
-        ledger, message
-    ):
-        json.dump({"systemMessage": message}, stdout)
-        stdout.write("\n")
+    continue_turn = False
+    if envelope.get("stop_hook_active") is not True:
+        try:
+            ledger = stop_note_ledger_path(
+                root, str(envelope.get("session_id") or "")
+            )
+            continue_turn = claim_stop_note_continuation(ledger, message)
+        except Exception:  # noqa: BLE001 - any ledger fault fails closed
+            continue_turn = False
+    if continue_turn:
+        _emit_stop_feedback(stdout, message)
         return
-    try:
-        record_stop_note(ledger, message)
-    except OSError:
-        # Unrecorded: the stop_hook_active guard still bounds the loop to
-        # one continuation.
-        pass
-    _emit_stop_feedback(stdout, message)
+    json.dump({"systemMessage": message}, stdout)
+    stdout.write("\n")
 
 
 def session_start_event(
@@ -1867,9 +1867,10 @@ def stop_event(
     Non-blocking notes (degraded states, warn-mode reports) are different:
     they carry no verdict to re-check, and Stop ``additionalContext``
     continues the turn while tool calls reset the harness cap. They go
-    through ``_emit_stop_note``, which shows Claude each distinct note once
-    and suppresses it on ``stop_hook_active`` turns, so a note can never
-    sustain a re-prompt loop.
+    through ``_emit_stop_note``: a small per-session continuation budget,
+    claimed durably before use, never spent on ``stop_hook_active`` turns,
+    and failing closed to ``systemMessage``, so a note can never sustain a
+    re-prompt loop.
     """
     memory = _select_memory(Path(envelope.get("cwd") or "."), selection_note)
     if memory is None:
