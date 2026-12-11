@@ -1,0 +1,84 @@
+{
+  "schema": "mneme.cm01.successor-r1.replay/v1",
+  "group": "p0-cancellation",
+  "started_at": "2026-12-11T12:07:16.284Z",
+  "baseline": "ddeb85eec8f7734edde1c921250592d51afedbee",
+  "source_sha": "fbc26d0f201ba9558c095e8e5370dacc76804f93",
+  "node": "v24.13.1",
+  "environment": "minimal (no inherited secrets)",
+  "projects": {
+    "s1a-local": {
+      "npm_ci_exit": 0,
+      "package_lock_sha256": "d45cecb321fd5ecda2cf057b909a95fc1bce80a0665b244c8879dec2f7c1d612",
+      "patched_versions": {},
+      "below_floor": []
+    },
+    "p0-cancellation": {
+      "npm_ci_exit": 0,
+      "package_lock_sha256": "76980453c2f4c5e18010ab6eeb2ef3b27a528c86643151d87cf0352b30b84931",
+      "patched_versions": {
+        "@hono/node-server": [
+          "2.1.11"
+        ],
+        "ajv": [
+          "8.20.0"
+        ],
+        "cross-spawn": [
+          "7.1.2"
+        ],
+        "hono": [
+          "4.13.24"
+        ]
+      },
+      "below_floor": []
+    }
+  },
+  "runs": [
+    {
+      "id": "p0",
+      "command": "npm run p0",
+      "exit": 1,
+      "verifier": {
+        "command": "node verify-evidence.mjs",
+        "exit": 0,
+        "verification_status": "VERIFIED",
+        "failed_checks": [],
+        "expected_failures": [],
+        "unexpected_failures": [],
+        "stderr_tail": ""
+      },
+      "historical": {
+        "verdict": "FAIL",
+        "failure_conditions_observed": {
+          "request_pending_after_executor_timeout": true,
+          "request_pending_after_bounded_window": true,
+          "late_response_settled_request": true,
+          "harness_release_required_to_settle": true,
+          "cancellation_notification_emitted": false
+        }
+      },
+      "replay": {
+        "verdict": "FAIL",
+        "failure_conditions_observed": {
+          "request_pending_after_executor_timeout": true,
+          "request_pending_after_bounded_window": true,
+          "late_response_settled_request": true,
+          "harness_release_required_to_settle": true,
+          "cancellation_notification_emitted": false
+        }
+      },
+      "verdict_parity": true
+    }
+  ],
+  "overlay": [
+    "p0-cancellation"
+  ],
+  "successor_pairs_applied": [
+    "p0-cancellation"
+  ],
+  "worktree_removed": true,
+  "finished_at": "2026-12-11T12:09:46.794Z",
+  "parity": true,
+  "all_patched": true,
+  "verifiers_ok": true
+}

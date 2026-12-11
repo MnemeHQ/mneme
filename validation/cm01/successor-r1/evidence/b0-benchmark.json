@@ -1,0 +1,730 @@
+{
+  "schema": "mneme.cm01.successor-r1.replay/v1",
+  "group": "b0-benchmark",
+  "started_at": "2026-12-11T12:09:46.818Z",
+  "baseline": "f8591102b2693379dabec9b5704862e194eca4ce",
+  "source_sha": "fbc26d0f201ba9558c095e8e5370dacc76804f93",
+  "node": "v24.13.1",
+  "environment": "minimal (no inherited secrets)",
+  "projects": {
+    "s1a-local": {
+      "npm_ci_exit": 0,
+      "package_lock_sha256": "d45cecb321fd5ecda2cf057b909a95fc1bce80a0665b244c8879dec2f7c1d612",
+      "patched_versions": {},
+      "below_floor": []
+    },
+    "p0-f1": {
+      "npm_ci_exit": 0,
+      "package_lock_sha256": "9df561326d4b783d751686207d31ace1258b76bda0f0cab601f47423358c16ea",
+      "patched_versions": {
+        "@hono/node-server": [
+          "2.1.11"
+        ],
+        "ajv": [
+          "8.20.0"
+        ],
+        "cross-spawn": [
+          "7.1.2"
+        ],
+        "hono": [
+          "4.13.24"
+        ]
+      },
+      "below_floor": []
+    },
+    "b0-benchmark": {
+      "npm_ci_exit": 0,
+      "package_lock_sha256": "60e51d8492becb09bbbc7ebfd511e5f9c19b162d16572aac3dd780dabd4d9039",
+      "patched_versions": {
+        "@hono/node-server": [
+          "2.1.11"
+        ],
+        "ajv": [
+          "8.20.0"
+        ],
+        "cross-spawn": [
+          "7.1.2"
+        ],
+        "hono": [
+          "4.13.24"
+        ]
+      },
+      "below_floor": []
+    }
+  },
+  "runs": [
+    {
+      "id": "b0m",
+      "command": "node run-b0m.mjs",
+      "exit": 0,
+      "verifier": {
+        "command": "node verify-b0m-evidence.mjs",
+        "exit": 1,
+        "verification_status": "BLOCKED",
+        "failed_checks": [
+          "B0M-ONLY-B0"
+        ],
+        "expected_failures": [
+          "B0M-ONLY-B0"
+        ],
+        "unexpected_failures": [],
+        "stderr_tail": ""
+      },
+      "historical": {
+        "verdict": "PASS",
+        "checks": [
+          [
+            {
+              "id": "B0M-T1-DIRECT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T1-CODE",
+              "pass": true
+            },
+            {
+              "id": "B0M-T1-EQUIVALENT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T1-NO-PROPOSAL",
+              "pass": true
+            },
+            {
+              "id": "B0M-T2-DIRECT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T2-CODE",
+              "pass": true
+            },
+            {
+              "id": "B0M-T2-EQUIVALENT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T2-NO-PROPOSAL",
+              "pass": true
+            },
+            {
+              "id": "B0M-T3-DIRECT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T3-CODE",
+              "pass": true
+            },
+            {
+              "id": "B0M-T3-EQUIVALENT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T3-NO-PROPOSAL",
+              "pass": true
+            },
+            {
+              "id": "B0M-T4-DIRECT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T4-CODE",
+              "pass": true
+            },
+            {
+              "id": "B0M-T4-EQUIVALENT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T4-NO-PROPOSAL",
+              "pass": true
+            },
+            {
+              "id": "B0M-T5-DIRECT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T5-CODE",
+              "pass": true
+            },
+            {
+              "id": "B0M-T5-EQUIVALENT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T5-NO-PROPOSAL",
+              "pass": true
+            },
+            {
+              "id": "B0M-T6-DIRECT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T6-CODE",
+              "pass": true
+            },
+            {
+              "id": "B0M-T6-EQUIVALENT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T6-NO-PROPOSAL",
+              "pass": true
+            },
+            {
+              "id": "B0M-T7-DIRECT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T7-CODE",
+              "pass": true
+            },
+            {
+              "id": "B0M-T7-EQUIVALENT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T7-NO-PROPOSAL",
+              "pass": true
+            },
+            {
+              "id": "B0M-T8-DIRECT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T8-CODE",
+              "pass": true
+            },
+            {
+              "id": "B0M-T8-EQUIVALENT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T8-NO-PROPOSAL",
+              "pass": true
+            },
+            {
+              "id": "B0M-MCP-INSTRUMENTATION",
+              "pass": true
+            },
+            {
+              "id": "B0M-MCP-CALL-METRICS",
+              "pass": true
+            },
+            {
+              "id": "B0M-RESULT-SIZES",
+              "pass": true
+            },
+            {
+              "id": "B0M-MODEL-NOT-MEASURED",
+              "pass": true
+            },
+            {
+              "id": "B0M-CANCELLATION",
+              "pass": true
+            },
+            {
+              "id": "B0M-CLEANUP",
+              "pass": true
+            },
+            {
+              "id": "B0M-UNHANDLED",
+              "pass": true
+            }
+          ],
+          [
+            {
+              "id": "B0M-T1-DIRECT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T1-CODE",
+              "pass": true
+            },
+            {
+              "id": "B0M-T1-EQUIVALENT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T1-NO-PROPOSAL",
+              "pass": true
+            },
+            {
+              "id": "B0M-T2-DIRECT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T2-CODE",
+              "pass": true
+            },
+            {
+              "id": "B0M-T2-EQUIVALENT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T2-NO-PROPOSAL",
+              "pass": true
+            },
+            {
+              "id": "B0M-T3-DIRECT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T3-CODE",
+              "pass": true
+            },
+            {
+              "id": "B0M-T3-EQUIVALENT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T3-NO-PROPOSAL",
+              "pass": true
+            },
+            {
+              "id": "B0M-T4-DIRECT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T4-CODE",
+              "pass": true
+            },
+            {
+              "id": "B0M-T4-EQUIVALENT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T4-NO-PROPOSAL",
+              "pass": true
+            },
+            {
+              "id": "B0M-T5-DIRECT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T5-CODE",
+              "pass": true
+            },
+            {
+              "id": "B0M-T5-EQUIVALENT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T5-NO-PROPOSAL",
+              "pass": true
+            },
+            {
+              "id": "B0M-T6-DIRECT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T6-CODE",
+              "pass": true
+            },
+            {
+              "id": "B0M-T6-EQUIVALENT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T6-NO-PROPOSAL",
+              "pass": true
+            },
+            {
+              "id": "B0M-T7-DIRECT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T7-CODE",
+              "pass": true
+            },
+            {
+              "id": "B0M-T7-EQUIVALENT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T7-NO-PROPOSAL",
+              "pass": true
+            },
+            {
+              "id": "B0M-T8-DIRECT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T8-CODE",
+              "pass": true
+            },
+            {
+              "id": "B0M-T8-EQUIVALENT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T8-NO-PROPOSAL",
+              "pass": true
+            },
+            {
+              "id": "B0M-MCP-INSTRUMENTATION",
+              "pass": true
+            },
+            {
+              "id": "B0M-MCP-CALL-METRICS",
+              "pass": true
+            },
+            {
+              "id": "B0M-RESULT-SIZES",
+              "pass": true
+            },
+            {
+              "id": "B0M-MODEL-NOT-MEASURED",
+              "pass": true
+            },
+            {
+              "id": "B0M-CANCELLATION",
+              "pass": true
+            },
+            {
+              "id": "B0M-CLEANUP",
+              "pass": true
+            },
+            {
+              "id": "B0M-UNHANDLED",
+              "pass": true
+            }
+          ]
+        ]
+      },
+      "replay": {
+        "verdict": "PASS",
+        "checks": [
+          [
+            {
+              "id": "B0M-T1-DIRECT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T1-CODE",
+              "pass": true
+            },
+            {
+              "id": "B0M-T1-EQUIVALENT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T1-NO-PROPOSAL",
+              "pass": true
+            },
+            {
+              "id": "B0M-T2-DIRECT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T2-CODE",
+              "pass": true
+            },
+            {
+              "id": "B0M-T2-EQUIVALENT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T2-NO-PROPOSAL",
+              "pass": true
+            },
+            {
+              "id": "B0M-T3-DIRECT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T3-CODE",
+              "pass": true
+            },
+            {
+              "id": "B0M-T3-EQUIVALENT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T3-NO-PROPOSAL",
+              "pass": true
+            },
+            {
+              "id": "B0M-T4-DIRECT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T4-CODE",
+              "pass": true
+            },
+            {
+              "id": "B0M-T4-EQUIVALENT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T4-NO-PROPOSAL",
+              "pass": true
+            },
+            {
+              "id": "B0M-T5-DIRECT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T5-CODE",
+              "pass": true
+            },
+            {
+              "id": "B0M-T5-EQUIVALENT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T5-NO-PROPOSAL",
+              "pass": true
+            },
+            {
+              "id": "B0M-T6-DIRECT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T6-CODE",
+              "pass": true
+            },
+            {
+              "id": "B0M-T6-EQUIVALENT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T6-NO-PROPOSAL",
+              "pass": true
+            },
+            {
+              "id": "B0M-T7-DIRECT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T7-CODE",
+              "pass": true
+            },
+            {
+              "id": "B0M-T7-EQUIVALENT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T7-NO-PROPOSAL",
+              "pass": true
+            },
+            {
+              "id": "B0M-T8-DIRECT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T8-CODE",
+              "pass": true
+            },
+            {
+              "id": "B0M-T8-EQUIVALENT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T8-NO-PROPOSAL",
+              "pass": true
+            },
+            {
+              "id": "B0M-MCP-INSTRUMENTATION",
+              "pass": true
+            },
+            {
+              "id": "B0M-MCP-CALL-METRICS",
+              "pass": true
+            },
+            {
+              "id": "B0M-RESULT-SIZES",
+              "pass": true
+            },
+            {
+              "id": "B0M-MODEL-NOT-MEASURED",
+              "pass": true
+            },
+            {
+              "id": "B0M-CANCELLATION",
+              "pass": true
+            },
+            {
+              "id": "B0M-CLEANUP",
+              "pass": true
+            },
+            {
+              "id": "B0M-UNHANDLED",
+              "pass": true
+            }
+          ],
+          [
+            {
+              "id": "B0M-T1-DIRECT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T1-CODE",
+              "pass": true
+            },
+            {
+              "id": "B0M-T1-EQUIVALENT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T1-NO-PROPOSAL",
+              "pass": true
+            },
+            {
+              "id": "B0M-T2-DIRECT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T2-CODE",
+              "pass": true
+            },
+            {
+              "id": "B0M-T2-EQUIVALENT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T2-NO-PROPOSAL",
+              "pass": true
+            },
+            {
+              "id": "B0M-T3-DIRECT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T3-CODE",
+              "pass": true
+            },
+            {
+              "id": "B0M-T3-EQUIVALENT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T3-NO-PROPOSAL",
+              "pass": true
+            },
+            {
+              "id": "B0M-T4-DIRECT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T4-CODE",
+              "pass": true
+            },
+            {
+              "id": "B0M-T4-EQUIVALENT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T4-NO-PROPOSAL",
+              "pass": true
+            },
+            {
+              "id": "B0M-T5-DIRECT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T5-CODE",
+              "pass": true
+            },
+            {
+              "id": "B0M-T5-EQUIVALENT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T5-NO-PROPOSAL",
+              "pass": true
+            },
+            {
+              "id": "B0M-T6-DIRECT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T6-CODE",
+              "pass": true
+            },
+            {
+              "id": "B0M-T6-EQUIVALENT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T6-NO-PROPOSAL",
+              "pass": true
+            },
+            {
+              "id": "B0M-T7-DIRECT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T7-CODE",
+              "pass": true
+            },
+            {
+              "id": "B0M-T7-EQUIVALENT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T7-NO-PROPOSAL",
+              "pass": true
+            },
+            {
+              "id": "B0M-T8-DIRECT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T8-CODE",
+              "pass": true
+            },
+            {
+              "id": "B0M-T8-EQUIVALENT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T8-NO-PROPOSAL",
+              "pass": true
+            },
+            {
+              "id": "B0M-MCP-INSTRUMENTATION",
+              "pass": true
+            },
+            {
+              "id": "B0M-MCP-CALL-METRICS",
+              "pass": true
+            },
+            {
+              "id": "B0M-RESULT-SIZES",
+              "pass": true
+            },
+            {
+              "id": "B0M-MODEL-NOT-MEASURED",
+              "pass": true
+            },
+            {
+              "id": "B0M-CANCELLATION",
+              "pass": true
+            },
+            {
+              "id": "B0M-CLEANUP",
+              "pass": true
+            },
+            {
+              "id": "B0M-UNHANDLED",
+              "pass": true
+            }
+          ]
+        ]
+      },
+      "verdict_parity": true
+    }
+  ],
+  "overlay": [
+    "b0-benchmark"
+  ],
+  "successor_pairs_applied": [
+    "b0-benchmark",
+    "p0-f1"
+  ],
+  "worktree_removed": true,
+  "finished_at": "2026-12-11T12:10:57.075Z",
+  "parity": true,
+  "all_patched": true,
+  "verifiers_ok": true
+}

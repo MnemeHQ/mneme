@@ -1,0 +1,74 @@
+{
+  "schema": "mneme.cm01.successor-r1.replay/v1",
+  "group": "p0-f1",
+  "started_at": "2026-12-11T12:06:03.745Z",
+  "baseline": "adf50933d0beac255ac2a134e00ee13d40442302",
+  "source_sha": "fbc26d0f201ba9558c095e8e5370dacc76804f93",
+  "node": "v24.13.1",
+  "environment": "minimal (no inherited secrets)",
+  "projects": {
+    "s1a-local": {
+      "npm_ci_exit": 0,
+      "package_lock_sha256": "d45cecb321fd5ecda2cf057b909a95fc1bce80a0665b244c8879dec2f7c1d612",
+      "patched_versions": {},
+      "below_floor": []
+    },
+    "p0-f1": {
+      "npm_ci_exit": 0,
+      "package_lock_sha256": "9df561326d4b783d751686207d31ace1258b76bda0f0cab601f47423358c16ea",
+      "patched_versions": {
+        "@hono/node-server": [
+          "2.1.11"
+        ],
+        "ajv": [
+          "8.20.0"
+        ],
+        "cross-spawn": [
+          "7.1.2"
+        ],
+        "hono": [
+          "4.13.24"
+        ]
+      },
+      "below_floor": []
+    }
+  },
+  "runs": [
+    {
+      "id": "f1",
+      "command": "node run-f1.mjs",
+      "exit": 0,
+      "verifier": {
+        "command": "node verify-f1-evidence.mjs",
+        "exit": 0,
+        "verification_status": "VERIFIED",
+        "failed_checks": [],
+        "expected_failures": [],
+        "unexpected_failures": [],
+        "stderr_tail": ""
+      },
+      "historical": {
+        "verdict": "PASS",
+        "failed_checks": [],
+        "p0_comparison_pass": true
+      },
+      "replay": {
+        "verdict": "PASS",
+        "failed_checks": [],
+        "p0_comparison_pass": true
+      },
+      "verdict_parity": true
+    }
+  ],
+  "overlay": [
+    "p0-f1"
+  ],
+  "successor_pairs_applied": [
+    "p0-f1"
+  ],
+  "worktree_removed": true,
+  "finished_at": "2026-12-11T12:07:16.260Z",
+  "parity": true,
+  "all_patched": true,
+  "verifiers_ok": true
+}

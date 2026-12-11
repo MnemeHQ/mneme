@@ -1,0 +1,1155 @@
+{
+  "schema": "mneme.cm01.successor-r1.replay/v1",
+  "group": "s1a-m",
+  "started_at": "2026-12-11T12:04:04.772Z",
+  "baseline": "942de7b121994647e99e9b862b44cda784c0ae84",
+  "source_sha": "fbc26d0f201ba9558c095e8e5370dacc76804f93",
+  "node": "v24.13.1",
+  "environment": "minimal (no inherited secrets)",
+  "projects": {
+    "s1a-local": {
+      "npm_ci_exit": 0,
+      "package_lock_sha256": "d45cecb321fd5ecda2cf057b909a95fc1bce80a0665b244c8879dec2f7c1d612",
+      "patched_versions": {},
+      "below_floor": []
+    },
+    "s1a-local/m1": {
+      "npm_ci_exit": 0,
+      "package_lock_sha256": "65bc779f3d65c20679d64f1fca4e33018659cfdb14990ddc3dd1cd30333448e4",
+      "patched_versions": {
+        "@hono/node-server": [
+          "2.1.11"
+        ],
+        "ajv": [
+          "8.20.0"
+        ],
+        "cross-spawn": [
+          "7.1.2"
+        ],
+        "hono": [
+          "4.13.24"
+        ]
+      },
+      "below_floor": []
+    },
+    "s1a-local/m2": {
+      "npm_ci_exit": 0,
+      "package_lock_sha256": "c5109266d89f03fbe0fc672caded0c88703d0697e65ad31571e4a64028cab9b3",
+      "patched_versions": {
+        "@hono/node-server": [
+          "2.1.11"
+        ],
+        "ajv": [
+          "8.20.0"
+        ],
+        "cross-spawn": [
+          "7.1.2"
+        ],
+        "hono": [
+          "4.13.24"
+        ]
+      },
+      "below_floor": []
+    },
+    "s1a-local/m3": {
+      "npm_ci_exit": 0,
+      "package_lock_sha256": "88af2cde5dc3f23152feda02b787e215e6cdc13325e1c3c620c1008d93458331",
+      "patched_versions": {
+        "@hono/node-server": [
+          "2.1.11"
+        ],
+        "ajv": [
+          "8.20.0"
+        ],
+        "cross-spawn": [
+          "7.1.2"
+        ],
+        "hono": [
+          "4.13.24"
+        ]
+      },
+      "below_floor": []
+    },
+    "s1a-local/m4": {
+      "npm_ci_exit": 0,
+      "package_lock_sha256": "b233ef7aa8e527cc263d77736f4680f3534916012d5d3174db5639d008010f92",
+      "patched_versions": {
+        "@hono/node-server": [
+          "2.1.11"
+        ],
+        "ajv": [
+          "8.20.0"
+        ],
+        "cross-spawn": [
+          "7.1.2"
+        ],
+        "hono": [
+          "4.13.24"
+        ]
+      },
+      "below_floor": []
+    },
+    "s1a-local/m5": {
+      "npm_ci_exit": 0,
+      "package_lock_sha256": "843650a861e4e410154f5ea5ad986d69e11279c27b926aa4b93379c39a34aa27",
+      "patched_versions": {
+        "@hono/node-server": [
+          "2.1.11"
+        ],
+        "ajv": [
+          "8.20.0"
+        ],
+        "cross-spawn": [
+          "7.1.2"
+        ],
+        "hono": [
+          "4.13.24"
+        ]
+      },
+      "below_floor": []
+    },
+    "s1a-local/m6": {
+      "npm_ci_exit": 0,
+      "package_lock_sha256": "3079a55583d52daf88e1799763b19af49569fb5f15f94f079d5681f3789aab62",
+      "patched_versions": {
+        "@hono/node-server": [
+          "2.1.11"
+        ],
+        "ajv": [
+          "8.20.0"
+        ],
+        "cross-spawn": [
+          "7.1.2"
+        ],
+        "hono": [
+          "4.13.24"
+        ]
+      },
+      "below_floor": []
+    },
+    "s1a-local/m7": {
+      "npm_ci_exit": 0,
+      "package_lock_sha256": "1202743617462b7e53eef7a06cfdf6d18b43cdbb59ca1c1b7f14f9d1062e36f5",
+      "patched_versions": {
+        "@hono/node-server": [
+          "2.1.11"
+        ],
+        "ajv": [
+          "8.20.0"
+        ],
+        "cross-spawn": [
+          "7.1.2"
+        ],
+        "hono": [
+          "4.13.24"
+        ]
+      },
+      "below_floor": []
+    },
+    "s1a-local/m8": {
+      "npm_ci_exit": 0,
+      "package_lock_sha256": "c0585be89871fe3ac39624a091d8f04703191139984988a204c730b5878d7664",
+      "patched_versions": {
+        "@hono/node-server": [
+          "2.1.11"
+        ],
+        "ajv": [
+          "8.20.0"
+        ],
+        "cross-spawn": [
+          "7.1.2"
+        ],
+        "hono": [
+          "4.13.24"
+        ]
+      },
+      "below_floor": []
+    }
+  },
+  "runs": [
+    {
+      "id": "m1",
+      "command": "npm run m1",
+      "exit": 0,
+      "verifier": null,
+      "historical": {
+        "verdict": {
+          "pass": true,
+          "failed": []
+        },
+        "checks": [
+          {
+            "id": "M1-HANDSHAKE-1",
+            "pass": true
+          },
+          {
+            "id": "M1-HANDSHAKE-2",
+            "pass": true
+          },
+          {
+            "id": "M1-SIX-TOOLS-1",
+            "pass": true
+          },
+          {
+            "id": "M1-SIX-TOOLS-2",
+            "pass": true
+          },
+          {
+            "id": "M1-REPEAT-INVENTORY",
+            "pass": true
+          },
+          {
+            "id": "M1-NO-TOOL-CALLS",
+            "pass": true
+          },
+          {
+            "id": "M1-NO-MUTATION",
+            "pass": true
+          },
+          {
+            "id": "M1-M4",
+            "pass": true
+          }
+        ]
+      },
+      "replay": {
+        "verdict": {
+          "pass": true,
+          "failed": []
+        },
+        "checks": [
+          {
+            "id": "M1-HANDSHAKE-1",
+            "pass": true
+          },
+          {
+            "id": "M1-HANDSHAKE-2",
+            "pass": true
+          },
+          {
+            "id": "M1-SIX-TOOLS-1",
+            "pass": true
+          },
+          {
+            "id": "M1-SIX-TOOLS-2",
+            "pass": true
+          },
+          {
+            "id": "M1-REPEAT-INVENTORY",
+            "pass": true
+          },
+          {
+            "id": "M1-NO-TOOL-CALLS",
+            "pass": true
+          },
+          {
+            "id": "M1-NO-MUTATION",
+            "pass": true
+          },
+          {
+            "id": "M1-M4",
+            "pass": true
+          }
+        ]
+      },
+      "verdict_parity": true
+    },
+    {
+      "id": "m2",
+      "command": "npm run m2",
+      "exit": 0,
+      "verifier": null,
+      "historical": {
+        "verdict": {
+          "pass": true,
+          "failed": []
+        },
+        "checks": [
+          {
+            "id": "M2-UPSTREAM-SIX-1",
+            "pass": true
+          },
+          {
+            "id": "M2-UPSTREAM-SIX-2",
+            "pass": true
+          },
+          {
+            "id": "M2-ALLOWLIST",
+            "pass": true
+          },
+          {
+            "id": "M2-NO-COLLISIONS",
+            "pass": true
+          },
+          {
+            "id": "M2-SCHEMA-PASSTHROUGH",
+            "pass": true
+          },
+          {
+            "id": "M2-SUCCESS-1",
+            "pass": true
+          },
+          {
+            "id": "M2-SUCCESS-2",
+            "pass": true
+          },
+          {
+            "id": "M2-NO-PROPOSAL-METHODS",
+            "pass": true
+          },
+          {
+            "id": "M2-MCP-ERROR-PROPAGATES",
+            "pass": true
+          },
+          {
+            "id": "M2-HOST-VALIDATION",
+            "pass": true
+          },
+          {
+            "id": "M2-REPEAT",
+            "pass": true
+          },
+          {
+            "id": "M2-NO-MUTATION",
+            "pass": true
+          },
+          {
+            "id": "M2-M4",
+            "pass": true
+          }
+        ]
+      },
+      "replay": {
+        "verdict": {
+          "pass": true,
+          "failed": []
+        },
+        "checks": [
+          {
+            "id": "M2-UPSTREAM-SIX-1",
+            "pass": true
+          },
+          {
+            "id": "M2-UPSTREAM-SIX-2",
+            "pass": true
+          },
+          {
+            "id": "M2-ALLOWLIST",
+            "pass": true
+          },
+          {
+            "id": "M2-NO-COLLISIONS",
+            "pass": true
+          },
+          {
+            "id": "M2-SCHEMA-PASSTHROUGH",
+            "pass": true
+          },
+          {
+            "id": "M2-SUCCESS-1",
+            "pass": true
+          },
+          {
+            "id": "M2-SUCCESS-2",
+            "pass": true
+          },
+          {
+            "id": "M2-NO-PROPOSAL-METHODS",
+            "pass": true
+          },
+          {
+            "id": "M2-MCP-ERROR-PROPAGATES",
+            "pass": true
+          },
+          {
+            "id": "M2-HOST-VALIDATION",
+            "pass": true
+          },
+          {
+            "id": "M2-REPEAT",
+            "pass": true
+          },
+          {
+            "id": "M2-NO-MUTATION",
+            "pass": true
+          },
+          {
+            "id": "M2-M4",
+            "pass": true
+          }
+        ]
+      },
+      "verdict_parity": true
+    },
+    {
+      "id": "m3",
+      "command": "npm run m3",
+      "exit": 0,
+      "verifier": null,
+      "historical": {
+        "verdict": {
+          "pass": true,
+          "failed": []
+        },
+        "checks": [
+          {
+            "id": "M3-UPSTREAM-SIX-1",
+            "pass": true
+          },
+          {
+            "id": "M3-UPSTREAM-SIX-2",
+            "pass": true
+          },
+          {
+            "id": "M3-DIRECT-CODE-PARITY-1",
+            "pass": true
+          },
+          {
+            "id": "M3-DIRECT-CODE-PARITY-2",
+            "pass": true
+          },
+          {
+            "id": "M3-IDENTITY-1",
+            "pass": true
+          },
+          {
+            "id": "M3-IDENTITY-2",
+            "pass": true
+          },
+          {
+            "id": "M3-NO-DROPPED-FIELDS",
+            "pass": true
+          },
+          {
+            "id": "M3-SCHEMA-PASSTHROUGH",
+            "pass": true
+          },
+          {
+            "id": "M3-NO-PROPOSAL-CALLS",
+            "pass": true
+          },
+          {
+            "id": "M3-REPEAT",
+            "pass": true
+          },
+          {
+            "id": "M3-NO-MUTATION",
+            "pass": true
+          },
+          {
+            "id": "M3-M4",
+            "pass": true
+          }
+        ]
+      },
+      "replay": {
+        "verdict": {
+          "pass": true,
+          "failed": []
+        },
+        "checks": [
+          {
+            "id": "M3-UPSTREAM-SIX-1",
+            "pass": true
+          },
+          {
+            "id": "M3-UPSTREAM-SIX-2",
+            "pass": true
+          },
+          {
+            "id": "M3-DIRECT-CODE-PARITY-1",
+            "pass": true
+          },
+          {
+            "id": "M3-DIRECT-CODE-PARITY-2",
+            "pass": true
+          },
+          {
+            "id": "M3-IDENTITY-1",
+            "pass": true
+          },
+          {
+            "id": "M3-IDENTITY-2",
+            "pass": true
+          },
+          {
+            "id": "M3-NO-DROPPED-FIELDS",
+            "pass": true
+          },
+          {
+            "id": "M3-SCHEMA-PASSTHROUGH",
+            "pass": true
+          },
+          {
+            "id": "M3-NO-PROPOSAL-CALLS",
+            "pass": true
+          },
+          {
+            "id": "M3-REPEAT",
+            "pass": true
+          },
+          {
+            "id": "M3-NO-MUTATION",
+            "pass": true
+          },
+          {
+            "id": "M3-M4",
+            "pass": true
+          }
+        ]
+      },
+      "verdict_parity": true
+    },
+    {
+      "id": "m4",
+      "command": "npm run m4",
+      "exit": 1,
+      "verifier": null,
+      "historical": {
+        "verdict": {
+          "pass": false,
+          "failed": [
+            "M4-ADR9902-DEPRECATED",
+            "M4-IDENTITY"
+          ]
+        },
+        "checks": [
+          {
+            "id": "M4-UPSTREAM-SIX-1",
+            "pass": true
+          },
+          {
+            "id": "M4-UPSTREAM-SIX-2",
+            "pass": true
+          },
+          {
+            "id": "M4-PARITY-1",
+            "pass": true
+          },
+          {
+            "id": "M4-PARITY-2",
+            "pass": true
+          },
+          {
+            "id": "M4-SEPARATION",
+            "pass": true
+          },
+          {
+            "id": "M4-ADR9901-ACTIVE",
+            "pass": true
+          },
+          {
+            "id": "M4-ADR9902-DEPRECATED",
+            "pass": false
+          },
+          {
+            "id": "M4-IDENTITY",
+            "pass": false
+          },
+          {
+            "id": "M4-NO-PROPOSAL-CALLS",
+            "pass": true
+          },
+          {
+            "id": "M4-REPEAT",
+            "pass": true
+          },
+          {
+            "id": "M4-NO-MUTATION",
+            "pass": true
+          },
+          {
+            "id": "M4-M4",
+            "pass": true
+          }
+        ]
+      },
+      "replay": {
+        "verdict": {
+          "pass": false,
+          "failed": [
+            "M4-ADR9902-DEPRECATED",
+            "M4-IDENTITY"
+          ]
+        },
+        "checks": [
+          {
+            "id": "M4-UPSTREAM-SIX-1",
+            "pass": true
+          },
+          {
+            "id": "M4-UPSTREAM-SIX-2",
+            "pass": true
+          },
+          {
+            "id": "M4-PARITY-1",
+            "pass": true
+          },
+          {
+            "id": "M4-PARITY-2",
+            "pass": true
+          },
+          {
+            "id": "M4-SEPARATION",
+            "pass": true
+          },
+          {
+            "id": "M4-ADR9901-ACTIVE",
+            "pass": true
+          },
+          {
+            "id": "M4-ADR9902-DEPRECATED",
+            "pass": false
+          },
+          {
+            "id": "M4-IDENTITY",
+            "pass": false
+          },
+          {
+            "id": "M4-NO-PROPOSAL-CALLS",
+            "pass": true
+          },
+          {
+            "id": "M4-REPEAT",
+            "pass": true
+          },
+          {
+            "id": "M4-NO-MUTATION",
+            "pass": true
+          },
+          {
+            "id": "M4-M4",
+            "pass": true
+          }
+        ]
+      },
+      "verdict_parity": true
+    },
+    {
+      "id": "m5",
+      "command": "npm run m5",
+      "exit": 0,
+      "verifier": null,
+      "historical": {
+        "verdict": {
+          "pass": true,
+          "failed": []
+        },
+        "checks": [
+          {
+            "id": "M5-UPSTREAM-SIX-1",
+            "pass": true
+          },
+          {
+            "id": "M5-UPSTREAM-SIX-2",
+            "pass": true
+          },
+          {
+            "id": "M5-PARITY-1",
+            "pass": true
+          },
+          {
+            "id": "M5-PARITY-2",
+            "pass": true
+          },
+          {
+            "id": "M5-SEPARATE-LISTS",
+            "pass": true
+          },
+          {
+            "id": "M5-SLIM-FIELDS",
+            "pass": true
+          },
+          {
+            "id": "M5-NO-TYPED-RULE-DATA",
+            "pass": true
+          },
+          {
+            "id": "M5-MATCHING-CONTEXT",
+            "pass": true
+          },
+          {
+            "id": "M5-OPAQUE-PATH",
+            "pass": true
+          },
+          {
+            "id": "M5-EMPTY-AND-UNMATCHED",
+            "pass": true
+          },
+          {
+            "id": "M5-CANONICAL-IDENTITY",
+            "pass": true
+          },
+          {
+            "id": "M5-NO-PROPOSAL-CALLS",
+            "pass": true
+          },
+          {
+            "id": "M5-REPEAT",
+            "pass": true
+          },
+          {
+            "id": "M5-NO-MUTATION",
+            "pass": true
+          },
+          {
+            "id": "M5-M4",
+            "pass": true
+          }
+        ]
+      },
+      "replay": {
+        "verdict": {
+          "pass": true,
+          "failed": []
+        },
+        "checks": [
+          {
+            "id": "M5-UPSTREAM-SIX-1",
+            "pass": true
+          },
+          {
+            "id": "M5-UPSTREAM-SIX-2",
+            "pass": true
+          },
+          {
+            "id": "M5-PARITY-1",
+            "pass": true
+          },
+          {
+            "id": "M5-PARITY-2",
+            "pass": true
+          },
+          {
+            "id": "M5-SEPARATE-LISTS",
+            "pass": true
+          },
+          {
+            "id": "M5-SLIM-FIELDS",
+            "pass": true
+          },
+          {
+            "id": "M5-NO-TYPED-RULE-DATA",
+            "pass": true
+          },
+          {
+            "id": "M5-MATCHING-CONTEXT",
+            "pass": true
+          },
+          {
+            "id": "M5-OPAQUE-PATH",
+            "pass": true
+          },
+          {
+            "id": "M5-EMPTY-AND-UNMATCHED",
+            "pass": true
+          },
+          {
+            "id": "M5-CANONICAL-IDENTITY",
+            "pass": true
+          },
+          {
+            "id": "M5-NO-PROPOSAL-CALLS",
+            "pass": true
+          },
+          {
+            "id": "M5-REPEAT",
+            "pass": true
+          },
+          {
+            "id": "M5-NO-MUTATION",
+            "pass": true
+          },
+          {
+            "id": "M5-M4",
+            "pass": true
+          }
+        ]
+      },
+      "verdict_parity": true
+    },
+    {
+      "id": "m6",
+      "command": "npm run m6",
+      "exit": 0,
+      "verifier": null,
+      "historical": {
+        "verdict": {
+          "pass": true,
+          "failed": []
+        },
+        "checks": [
+          {
+            "id": "M6-UPSTREAM-SIX-1",
+            "pass": true
+          },
+          {
+            "id": "M6-UPSTREAM-SIX-2",
+            "pass": true
+          },
+          {
+            "id": "M6-PARITY-1",
+            "pass": true
+          },
+          {
+            "id": "M6-PARITY-2",
+            "pass": true
+          },
+          {
+            "id": "M6-ACTIVE-TRACE",
+            "pass": true
+          },
+          {
+            "id": "M6-DEPRECATED-TRACE",
+            "pass": true
+          },
+          {
+            "id": "M6-MISSING-LINKS",
+            "pass": true
+          },
+          {
+            "id": "M6-UNKNOWN",
+            "pass": true
+          },
+          {
+            "id": "M6-DECLARED-EVIDENCE",
+            "pass": true
+          },
+          {
+            "id": "M6-NO-PROPOSAL-CALLS",
+            "pass": true
+          },
+          {
+            "id": "M6-REPEAT",
+            "pass": true
+          },
+          {
+            "id": "M6-NO-MUTATION",
+            "pass": true
+          },
+          {
+            "id": "M6-M4",
+            "pass": true
+          }
+        ]
+      },
+      "replay": {
+        "verdict": {
+          "pass": true,
+          "failed": []
+        },
+        "checks": [
+          {
+            "id": "M6-UPSTREAM-SIX-1",
+            "pass": true
+          },
+          {
+            "id": "M6-UPSTREAM-SIX-2",
+            "pass": true
+          },
+          {
+            "id": "M6-PARITY-1",
+            "pass": true
+          },
+          {
+            "id": "M6-PARITY-2",
+            "pass": true
+          },
+          {
+            "id": "M6-ACTIVE-TRACE",
+            "pass": true
+          },
+          {
+            "id": "M6-DEPRECATED-TRACE",
+            "pass": true
+          },
+          {
+            "id": "M6-MISSING-LINKS",
+            "pass": true
+          },
+          {
+            "id": "M6-UNKNOWN",
+            "pass": true
+          },
+          {
+            "id": "M6-DECLARED-EVIDENCE",
+            "pass": true
+          },
+          {
+            "id": "M6-NO-PROPOSAL-CALLS",
+            "pass": true
+          },
+          {
+            "id": "M6-REPEAT",
+            "pass": true
+          },
+          {
+            "id": "M6-NO-MUTATION",
+            "pass": true
+          },
+          {
+            "id": "M6-M4",
+            "pass": true
+          }
+        ]
+      },
+      "verdict_parity": true
+    },
+    {
+      "id": "m7",
+      "command": "npm run m7",
+      "exit": 0,
+      "verifier": null,
+      "historical": {
+        "verdict": {
+          "pass": true,
+          "failed": []
+        },
+        "checks": [
+          {
+            "id": "M7-UPSTREAM-SIX-1",
+            "pass": true
+          },
+          {
+            "id": "M7-UPSTREAM-SIX-2",
+            "pass": true
+          },
+          {
+            "id": "M7-PARITY-1",
+            "pass": true
+          },
+          {
+            "id": "M7-PARITY-2",
+            "pass": true
+          },
+          {
+            "id": "M7-CALL-SEQUENCE",
+            "pass": true
+          },
+          {
+            "id": "M7-ONE-EXECUTE",
+            "pass": true
+          },
+          {
+            "id": "M7-DERIVED-ARGS",
+            "pass": true
+          },
+          {
+            "id": "M7-IDENTITY",
+            "pass": true
+          },
+          {
+            "id": "M7-NO-PROPOSAL-CALLS",
+            "pass": true
+          },
+          {
+            "id": "M7-REPEAT",
+            "pass": true
+          },
+          {
+            "id": "M7-NO-MUTATION",
+            "pass": true
+          },
+          {
+            "id": "M7-M4",
+            "pass": true
+          }
+        ]
+      },
+      "replay": {
+        "verdict": {
+          "pass": true,
+          "failed": []
+        },
+        "checks": [
+          {
+            "id": "M7-UPSTREAM-SIX-1",
+            "pass": true
+          },
+          {
+            "id": "M7-UPSTREAM-SIX-2",
+            "pass": true
+          },
+          {
+            "id": "M7-PARITY-1",
+            "pass": true
+          },
+          {
+            "id": "M7-PARITY-2",
+            "pass": true
+          },
+          {
+            "id": "M7-CALL-SEQUENCE",
+            "pass": true
+          },
+          {
+            "id": "M7-ONE-EXECUTE",
+            "pass": true
+          },
+          {
+            "id": "M7-DERIVED-ARGS",
+            "pass": true
+          },
+          {
+            "id": "M7-IDENTITY",
+            "pass": true
+          },
+          {
+            "id": "M7-NO-PROPOSAL-CALLS",
+            "pass": true
+          },
+          {
+            "id": "M7-REPEAT",
+            "pass": true
+          },
+          {
+            "id": "M7-NO-MUTATION",
+            "pass": true
+          },
+          {
+            "id": "M7-M4",
+            "pass": true
+          }
+        ]
+      },
+      "verdict_parity": true
+    },
+    {
+      "id": "m8",
+      "command": "npm run m8",
+      "exit": 0,
+      "verifier": null,
+      "historical": {
+        "verdict": {
+          "pass": true,
+          "failed": []
+        },
+        "checks": [
+          {
+            "id": "M8-UPSTREAM-SIX-1",
+            "pass": true
+          },
+          {
+            "id": "M8-UPSTREAM-SIX-2",
+            "pass": true
+          },
+          {
+            "id": "M8-E1-TYPED-NOT-FOUND",
+            "pass": true
+          },
+          {
+            "id": "M8-E2-HOST-VALIDATION",
+            "pass": true
+          },
+          {
+            "id": "M8-E3-MCP-REJECTION",
+            "pass": true
+          },
+          {
+            "id": "M8-E4-TRANSPORT-FAILURE",
+            "pass": true
+          },
+          {
+            "id": "M8-E5-MISSING-INDEX",
+            "pass": true
+          },
+          {
+            "id": "M8-E6-EXECUTOR-FAILURE",
+            "pass": true
+          },
+          {
+            "id": "M8-NO-PROPOSAL-CALLS",
+            "pass": true
+          },
+          {
+            "id": "M8-REPEAT",
+            "pass": true
+          },
+          {
+            "id": "M8-NO-MUTATION",
+            "pass": true
+          },
+          {
+            "id": "M8-M4",
+            "pass": true
+          }
+        ]
+      },
+      "replay": {
+        "verdict": {
+          "pass": true,
+          "failed": []
+        },
+        "checks": [
+          {
+            "id": "M8-UPSTREAM-SIX-1",
+            "pass": true
+          },
+          {
+            "id": "M8-UPSTREAM-SIX-2",
+            "pass": true
+          },
+          {
+            "id": "M8-E1-TYPED-NOT-FOUND",
+            "pass": true
+          },
+          {
+            "id": "M8-E2-HOST-VALIDATION",
+            "pass": true
+          },
+          {
+            "id": "M8-E3-MCP-REJECTION",
+            "pass": true
+          },
+          {
+            "id": "M8-E4-TRANSPORT-FAILURE",
+            "pass": true
+          },
+          {
+            "id": "M8-E5-MISSING-INDEX",
+            "pass": true
+          },
+          {
+            "id": "M8-E6-EXECUTOR-FAILURE",
+            "pass": true
+          },
+          {
+            "id": "M8-NO-PROPOSAL-CALLS",
+            "pass": true
+          },
+          {
+            "id": "M8-REPEAT",
+            "pass": true
+          },
+          {
+            "id": "M8-NO-MUTATION",
+            "pass": true
+          },
+          {
+            "id": "M8-M4",
+            "pass": true
+          }
+        ]
+      },
+      "verdict_parity": true
+    }
+  ],
+  "overlay": [
+    "s1a-local"
+  ],
+  "successor_pairs_applied": [
+    "s1a-local/m1",
+    "s1a-local/m2",
+    "s1a-local/m3",
+    "s1a-local/m4",
+    "s1a-local/m5",
+    "s1a-local/m6",
+    "s1a-local/m7",
+    "s1a-local/m8"
+  ],
+  "worktree_removed": true,
+  "finished_at": "2026-12-11T12:06:03.716Z",
+  "parity": true,
+  "all_patched": true,
+  "verifiers_ok": true
+}
