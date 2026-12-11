@@ -1,9 +1,9 @@
 {
   "schema": "mneme.cm01.successor-r1.replay/v2",
   "group": "s1a-m",
-  "started_at": "2026-12-11T19:20:06.116Z",
+  "started_at": "2026-12-11T19:27:41.795Z",
   "baseline": "942de7b121994647e99e9b862b44cda784c0ae84",
-  "source_sha": "693b9636b55a1122cb178b45e7603b28141c19ed",
+  "source_sha": "c5dd21ab34cc3e7ec3674c7c96bf8de7da37293a",
   "runtime": {
     "platform": "win32",
     "os_release": "10.0.26300",
@@ -12,7 +12,7 @@
     "python": "Python 3.12.10",
     "git": "git version 2.47.1.windows.2",
     "mneme_hq": "0.8.0",
-    "runner_sha256": "816621f198b349b4631d2a10b39ec2d6594d1d1a425cdedae5edc580c6ced718",
+    "runner_sha256": "20ec2cb989df9a9b3e998d882d592781bb3e3a7524cf63375750d4db7c19ab81",
     "executables": {
       "node": "C:\\Program Files\\nodejs\\node.exe",
       "npm_cli": "C:\\Program Files\\nodejs\\node_modules\\npm\\bin\\npm-cli.js",
@@ -330,7 +330,7 @@
         "parse_error": null,
         "complete": true,
         "files": {
-          "m1.json": "e34bd714cb3b150cca103b6ee1ae947c47dd388d87073a2e1dfb02956c0db2e9",
+          "m1.json": "43af960cd1c2ab977f66647a94682a76165e2033640f823f34e0cb2195818edb",
           "run1-stderr.log": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
           "run1-tools.json": "9a4924c8e31d09b61b2b983ed74709d6f0f5ecf5abbc26633e420559c82676d9",
           "run2-stderr.log": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
@@ -436,11 +436,11 @@
         "parse_error": null,
         "complete": true,
         "files": {
-          "m2.json": "77699f4cacdd307bb421f16bb84d0543f870fd638f15140b8c438c1ed87f8ecc",
-          "run1-stderr.log": "d656c1b708a65bf385dffd3e636f490bef0bfc9f0d25b6b1da3f6ef0903d0b90",
-          "run1.json": "777202d54f46f9fd56bc2b143acf7a39cb1dcc688d4cd4bfe4d4aadb572e5f46",
-          "run2-stderr.log": "3c1febbc4b5db453fa306b85fae55ac4e243b373bc1e113b5429d0129ff2b234",
-          "run2.json": "5f0d636fb54cee22d65d634cdb0ec50762f4419f6d56ea4750df48a499292573"
+          "m2.json": "1c4c13fad60afe9c9bf817eaee69cdc03974555f75c4710f6d28d9e0948287e6",
+          "run1-stderr.log": "920ddc23fc0b8bb7e613cbb8a4fa4d655d1df6ce978393863624e2ce3929afd6",
+          "run1.json": "c9c89ce782972ebcaf8b33d7886c2de5ff532cfeda5c74d92d6217426e543bf6",
+          "run2-stderr.log": "e6aa963fe9b37ab0afd6dbe8f98718c9289006011316fbd6b5a07ad03bb2679a",
+          "run2.json": "afdc1834ad97ae059dff27921ed8e214240f4d195a8accbc64813eef5dc98557"
         }
       },
       "verifier": null,
@@ -582,11 +582,11 @@
         "parse_error": null,
         "complete": true,
         "files": {
-          "m3.json": "e1a236486d604ea1b313e05ccd4d774c3182f2cdb83d1f42c48bef196bcf4bcd",
+          "m3.json": "ca93988881f249b88ba231a34ba3e88fe014dc341b96764339faa48eee50ae1b",
           "run1-stderr.log": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
-          "run1.json": "33134b1fb6fd33aeb7ac13ae279c63fb9424654415cf77316888ddf5f0e01f87",
+          "run1.json": "39812b040c6965c6f2e9f2cd6337fd8c242aa1e825728274e7b8f9f99c8d97c3",
           "run2-stderr.log": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
-          "run2.json": "f6418854f5e06bf2ea5181cc80f50be85a0d614f86c8b584edc85af7a3f8d43d"
+          "run2.json": "04c76c1cd0104ee523859dfaf55c0b6e82276c2d6f4e4c7588dcd02f48dc64a1"
         }
       },
       "verifier": null,
@@ -720,11 +720,11 @@
         "parse_error": null,
         "complete": true,
         "files": {
-          "m4.json": "51cd773d33f207f3637ccd34e75d81737357e8b48e391a906347961c311c50c9",
+          "m4.json": "f566064b2251e38cd8b88cfcf2dc8bb03c3961fd281234564a5b8a111e7cfbad",
           "run1-stderr.log": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
-          "run1.json": "206663a146a5e4ae5c69a881c00d91a4fd89c534f5e562d26d1e3e5364a5f913",
+          "run1.json": "2070030fefac90b6249241e557c1e432278b029e4d7eec7fd8c2d1d06c4ed48d",
           "run2-stderr.log": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
-          "run2.json": "83ac6c2726e211bece482503451b178240992eb2e3f29985e37e1b79c046d0a7"
+          "run2.json": "1f81288d249bce875a9b8f3b59e7c72c16d45ee82cba4bf87f3921502abd7db6"
         }
       },
       "verifier": null,
@@ -864,11 +864,11 @@
         "parse_error": null,
         "complete": true,
         "files": {
-          "m5.json": "50de351638f978b0bc81498899bd890ce5b8c74294e31f6dfd2308bb8f2f871e",
+          "m5.json": "9e7d3e8374263660bbef920216380f2876dd3b9738bdb4c6f4c409c8acdf2dbd",
           "run1-stderr.log": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
-          "run1.json": "d7ad0b2bc44fd64128db85d0091c8cec721e807e209c7509bc5935e953c06ef0",
+          "run1.json": "7068f5bf83ecb78f6428c32edd66d493324e7c3c00629498421480669e0fe8e6",
           "run2-stderr.log": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
-          "run2.json": "0c2fb1e4936372cfb892f4cf22008fd5900f50ce458ec8d7d0d6adf8ffd466da"
+          "run2.json": "978e40182f8f6bab42f47a08c78c7b7b557695d516463e1da8641b9fe23d3bab"
         }
       },
       "verifier": null,
@@ -1026,11 +1026,11 @@
         "parse_error": null,
         "complete": true,
         "files": {
-          "m6.json": "d9a0fb2e2674beec3c530a22a17c56c572901816da36754bf385b211db12ad9e",
+          "m6.json": "314064fde300d1482fb20aaaa6fe7a82e658298ff9713a278b684a535f6374fb",
           "run1-stderr.log": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
-          "run1.json": "637468e5fc70f579e5f0fd2619f1019b090e47d4a0d035c99c5447a648bd4106",
+          "run1.json": "3b1e31bd3058e68e77390928a87306cea113efb6910c98b5cc044685e51e5080",
           "run2-stderr.log": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
-          "run2.json": "57b3b8dbb9a4557306f37ab4cf9dd6c53c0424b7ac3a37cbaa5d04031ff65226"
+          "run2.json": "cf2cff321eddb4ca8284eca064268b5527a0ba536d23fa406e45e4934c692bc9"
         }
       },
       "verifier": null,
@@ -1172,11 +1172,11 @@
         "parse_error": null,
         "complete": true,
         "files": {
-          "m7.json": "32399afaac076a04ab500b6dccb68adea93b51588353cc44445aece3da290e00",
+          "m7.json": "a86bac0f339d31505753783300a0b4479579197f5228ae66a14e997b4677c991",
           "run1-stderr.log": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
-          "run1.json": "efb60b5d987e2bf20bfeaad053097217d6fbcf37194bb6a47796469304e67520",
+          "run1.json": "3399d7d343e0b866091b35bf430584decf49b9e8a0628f9d3812119e662571f2",
           "run2-stderr.log": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
-          "run2.json": "5067b303872fc0cfe0feeb614d660aa1fb510a62573cb1bb377e66b12def9f54"
+          "run2.json": "e8f7dc9b6e460fa0bb524611ca96e780e5cd3098f429b5be9eb707bf58af998c"
         }
       },
       "verifier": null,
@@ -1312,13 +1312,13 @@
         "files": {
           "e4-run1-stderr.log": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
           "e4-run2-stderr.log": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
-          "e5-run1-stderr.log": "19a5761e7bc63828232879aef3d31ef9172777b82c3d6c3318e62196b107e7a3",
-          "e5-run2-stderr.log": "19a5761e7bc63828232879aef3d31ef9172777b82c3d6c3318e62196b107e7a3",
-          "m8.json": "613b552f10eb0851c5b5c0ee9bb0dd3313f21f3cd63e7edf3c340917c35efcb1",
-          "run1-stderr.log": "1cdfd7a506ec892f000ccf4ce69bc17f1fa1d7dcf94fc9425b2228b01245659b",
-          "run1.json": "d6e0ded38cf16232c5c7559a98d2098e30e6e18367f49d517eb9956661fede89",
-          "run2-stderr.log": "feb918647c0217aca60b813d4f485ce65ab664bd96fc5a719caee89d2d3f5812",
-          "run2.json": "d06d23c8140ef10054fb4b3f94e3430fdf12e26ce1fb00eb65a36fca1ac24239"
+          "e5-run1-stderr.log": "bf26c932fe6dc8de279c2e804acccca942c57dea37d1f9cd6afd40437af1aaec",
+          "e5-run2-stderr.log": "bf26c932fe6dc8de279c2e804acccca942c57dea37d1f9cd6afd40437af1aaec",
+          "m8.json": "628a44d39ead09e1014f46f450d630023a6d5d0e437ffe1a07b945f7e0e6c85d",
+          "run1-stderr.log": "1d58a82f151e0f237cb78876854dd4a103ffbc224c19e367b718e3bdfc897c8a",
+          "run1.json": "ed7aca493b8889ce82c180259dba8117fec61f8a187dcfb96a1fe261ca82e606",
+          "run2-stderr.log": "df8b74ffda3928a4024b8faba6fffbf295b33b08d339d88087d5f64c0940fbdf",
+          "run2.json": "c86aa775ab2ce486a98f4a06b0ff978dbc98a232cb53bdc2738ff65dafe0e4b2"
         }
       },
       "verifier": null,
@@ -1446,7 +1446,7 @@
   },
   "worktree_removed": true,
   "sandbox_removed": true,
-  "finished_at": "2026-12-11T19:22:48.007Z",
+  "finished_at": "2026-12-11T19:29:58.181Z",
   "problems": [],
   "accepted": true
 }

@@ -69,6 +69,23 @@ The runner reduces the environment. It does not sandbox anything.
 
 Run it only on a disposable machine or VM with no credentials, signed in as an unprivileged user. Never run it in CI or on a workstation that holds tokens. See `../HISTORICAL.md`.
 
-## Result
+## Result (2026-12-11, runner commit `c5dd21ab`, Windows 11, Node 24.13.1, npm 11.8.0, Python 3.12.10)
 
-See `evidence/<group>.json`. Each report's `source_sha` names the commit whose runner and inputs produced it. Replay evidence carries its own provenance. It does not replace or re-sign the historical records.
+| Group | Harness exit | Fresh verdict vs recorded | Verifier | Tree outside overlay |
+|---|---|---|---|---|
+| `s1a-m` | 0, M4: 1 | M1–M3 and M5–M8 PASS, M4 FAIL (same) | n/a | unchanged |
+| `p0-f1` | 0 | PASS (same) | VERIFIED | unchanged |
+| `p0-cancellation` | 1 | FAIL (same as the original P0 finding) | VERIFIED | unchanged |
+| `b0-benchmark` | 0 | PASS (same) | BLOCKED, exactly `B0M-ONLY-B0` | only the two F1 pair files, byte-identical to HEAD |
+
+Every successor tree resolved cross-spawn 7.1.2, hono 4.13.24, @hono/node-server 2.1.11 and ajv 8.20.0, all above the floors. `s1a-local` resolved none of them.
+
+A fault probe replaced the F1 harness with a command that exits 0 and writes nothing. The runner rejected it: no fresh verdict, no parity, verifier mismatch.
+
+**What this establishes.** Within the execution boundary above, the successor locks reproduce every recorded verdict from fresh runs on one Windows host. It does **not** establish:
+- a Linux replay;
+- network-isolated execution;
+- successor verification of the supplemental raw-transport evidence;
+- any model-mediated, efficiency or B0-A claim.
+
+Reports are in `evidence/<group>.json`. Each one's `source_sha` names the commit whose runner and inputs produced it. Replay evidence carries its own provenance. It does not replace or re-sign the historical records.
