@@ -1,0 +1,178 @@
+{
+  "schema": "mneme.cm01.successor-r1.replay/v2",
+  "group": "p0-cancellation",
+  "started_at": "2026-12-11T19:31:20.202Z",
+  "baseline": "ddeb85eec8f7734edde1c921250592d51afedbee",
+  "source_sha": "c5dd21ab34cc3e7ec3674c7c96bf8de7da37293a",
+  "runtime": {
+    "platform": "win32",
+    "os_release": "10.0.26300",
+    "node": "v24.13.1",
+    "npm": "11.8.0",
+    "python": "Python 3.12.10",
+    "git": "git version 2.47.1.windows.2",
+    "mneme_hq": "0.8.0",
+    "runner_sha256": "20ec2cb989df9a9b3e998d882d592781bb3e3a7524cf63375750d4db7c19ab81",
+    "executables": {
+      "node": "C:\\Program Files\\nodejs\\node.exe",
+      "npm_cli": "C:\\Program Files\\nodejs\\node_modules\\npm\\bin\\npm-cli.js",
+      "git": "C:\\Program Files\\Git\\mingw64\\bin\\git.exe",
+      "tar": "C:\\Program Files\\Git\\usr\\bin\\tar.exe",
+      "python": "C:\\Users\\hi\\AppData\\Local\\Microsoft\\WindowsApps\\python.exe"
+    }
+  },
+  "execution_boundary": {
+    "environment": "reduced: HOME/USERPROFILE/APPDATA/LOCALAPPDATA and npm cache/userconfig redirected to an empty per-group sandbox; PATH inherited",
+    "network_isolation": "not enforced by the runner",
+    "timeouts_ms": {
+      "git": 300000,
+      "install": 900000,
+      "harness": 1800000,
+      "verify": 600000
+    }
+  },
+  "inputs": {
+    "overlay_trees": {
+      "p0-cancellation": "bda7b42b90e82abda307a3d6ee44d205f10f53db"
+    },
+    "successor_pairs": {
+      "p0-cancellation": {
+        "package.json": {
+          "git_blob": "44d74f38cc908dae6b614bed07f2f4288366298b",
+          "sha256": "236e9f8e05c9bbb6bb9589c91635c0c800f6d7c137af2adf7c45aae887881499"
+        },
+        "package-lock.json": {
+          "git_blob": "078e60f2ed8636fe7d9733c5d423b3ab013b30e1",
+          "sha256": "76980453c2f4c5e18010ab6eeb2ef3b27a528c86643151d87cf0352b30b84931"
+        }
+      }
+    }
+  },
+  "projects": {
+    "s1a-local": {
+      "successor": false,
+      "npm_ci_exit": 0,
+      "package_lock_sha256": "d45cecb321fd5ecda2cf057b909a95fc1bce80a0665b244c8879dec2f7c1d612",
+      "patched_versions": {},
+      "below_floor": [],
+      "missing_patched": [],
+      "malformed_versions": [],
+      "unexpected_patched": []
+    },
+    "p0-cancellation": {
+      "successor": true,
+      "npm_ci_exit": 0,
+      "package_lock_sha256": "76980453c2f4c5e18010ab6eeb2ef3b27a528c86643151d87cf0352b30b84931",
+      "patched_versions": {
+        "@hono/node-server": [
+          "2.1.11"
+        ],
+        "ajv": [
+          "8.20.0"
+        ],
+        "cross-spawn": [
+          "7.1.2"
+        ],
+        "hono": [
+          "4.13.24"
+        ]
+      },
+      "below_floor": [],
+      "missing_patched": [],
+      "malformed_versions": [],
+      "unexpected_patched": []
+    }
+  },
+  "runs": [
+    {
+      "id": "p0",
+      "command": "npm run p0",
+      "exit": 1,
+      "expected_exit": 1,
+      "signal": null,
+      "timed_out": false,
+      "spawn_error": null,
+      "exit_ok": true,
+      "evidence": {
+        "path": "p0-cancellation/evidence/verdict.json",
+        "fresh": true,
+        "parse_error": null,
+        "complete": true,
+        "files": {
+          "raw/run1-control-direct-child-stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "raw/run1-control-relay-child-events.jsonl": "29f94861d0320a014f60f41cda2a794bee6b08bd1fd6dec9a7d08e00826a2d0d",
+          "raw/run1-control-relay-child-stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "raw/run1-control-relay-relay-stderr.log": "9ea04f57917e3194421fb2d870afe1e67874a543e5459cbab86b36e828f7ccde",
+          "raw/run1-control-relay-relay.jsonl": "d65a52d564da970c74f5da83a55116c593c5c03808d3dc46140b8aae5d16bcd5",
+          "raw/run1-fault-child-events.jsonl": "bf28a29647fca790b8b19f64bf9a0134317378ed47ae5f6b46ffb661666093ee",
+          "raw/run1-fault-child-stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "raw/run1-fault-relay-stderr.log": "6c9e278e8addb6f09e7648f605f6807d5dd17233ddd639737e7f32e10b1c38eb",
+          "raw/run1-fault-relay.jsonl": "42c964a1bb9083c8789958b28dc0c3cc22739ad2f09cc7f1d08b07232c4fd8e8",
+          "raw/run1-harness-events.jsonl": "9a169d355a80aa03080a4339e26b317ff2108ea29916689cc972651eddfff01d",
+          "raw/run2-control-direct-child-stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "raw/run2-control-relay-child-events.jsonl": "d01455d56cba951fee7c4986dfb386bc716f1f7cfca5c5f045989cdbfa01a5bc",
+          "raw/run2-control-relay-child-stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "raw/run2-control-relay-relay-stderr.log": "5bc2488922d164254dcfc1cd5f5c30333a69cdeb6165ef520f78153d1312a1bb",
+          "raw/run2-control-relay-relay.jsonl": "c4a94cd20cded5f0448bc0b7b948af48291a02b7dc9cbb9861be79652ff06ef4",
+          "raw/run2-fault-child-events.jsonl": "b58c6d59f4416e5702e269ae4aa52e262b5f22a6d74533fa4c5fd3c9748acc7d",
+          "raw/run2-fault-child-stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "raw/run2-fault-relay-stderr.log": "f56bfec974660bf900864b6152cb36caaff5e2b9df4c11c8dcf07de784e333c4",
+          "raw/run2-fault-relay.jsonl": "4dff6eb084ea2d3287e5ba9d169bde9ddac3ca358957a79d0a6a54b6b0a18a8f",
+          "raw/run2-harness-events.jsonl": "120684492af90eb9f18dbb92cf62703223d46328fb51f652db21e69ebb82cbe7",
+          "run1.json": "79dd743e6985fe6cd87a519e793349870b54581b9bb06fb3152a5df11f6c2756",
+          "run2.json": "03d533cdf1a1588ffc117ad73149fd62a8665ccddd8a1b6e35f605be8824bf3c",
+          "verdict.json": "2e916e82dffe0b131aed7035fb0d152fd9f9be42edced6337acb78dcbd8e1b80",
+          "verification.json": "025a627d75fb1c7125964f02176e26cd3f4fad50f82185f761d9bc4670b44b38",
+          "versions.json": "3771346d7d8dc791ead1898de1e8aa7b9e327b3564e872e0b7b5850b8c949899"
+        }
+      },
+      "verifier": {
+        "command": "node verify-evidence.mjs",
+        "exit": 0,
+        "timed_out": false,
+        "verification_status": "VERIFIED",
+        "failed_checks": [],
+        "expected": {
+          "exit": 0,
+          "status": "VERIFIED",
+          "failed_checks": []
+        },
+        "stderr_tail": "",
+        "ok": true
+      },
+      "historical": {
+        "verdict": "FAIL",
+        "failure_conditions_observed": {
+          "request_pending_after_executor_timeout": true,
+          "request_pending_after_bounded_window": true,
+          "late_response_settled_request": true,
+          "harness_release_required_to_settle": true,
+          "cancellation_notification_emitted": false
+        }
+      },
+      "replay": {
+        "verdict": "FAIL",
+        "failure_conditions_observed": {
+          "request_pending_after_executor_timeout": true,
+          "request_pending_after_bounded_window": true,
+          "late_response_settled_request": true,
+          "harness_release_required_to_settle": true,
+          "cancellation_notification_emitted": false
+        }
+      },
+      "verdict_parity": true,
+      "accepted": true
+    }
+  ],
+  "tree_outside_overlay": {
+    "changed": [],
+    "allowed": [],
+    "byte_identical_to_head": true,
+    "ok": true
+  },
+  "worktree_removed": true,
+  "sandbox_removed": true,
+  "finished_at": "2026-12-11T19:34:00.559Z",
+  "problems": [],
+  "accepted": true
+}

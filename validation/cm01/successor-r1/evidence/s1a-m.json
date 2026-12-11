@@ -1,0 +1,1452 @@
+{
+  "schema": "mneme.cm01.successor-r1.replay/v2",
+  "group": "s1a-m",
+  "started_at": "2026-12-11T19:27:41.795Z",
+  "baseline": "942de7b121994647e99e9b862b44cda784c0ae84",
+  "source_sha": "c5dd21ab34cc3e7ec3674c7c96bf8de7da37293a",
+  "runtime": {
+    "platform": "win32",
+    "os_release": "10.0.26300",
+    "node": "v24.13.1",
+    "npm": "11.8.0",
+    "python": "Python 3.12.10",
+    "git": "git version 2.47.1.windows.2",
+    "mneme_hq": "0.8.0",
+    "runner_sha256": "20ec2cb989df9a9b3e998d882d592781bb3e3a7524cf63375750d4db7c19ab81",
+    "executables": {
+      "node": "C:\\Program Files\\nodejs\\node.exe",
+      "npm_cli": "C:\\Program Files\\nodejs\\node_modules\\npm\\bin\\npm-cli.js",
+      "git": "C:\\Program Files\\Git\\mingw64\\bin\\git.exe",
+      "tar": "C:\\Program Files\\Git\\usr\\bin\\tar.exe",
+      "python": "C:\\Users\\hi\\AppData\\Local\\Microsoft\\WindowsApps\\python.exe"
+    }
+  },
+  "execution_boundary": {
+    "environment": "reduced: HOME/USERPROFILE/APPDATA/LOCALAPPDATA and npm cache/userconfig redirected to an empty per-group sandbox; PATH inherited",
+    "network_isolation": "not enforced by the runner",
+    "timeouts_ms": {
+      "git": 300000,
+      "install": 900000,
+      "harness": 1800000,
+      "verify": 600000
+    }
+  },
+  "inputs": {
+    "overlay_trees": {
+      "s1a-local": "18b804e235ceef152fa0dc2998fbe08da412d234"
+    },
+    "successor_pairs": {
+      "s1a-local/m1": {
+        "package.json": {
+          "git_blob": "94a989202ed430f91463daa1016d489032ed0106",
+          "sha256": "f720aacca9bc046422153f4b82909f79b95f96d9e55e22aacaeae7ee3f11270a"
+        },
+        "package-lock.json": {
+          "git_blob": "83f6e43344eef2ecb9ee81c2e46002c3dfa5ac9e",
+          "sha256": "65bc779f3d65c20679d64f1fca4e33018659cfdb14990ddc3dd1cd30333448e4"
+        }
+      },
+      "s1a-local/m2": {
+        "package.json": {
+          "git_blob": "d2c432dc4cf7c80390c40b9b2b279c080e0b0753",
+          "sha256": "2c9131d4df02ee012b68155d2ff73c04f89d1017ff61aad6e842b0dc674df3a5"
+        },
+        "package-lock.json": {
+          "git_blob": "621512457ce855f6d2b43d16087684c09f4f3b65",
+          "sha256": "c5109266d89f03fbe0fc672caded0c88703d0697e65ad31571e4a64028cab9b3"
+        }
+      },
+      "s1a-local/m3": {
+        "package.json": {
+          "git_blob": "34c5fb171a904fe8a29a54c190a4ef5fae611ba4",
+          "sha256": "df06a935afa67152f1655c1f24c4d794ab2ad98cf938d5e2861797cb3fc0ce33"
+        },
+        "package-lock.json": {
+          "git_blob": "26b5f0683186fcf50d85986c53a5e5dc0bdd3673",
+          "sha256": "88af2cde5dc3f23152feda02b787e215e6cdc13325e1c3c620c1008d93458331"
+        }
+      },
+      "s1a-local/m4": {
+        "package.json": {
+          "git_blob": "72bc50302819f3ff8b93a2fcda4153a0292a43c1",
+          "sha256": "1564a5cf3e459631c54bb0edb1c9ac10a38a4dac4e74fac59084c4c734c185ca"
+        },
+        "package-lock.json": {
+          "git_blob": "c5ec4d02299b193a106983a34869dd7013d972d2",
+          "sha256": "b233ef7aa8e527cc263d77736f4680f3534916012d5d3174db5639d008010f92"
+        }
+      },
+      "s1a-local/m5": {
+        "package.json": {
+          "git_blob": "0d372fdd6ae97546082f0ef1762bc620dc610298",
+          "sha256": "afc32196b05ea790a7f2277936a592f3a8a125e84cdbeeb09aac05e29ff4a195"
+        },
+        "package-lock.json": {
+          "git_blob": "955f9ee4e9138a3f3a105be43f69c0e36c7b0dbd",
+          "sha256": "843650a861e4e410154f5ea5ad986d69e11279c27b926aa4b93379c39a34aa27"
+        }
+      },
+      "s1a-local/m6": {
+        "package.json": {
+          "git_blob": "b3bdd9d70349f28474d199e86608274989d7de20",
+          "sha256": "ab20e036ed92db7724142af5703d447c6dc9d615c6175b154438785b47a599e5"
+        },
+        "package-lock.json": {
+          "git_blob": "1aa72c84bc443a43ce78c021299cd2e123f24e37",
+          "sha256": "3079a55583d52daf88e1799763b19af49569fb5f15f94f079d5681f3789aab62"
+        }
+      },
+      "s1a-local/m7": {
+        "package.json": {
+          "git_blob": "8f6acda58211bfaaaf1fd36da86797bbb32d5df9",
+          "sha256": "4fafbdc1ae575eb2ddd1115b33915828e03e66c88a51bfb26513eca4c32b3aa2"
+        },
+        "package-lock.json": {
+          "git_blob": "d5294fc4593848833eb21251fa85d8683fa8e769",
+          "sha256": "1202743617462b7e53eef7a06cfdf6d18b43cdbb59ca1c1b7f14f9d1062e36f5"
+        }
+      },
+      "s1a-local/m8": {
+        "package.json": {
+          "git_blob": "5817e610359e782951995a7dc8f0ea4ed113accf",
+          "sha256": "0cace5117a7a254b7bc57c1ec56bc9ba99ede0d2d0851552e17b0a2745cd194e"
+        },
+        "package-lock.json": {
+          "git_blob": "ac0055ed282db52fc8bfbb6ceefe4641254afe11",
+          "sha256": "c0585be89871fe3ac39624a091d8f04703191139984988a204c730b5878d7664"
+        }
+      }
+    }
+  },
+  "projects": {
+    "s1a-local": {
+      "successor": false,
+      "npm_ci_exit": 0,
+      "package_lock_sha256": "d45cecb321fd5ecda2cf057b909a95fc1bce80a0665b244c8879dec2f7c1d612",
+      "patched_versions": {},
+      "below_floor": [],
+      "missing_patched": [],
+      "malformed_versions": [],
+      "unexpected_patched": []
+    },
+    "s1a-local/m1": {
+      "successor": true,
+      "npm_ci_exit": 0,
+      "package_lock_sha256": "65bc779f3d65c20679d64f1fca4e33018659cfdb14990ddc3dd1cd30333448e4",
+      "patched_versions": {
+        "@hono/node-server": [
+          "2.1.11"
+        ],
+        "ajv": [
+          "8.20.0"
+        ],
+        "cross-spawn": [
+          "7.1.2"
+        ],
+        "hono": [
+          "4.13.24"
+        ]
+      },
+      "below_floor": [],
+      "missing_patched": [],
+      "malformed_versions": [],
+      "unexpected_patched": []
+    },
+    "s1a-local/m2": {
+      "successor": true,
+      "npm_ci_exit": 0,
+      "package_lock_sha256": "c5109266d89f03fbe0fc672caded0c88703d0697e65ad31571e4a64028cab9b3",
+      "patched_versions": {
+        "@hono/node-server": [
+          "2.1.11"
+        ],
+        "ajv": [
+          "8.20.0"
+        ],
+        "cross-spawn": [
+          "7.1.2"
+        ],
+        "hono": [
+          "4.13.24"
+        ]
+      },
+      "below_floor": [],
+      "missing_patched": [],
+      "malformed_versions": [],
+      "unexpected_patched": []
+    },
+    "s1a-local/m3": {
+      "successor": true,
+      "npm_ci_exit": 0,
+      "package_lock_sha256": "88af2cde5dc3f23152feda02b787e215e6cdc13325e1c3c620c1008d93458331",
+      "patched_versions": {
+        "@hono/node-server": [
+          "2.1.11"
+        ],
+        "ajv": [
+          "8.20.0"
+        ],
+        "cross-spawn": [
+          "7.1.2"
+        ],
+        "hono": [
+          "4.13.24"
+        ]
+      },
+      "below_floor": [],
+      "missing_patched": [],
+      "malformed_versions": [],
+      "unexpected_patched": []
+    },
+    "s1a-local/m4": {
+      "successor": true,
+      "npm_ci_exit": 0,
+      "package_lock_sha256": "b233ef7aa8e527cc263d77736f4680f3534916012d5d3174db5639d008010f92",
+      "patched_versions": {
+        "@hono/node-server": [
+          "2.1.11"
+        ],
+        "ajv": [
+          "8.20.0"
+        ],
+        "cross-spawn": [
+          "7.1.2"
+        ],
+        "hono": [
+          "4.13.24"
+        ]
+      },
+      "below_floor": [],
+      "missing_patched": [],
+      "malformed_versions": [],
+      "unexpected_patched": []
+    },
+    "s1a-local/m5": {
+      "successor": true,
+      "npm_ci_exit": 0,
+      "package_lock_sha256": "843650a861e4e410154f5ea5ad986d69e11279c27b926aa4b93379c39a34aa27",
+      "patched_versions": {
+        "@hono/node-server": [
+          "2.1.11"
+        ],
+        "ajv": [
+          "8.20.0"
+        ],
+        "cross-spawn": [
+          "7.1.2"
+        ],
+        "hono": [
+          "4.13.24"
+        ]
+      },
+      "below_floor": [],
+      "missing_patched": [],
+      "malformed_versions": [],
+      "unexpected_patched": []
+    },
+    "s1a-local/m6": {
+      "successor": true,
+      "npm_ci_exit": 0,
+      "package_lock_sha256": "3079a55583d52daf88e1799763b19af49569fb5f15f94f079d5681f3789aab62",
+      "patched_versions": {
+        "@hono/node-server": [
+          "2.1.11"
+        ],
+        "ajv": [
+          "8.20.0"
+        ],
+        "cross-spawn": [
+          "7.1.2"
+        ],
+        "hono": [
+          "4.13.24"
+        ]
+      },
+      "below_floor": [],
+      "missing_patched": [],
+      "malformed_versions": [],
+      "unexpected_patched": []
+    },
+    "s1a-local/m7": {
+      "successor": true,
+      "npm_ci_exit": 0,
+      "package_lock_sha256": "1202743617462b7e53eef7a06cfdf6d18b43cdbb59ca1c1b7f14f9d1062e36f5",
+      "patched_versions": {
+        "@hono/node-server": [
+          "2.1.11"
+        ],
+        "ajv": [
+          "8.20.0"
+        ],
+        "cross-spawn": [
+          "7.1.2"
+        ],
+        "hono": [
+          "4.13.24"
+        ]
+      },
+      "below_floor": [],
+      "missing_patched": [],
+      "malformed_versions": [],
+      "unexpected_patched": []
+    },
+    "s1a-local/m8": {
+      "successor": true,
+      "npm_ci_exit": 0,
+      "package_lock_sha256": "c0585be89871fe3ac39624a091d8f04703191139984988a204c730b5878d7664",
+      "patched_versions": {
+        "@hono/node-server": [
+          "2.1.11"
+        ],
+        "ajv": [
+          "8.20.0"
+        ],
+        "cross-spawn": [
+          "7.1.2"
+        ],
+        "hono": [
+          "4.13.24"
+        ]
+      },
+      "below_floor": [],
+      "missing_patched": [],
+      "malformed_versions": [],
+      "unexpected_patched": []
+    }
+  },
+  "runs": [
+    {
+      "id": "m1",
+      "command": "npm run m1",
+      "exit": 0,
+      "expected_exit": 0,
+      "signal": null,
+      "timed_out": false,
+      "spawn_error": null,
+      "exit_ok": true,
+      "evidence": {
+        "path": "s1a-local/m1/evidence/m1.json",
+        "fresh": true,
+        "parse_error": null,
+        "complete": true,
+        "files": {
+          "m1.json": "43af960cd1c2ab977f66647a94682a76165e2033640f823f34e0cb2195818edb",
+          "run1-stderr.log": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+          "run1-tools.json": "9a4924c8e31d09b61b2b983ed74709d6f0f5ecf5abbc26633e420559c82676d9",
+          "run2-stderr.log": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+          "run2-tools.json": "9a4924c8e31d09b61b2b983ed74709d6f0f5ecf5abbc26633e420559c82676d9"
+        }
+      },
+      "verifier": null,
+      "historical": {
+        "verdict": {
+          "pass": true,
+          "failed": []
+        },
+        "checks": [
+          {
+            "id": "M1-HANDSHAKE-1",
+            "pass": true
+          },
+          {
+            "id": "M1-HANDSHAKE-2",
+            "pass": true
+          },
+          {
+            "id": "M1-SIX-TOOLS-1",
+            "pass": true
+          },
+          {
+            "id": "M1-SIX-TOOLS-2",
+            "pass": true
+          },
+          {
+            "id": "M1-REPEAT-INVENTORY",
+            "pass": true
+          },
+          {
+            "id": "M1-NO-TOOL-CALLS",
+            "pass": true
+          },
+          {
+            "id": "M1-NO-MUTATION",
+            "pass": true
+          },
+          {
+            "id": "M1-M4",
+            "pass": true
+          }
+        ]
+      },
+      "replay": {
+        "verdict": {
+          "pass": true,
+          "failed": []
+        },
+        "checks": [
+          {
+            "id": "M1-HANDSHAKE-1",
+            "pass": true
+          },
+          {
+            "id": "M1-HANDSHAKE-2",
+            "pass": true
+          },
+          {
+            "id": "M1-SIX-TOOLS-1",
+            "pass": true
+          },
+          {
+            "id": "M1-SIX-TOOLS-2",
+            "pass": true
+          },
+          {
+            "id": "M1-REPEAT-INVENTORY",
+            "pass": true
+          },
+          {
+            "id": "M1-NO-TOOL-CALLS",
+            "pass": true
+          },
+          {
+            "id": "M1-NO-MUTATION",
+            "pass": true
+          },
+          {
+            "id": "M1-M4",
+            "pass": true
+          }
+        ]
+      },
+      "verdict_parity": true,
+      "accepted": true
+    },
+    {
+      "id": "m2",
+      "command": "npm run m2",
+      "exit": 0,
+      "expected_exit": 0,
+      "signal": null,
+      "timed_out": false,
+      "spawn_error": null,
+      "exit_ok": true,
+      "evidence": {
+        "path": "s1a-local/m2/evidence/m2.json",
+        "fresh": true,
+        "parse_error": null,
+        "complete": true,
+        "files": {
+          "m2.json": "1c4c13fad60afe9c9bf817eaee69cdc03974555f75c4710f6d28d9e0948287e6",
+          "run1-stderr.log": "920ddc23fc0b8bb7e613cbb8a4fa4d655d1df6ce978393863624e2ce3929afd6",
+          "run1.json": "c9c89ce782972ebcaf8b33d7886c2de5ff532cfeda5c74d92d6217426e543bf6",
+          "run2-stderr.log": "e6aa963fe9b37ab0afd6dbe8f98718c9289006011316fbd6b5a07ad03bb2679a",
+          "run2.json": "afdc1834ad97ae059dff27921ed8e214240f4d195a8accbc64813eef5dc98557"
+        }
+      },
+      "verifier": null,
+      "historical": {
+        "verdict": {
+          "pass": true,
+          "failed": []
+        },
+        "checks": [
+          {
+            "id": "M2-UPSTREAM-SIX-1",
+            "pass": true
+          },
+          {
+            "id": "M2-UPSTREAM-SIX-2",
+            "pass": true
+          },
+          {
+            "id": "M2-ALLOWLIST",
+            "pass": true
+          },
+          {
+            "id": "M2-NO-COLLISIONS",
+            "pass": true
+          },
+          {
+            "id": "M2-SCHEMA-PASSTHROUGH",
+            "pass": true
+          },
+          {
+            "id": "M2-SUCCESS-1",
+            "pass": true
+          },
+          {
+            "id": "M2-SUCCESS-2",
+            "pass": true
+          },
+          {
+            "id": "M2-NO-PROPOSAL-METHODS",
+            "pass": true
+          },
+          {
+            "id": "M2-MCP-ERROR-PROPAGATES",
+            "pass": true
+          },
+          {
+            "id": "M2-HOST-VALIDATION",
+            "pass": true
+          },
+          {
+            "id": "M2-REPEAT",
+            "pass": true
+          },
+          {
+            "id": "M2-NO-MUTATION",
+            "pass": true
+          },
+          {
+            "id": "M2-M4",
+            "pass": true
+          }
+        ]
+      },
+      "replay": {
+        "verdict": {
+          "pass": true,
+          "failed": []
+        },
+        "checks": [
+          {
+            "id": "M2-UPSTREAM-SIX-1",
+            "pass": true
+          },
+          {
+            "id": "M2-UPSTREAM-SIX-2",
+            "pass": true
+          },
+          {
+            "id": "M2-ALLOWLIST",
+            "pass": true
+          },
+          {
+            "id": "M2-NO-COLLISIONS",
+            "pass": true
+          },
+          {
+            "id": "M2-SCHEMA-PASSTHROUGH",
+            "pass": true
+          },
+          {
+            "id": "M2-SUCCESS-1",
+            "pass": true
+          },
+          {
+            "id": "M2-SUCCESS-2",
+            "pass": true
+          },
+          {
+            "id": "M2-NO-PROPOSAL-METHODS",
+            "pass": true
+          },
+          {
+            "id": "M2-MCP-ERROR-PROPAGATES",
+            "pass": true
+          },
+          {
+            "id": "M2-HOST-VALIDATION",
+            "pass": true
+          },
+          {
+            "id": "M2-REPEAT",
+            "pass": true
+          },
+          {
+            "id": "M2-NO-MUTATION",
+            "pass": true
+          },
+          {
+            "id": "M2-M4",
+            "pass": true
+          }
+        ]
+      },
+      "verdict_parity": true,
+      "accepted": true
+    },
+    {
+      "id": "m3",
+      "command": "npm run m3",
+      "exit": 0,
+      "expected_exit": 0,
+      "signal": null,
+      "timed_out": false,
+      "spawn_error": null,
+      "exit_ok": true,
+      "evidence": {
+        "path": "s1a-local/m3/evidence/m3.json",
+        "fresh": true,
+        "parse_error": null,
+        "complete": true,
+        "files": {
+          "m3.json": "ca93988881f249b88ba231a34ba3e88fe014dc341b96764339faa48eee50ae1b",
+          "run1-stderr.log": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+          "run1.json": "39812b040c6965c6f2e9f2cd6337fd8c242aa1e825728274e7b8f9f99c8d97c3",
+          "run2-stderr.log": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+          "run2.json": "04c76c1cd0104ee523859dfaf55c0b6e82276c2d6f4e4c7588dcd02f48dc64a1"
+        }
+      },
+      "verifier": null,
+      "historical": {
+        "verdict": {
+          "pass": true,
+          "failed": []
+        },
+        "checks": [
+          {
+            "id": "M3-UPSTREAM-SIX-1",
+            "pass": true
+          },
+          {
+            "id": "M3-UPSTREAM-SIX-2",
+            "pass": true
+          },
+          {
+            "id": "M3-DIRECT-CODE-PARITY-1",
+            "pass": true
+          },
+          {
+            "id": "M3-DIRECT-CODE-PARITY-2",
+            "pass": true
+          },
+          {
+            "id": "M3-IDENTITY-1",
+            "pass": true
+          },
+          {
+            "id": "M3-IDENTITY-2",
+            "pass": true
+          },
+          {
+            "id": "M3-NO-DROPPED-FIELDS",
+            "pass": true
+          },
+          {
+            "id": "M3-SCHEMA-PASSTHROUGH",
+            "pass": true
+          },
+          {
+            "id": "M3-NO-PROPOSAL-CALLS",
+            "pass": true
+          },
+          {
+            "id": "M3-REPEAT",
+            "pass": true
+          },
+          {
+            "id": "M3-NO-MUTATION",
+            "pass": true
+          },
+          {
+            "id": "M3-M4",
+            "pass": true
+          }
+        ]
+      },
+      "replay": {
+        "verdict": {
+          "pass": true,
+          "failed": []
+        },
+        "checks": [
+          {
+            "id": "M3-UPSTREAM-SIX-1",
+            "pass": true
+          },
+          {
+            "id": "M3-UPSTREAM-SIX-2",
+            "pass": true
+          },
+          {
+            "id": "M3-DIRECT-CODE-PARITY-1",
+            "pass": true
+          },
+          {
+            "id": "M3-DIRECT-CODE-PARITY-2",
+            "pass": true
+          },
+          {
+            "id": "M3-IDENTITY-1",
+            "pass": true
+          },
+          {
+            "id": "M3-IDENTITY-2",
+            "pass": true
+          },
+          {
+            "id": "M3-NO-DROPPED-FIELDS",
+            "pass": true
+          },
+          {
+            "id": "M3-SCHEMA-PASSTHROUGH",
+            "pass": true
+          },
+          {
+            "id": "M3-NO-PROPOSAL-CALLS",
+            "pass": true
+          },
+          {
+            "id": "M3-REPEAT",
+            "pass": true
+          },
+          {
+            "id": "M3-NO-MUTATION",
+            "pass": true
+          },
+          {
+            "id": "M3-M4",
+            "pass": true
+          }
+        ]
+      },
+      "verdict_parity": true,
+      "accepted": true
+    },
+    {
+      "id": "m4",
+      "command": "npm run m4",
+      "exit": 1,
+      "expected_exit": 1,
+      "signal": null,
+      "timed_out": false,
+      "spawn_error": null,
+      "exit_ok": true,
+      "evidence": {
+        "path": "s1a-local/m4/evidence/m4.json",
+        "fresh": true,
+        "parse_error": null,
+        "complete": true,
+        "files": {
+          "m4.json": "f566064b2251e38cd8b88cfcf2dc8bb03c3961fd281234564a5b8a111e7cfbad",
+          "run1-stderr.log": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+          "run1.json": "2070030fefac90b6249241e557c1e432278b029e4d7eec7fd8c2d1d06c4ed48d",
+          "run2-stderr.log": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+          "run2.json": "1f81288d249bce875a9b8f3b59e7c72c16d45ee82cba4bf87f3921502abd7db6"
+        }
+      },
+      "verifier": null,
+      "historical": {
+        "verdict": {
+          "pass": false,
+          "failed": [
+            "M4-ADR9902-DEPRECATED",
+            "M4-IDENTITY"
+          ]
+        },
+        "checks": [
+          {
+            "id": "M4-UPSTREAM-SIX-1",
+            "pass": true
+          },
+          {
+            "id": "M4-UPSTREAM-SIX-2",
+            "pass": true
+          },
+          {
+            "id": "M4-PARITY-1",
+            "pass": true
+          },
+          {
+            "id": "M4-PARITY-2",
+            "pass": true
+          },
+          {
+            "id": "M4-SEPARATION",
+            "pass": true
+          },
+          {
+            "id": "M4-ADR9901-ACTIVE",
+            "pass": true
+          },
+          {
+            "id": "M4-ADR9902-DEPRECATED",
+            "pass": false
+          },
+          {
+            "id": "M4-IDENTITY",
+            "pass": false
+          },
+          {
+            "id": "M4-NO-PROPOSAL-CALLS",
+            "pass": true
+          },
+          {
+            "id": "M4-REPEAT",
+            "pass": true
+          },
+          {
+            "id": "M4-NO-MUTATION",
+            "pass": true
+          },
+          {
+            "id": "M4-M4",
+            "pass": true
+          }
+        ]
+      },
+      "replay": {
+        "verdict": {
+          "pass": false,
+          "failed": [
+            "M4-ADR9902-DEPRECATED",
+            "M4-IDENTITY"
+          ]
+        },
+        "checks": [
+          {
+            "id": "M4-UPSTREAM-SIX-1",
+            "pass": true
+          },
+          {
+            "id": "M4-UPSTREAM-SIX-2",
+            "pass": true
+          },
+          {
+            "id": "M4-PARITY-1",
+            "pass": true
+          },
+          {
+            "id": "M4-PARITY-2",
+            "pass": true
+          },
+          {
+            "id": "M4-SEPARATION",
+            "pass": true
+          },
+          {
+            "id": "M4-ADR9901-ACTIVE",
+            "pass": true
+          },
+          {
+            "id": "M4-ADR9902-DEPRECATED",
+            "pass": false
+          },
+          {
+            "id": "M4-IDENTITY",
+            "pass": false
+          },
+          {
+            "id": "M4-NO-PROPOSAL-CALLS",
+            "pass": true
+          },
+          {
+            "id": "M4-REPEAT",
+            "pass": true
+          },
+          {
+            "id": "M4-NO-MUTATION",
+            "pass": true
+          },
+          {
+            "id": "M4-M4",
+            "pass": true
+          }
+        ]
+      },
+      "verdict_parity": true,
+      "accepted": true
+    },
+    {
+      "id": "m5",
+      "command": "npm run m5",
+      "exit": 0,
+      "expected_exit": 0,
+      "signal": null,
+      "timed_out": false,
+      "spawn_error": null,
+      "exit_ok": true,
+      "evidence": {
+        "path": "s1a-local/m5/evidence/m5.json",
+        "fresh": true,
+        "parse_error": null,
+        "complete": true,
+        "files": {
+          "m5.json": "9e7d3e8374263660bbef920216380f2876dd3b9738bdb4c6f4c409c8acdf2dbd",
+          "run1-stderr.log": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+          "run1.json": "7068f5bf83ecb78f6428c32edd66d493324e7c3c00629498421480669e0fe8e6",
+          "run2-stderr.log": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+          "run2.json": "978e40182f8f6bab42f47a08c78c7b7b557695d516463e1da8641b9fe23d3bab"
+        }
+      },
+      "verifier": null,
+      "historical": {
+        "verdict": {
+          "pass": true,
+          "failed": []
+        },
+        "checks": [
+          {
+            "id": "M5-UPSTREAM-SIX-1",
+            "pass": true
+          },
+          {
+            "id": "M5-UPSTREAM-SIX-2",
+            "pass": true
+          },
+          {
+            "id": "M5-PARITY-1",
+            "pass": true
+          },
+          {
+            "id": "M5-PARITY-2",
+            "pass": true
+          },
+          {
+            "id": "M5-SEPARATE-LISTS",
+            "pass": true
+          },
+          {
+            "id": "M5-SLIM-FIELDS",
+            "pass": true
+          },
+          {
+            "id": "M5-NO-TYPED-RULE-DATA",
+            "pass": true
+          },
+          {
+            "id": "M5-MATCHING-CONTEXT",
+            "pass": true
+          },
+          {
+            "id": "M5-OPAQUE-PATH",
+            "pass": true
+          },
+          {
+            "id": "M5-EMPTY-AND-UNMATCHED",
+            "pass": true
+          },
+          {
+            "id": "M5-CANONICAL-IDENTITY",
+            "pass": true
+          },
+          {
+            "id": "M5-NO-PROPOSAL-CALLS",
+            "pass": true
+          },
+          {
+            "id": "M5-REPEAT",
+            "pass": true
+          },
+          {
+            "id": "M5-NO-MUTATION",
+            "pass": true
+          },
+          {
+            "id": "M5-M4",
+            "pass": true
+          }
+        ]
+      },
+      "replay": {
+        "verdict": {
+          "pass": true,
+          "failed": []
+        },
+        "checks": [
+          {
+            "id": "M5-UPSTREAM-SIX-1",
+            "pass": true
+          },
+          {
+            "id": "M5-UPSTREAM-SIX-2",
+            "pass": true
+          },
+          {
+            "id": "M5-PARITY-1",
+            "pass": true
+          },
+          {
+            "id": "M5-PARITY-2",
+            "pass": true
+          },
+          {
+            "id": "M5-SEPARATE-LISTS",
+            "pass": true
+          },
+          {
+            "id": "M5-SLIM-FIELDS",
+            "pass": true
+          },
+          {
+            "id": "M5-NO-TYPED-RULE-DATA",
+            "pass": true
+          },
+          {
+            "id": "M5-MATCHING-CONTEXT",
+            "pass": true
+          },
+          {
+            "id": "M5-OPAQUE-PATH",
+            "pass": true
+          },
+          {
+            "id": "M5-EMPTY-AND-UNMATCHED",
+            "pass": true
+          },
+          {
+            "id": "M5-CANONICAL-IDENTITY",
+            "pass": true
+          },
+          {
+            "id": "M5-NO-PROPOSAL-CALLS",
+            "pass": true
+          },
+          {
+            "id": "M5-REPEAT",
+            "pass": true
+          },
+          {
+            "id": "M5-NO-MUTATION",
+            "pass": true
+          },
+          {
+            "id": "M5-M4",
+            "pass": true
+          }
+        ]
+      },
+      "verdict_parity": true,
+      "accepted": true
+    },
+    {
+      "id": "m6",
+      "command": "npm run m6",
+      "exit": 0,
+      "expected_exit": 0,
+      "signal": null,
+      "timed_out": false,
+      "spawn_error": null,
+      "exit_ok": true,
+      "evidence": {
+        "path": "s1a-local/m6/evidence/m6.json",
+        "fresh": true,
+        "parse_error": null,
+        "complete": true,
+        "files": {
+          "m6.json": "314064fde300d1482fb20aaaa6fe7a82e658298ff9713a278b684a535f6374fb",
+          "run1-stderr.log": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+          "run1.json": "3b1e31bd3058e68e77390928a87306cea113efb6910c98b5cc044685e51e5080",
+          "run2-stderr.log": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+          "run2.json": "cf2cff321eddb4ca8284eca064268b5527a0ba536d23fa406e45e4934c692bc9"
+        }
+      },
+      "verifier": null,
+      "historical": {
+        "verdict": {
+          "pass": true,
+          "failed": []
+        },
+        "checks": [
+          {
+            "id": "M6-UPSTREAM-SIX-1",
+            "pass": true
+          },
+          {
+            "id": "M6-UPSTREAM-SIX-2",
+            "pass": true
+          },
+          {
+            "id": "M6-PARITY-1",
+            "pass": true
+          },
+          {
+            "id": "M6-PARITY-2",
+            "pass": true
+          },
+          {
+            "id": "M6-ACTIVE-TRACE",
+            "pass": true
+          },
+          {
+            "id": "M6-DEPRECATED-TRACE",
+            "pass": true
+          },
+          {
+            "id": "M6-MISSING-LINKS",
+            "pass": true
+          },
+          {
+            "id": "M6-UNKNOWN",
+            "pass": true
+          },
+          {
+            "id": "M6-DECLARED-EVIDENCE",
+            "pass": true
+          },
+          {
+            "id": "M6-NO-PROPOSAL-CALLS",
+            "pass": true
+          },
+          {
+            "id": "M6-REPEAT",
+            "pass": true
+          },
+          {
+            "id": "M6-NO-MUTATION",
+            "pass": true
+          },
+          {
+            "id": "M6-M4",
+            "pass": true
+          }
+        ]
+      },
+      "replay": {
+        "verdict": {
+          "pass": true,
+          "failed": []
+        },
+        "checks": [
+          {
+            "id": "M6-UPSTREAM-SIX-1",
+            "pass": true
+          },
+          {
+            "id": "M6-UPSTREAM-SIX-2",
+            "pass": true
+          },
+          {
+            "id": "M6-PARITY-1",
+            "pass": true
+          },
+          {
+            "id": "M6-PARITY-2",
+            "pass": true
+          },
+          {
+            "id": "M6-ACTIVE-TRACE",
+            "pass": true
+          },
+          {
+            "id": "M6-DEPRECATED-TRACE",
+            "pass": true
+          },
+          {
+            "id": "M6-MISSING-LINKS",
+            "pass": true
+          },
+          {
+            "id": "M6-UNKNOWN",
+            "pass": true
+          },
+          {
+            "id": "M6-DECLARED-EVIDENCE",
+            "pass": true
+          },
+          {
+            "id": "M6-NO-PROPOSAL-CALLS",
+            "pass": true
+          },
+          {
+            "id": "M6-REPEAT",
+            "pass": true
+          },
+          {
+            "id": "M6-NO-MUTATION",
+            "pass": true
+          },
+          {
+            "id": "M6-M4",
+            "pass": true
+          }
+        ]
+      },
+      "verdict_parity": true,
+      "accepted": true
+    },
+    {
+      "id": "m7",
+      "command": "npm run m7",
+      "exit": 0,
+      "expected_exit": 0,
+      "signal": null,
+      "timed_out": false,
+      "spawn_error": null,
+      "exit_ok": true,
+      "evidence": {
+        "path": "s1a-local/m7/evidence/m7.json",
+        "fresh": true,
+        "parse_error": null,
+        "complete": true,
+        "files": {
+          "m7.json": "a86bac0f339d31505753783300a0b4479579197f5228ae66a14e997b4677c991",
+          "run1-stderr.log": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+          "run1.json": "3399d7d343e0b866091b35bf430584decf49b9e8a0628f9d3812119e662571f2",
+          "run2-stderr.log": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+          "run2.json": "e8f7dc9b6e460fa0bb524611ca96e780e5cd3098f429b5be9eb707bf58af998c"
+        }
+      },
+      "verifier": null,
+      "historical": {
+        "verdict": {
+          "pass": true,
+          "failed": []
+        },
+        "checks": [
+          {
+            "id": "M7-UPSTREAM-SIX-1",
+            "pass": true
+          },
+          {
+            "id": "M7-UPSTREAM-SIX-2",
+            "pass": true
+          },
+          {
+            "id": "M7-PARITY-1",
+            "pass": true
+          },
+          {
+            "id": "M7-PARITY-2",
+            "pass": true
+          },
+          {
+            "id": "M7-CALL-SEQUENCE",
+            "pass": true
+          },
+          {
+            "id": "M7-ONE-EXECUTE",
+            "pass": true
+          },
+          {
+            "id": "M7-DERIVED-ARGS",
+            "pass": true
+          },
+          {
+            "id": "M7-IDENTITY",
+            "pass": true
+          },
+          {
+            "id": "M7-NO-PROPOSAL-CALLS",
+            "pass": true
+          },
+          {
+            "id": "M7-REPEAT",
+            "pass": true
+          },
+          {
+            "id": "M7-NO-MUTATION",
+            "pass": true
+          },
+          {
+            "id": "M7-M4",
+            "pass": true
+          }
+        ]
+      },
+      "replay": {
+        "verdict": {
+          "pass": true,
+          "failed": []
+        },
+        "checks": [
+          {
+            "id": "M7-UPSTREAM-SIX-1",
+            "pass": true
+          },
+          {
+            "id": "M7-UPSTREAM-SIX-2",
+            "pass": true
+          },
+          {
+            "id": "M7-PARITY-1",
+            "pass": true
+          },
+          {
+            "id": "M7-PARITY-2",
+            "pass": true
+          },
+          {
+            "id": "M7-CALL-SEQUENCE",
+            "pass": true
+          },
+          {
+            "id": "M7-ONE-EXECUTE",
+            "pass": true
+          },
+          {
+            "id": "M7-DERIVED-ARGS",
+            "pass": true
+          },
+          {
+            "id": "M7-IDENTITY",
+            "pass": true
+          },
+          {
+            "id": "M7-NO-PROPOSAL-CALLS",
+            "pass": true
+          },
+          {
+            "id": "M7-REPEAT",
+            "pass": true
+          },
+          {
+            "id": "M7-NO-MUTATION",
+            "pass": true
+          },
+          {
+            "id": "M7-M4",
+            "pass": true
+          }
+        ]
+      },
+      "verdict_parity": true,
+      "accepted": true
+    },
+    {
+      "id": "m8",
+      "command": "npm run m8",
+      "exit": 0,
+      "expected_exit": 0,
+      "signal": null,
+      "timed_out": false,
+      "spawn_error": null,
+      "exit_ok": true,
+      "evidence": {
+        "path": "s1a-local/m8/evidence/m8.json",
+        "fresh": true,
+        "parse_error": null,
+        "complete": true,
+        "files": {
+          "e4-run1-stderr.log": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+          "e4-run2-stderr.log": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+          "e5-run1-stderr.log": "bf26c932fe6dc8de279c2e804acccca942c57dea37d1f9cd6afd40437af1aaec",
+          "e5-run2-stderr.log": "bf26c932fe6dc8de279c2e804acccca942c57dea37d1f9cd6afd40437af1aaec",
+          "m8.json": "628a44d39ead09e1014f46f450d630023a6d5d0e437ffe1a07b945f7e0e6c85d",
+          "run1-stderr.log": "1d58a82f151e0f237cb78876854dd4a103ffbc224c19e367b718e3bdfc897c8a",
+          "run1.json": "ed7aca493b8889ce82c180259dba8117fec61f8a187dcfb96a1fe261ca82e606",
+          "run2-stderr.log": "df8b74ffda3928a4024b8faba6fffbf295b33b08d339d88087d5f64c0940fbdf",
+          "run2.json": "c86aa775ab2ce486a98f4a06b0ff978dbc98a232cb53bdc2738ff65dafe0e4b2"
+        }
+      },
+      "verifier": null,
+      "historical": {
+        "verdict": {
+          "pass": true,
+          "failed": []
+        },
+        "checks": [
+          {
+            "id": "M8-UPSTREAM-SIX-1",
+            "pass": true
+          },
+          {
+            "id": "M8-UPSTREAM-SIX-2",
+            "pass": true
+          },
+          {
+            "id": "M8-E1-TYPED-NOT-FOUND",
+            "pass": true
+          },
+          {
+            "id": "M8-E2-HOST-VALIDATION",
+            "pass": true
+          },
+          {
+            "id": "M8-E3-MCP-REJECTION",
+            "pass": true
+          },
+          {
+            "id": "M8-E4-TRANSPORT-FAILURE",
+            "pass": true
+          },
+          {
+            "id": "M8-E5-MISSING-INDEX",
+            "pass": true
+          },
+          {
+            "id": "M8-E6-EXECUTOR-FAILURE",
+            "pass": true
+          },
+          {
+            "id": "M8-NO-PROPOSAL-CALLS",
+            "pass": true
+          },
+          {
+            "id": "M8-REPEAT",
+            "pass": true
+          },
+          {
+            "id": "M8-NO-MUTATION",
+            "pass": true
+          },
+          {
+            "id": "M8-M4",
+            "pass": true
+          }
+        ]
+      },
+      "replay": {
+        "verdict": {
+          "pass": true,
+          "failed": []
+        },
+        "checks": [
+          {
+            "id": "M8-UPSTREAM-SIX-1",
+            "pass": true
+          },
+          {
+            "id": "M8-UPSTREAM-SIX-2",
+            "pass": true
+          },
+          {
+            "id": "M8-E1-TYPED-NOT-FOUND",
+            "pass": true
+          },
+          {
+            "id": "M8-E2-HOST-VALIDATION",
+            "pass": true
+          },
+          {
+            "id": "M8-E3-MCP-REJECTION",
+            "pass": true
+          },
+          {
+            "id": "M8-E4-TRANSPORT-FAILURE",
+            "pass": true
+          },
+          {
+            "id": "M8-E5-MISSING-INDEX",
+            "pass": true
+          },
+          {
+            "id": "M8-E6-EXECUTOR-FAILURE",
+            "pass": true
+          },
+          {
+            "id": "M8-NO-PROPOSAL-CALLS",
+            "pass": true
+          },
+          {
+            "id": "M8-REPEAT",
+            "pass": true
+          },
+          {
+            "id": "M8-NO-MUTATION",
+            "pass": true
+          },
+          {
+            "id": "M8-M4",
+            "pass": true
+          }
+        ]
+      },
+      "verdict_parity": true,
+      "accepted": true
+    }
+  ],
+  "tree_outside_overlay": {
+    "changed": [],
+    "allowed": [],
+    "byte_identical_to_head": true,
+    "ok": true
+  },
+  "worktree_removed": true,
+  "sandbox_removed": true,
+  "finished_at": "2026-12-11T19:29:58.181Z",
+  "problems": [],
+  "accepted": true
+}

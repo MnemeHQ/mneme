@@ -1,0 +1,4 @@
+# Successor lockfiles and replay reports are machine-generated (npm / replay.mjs);
+# collapse them in GitHub diffs. Review README.md, replay.mjs and package.json.
+**/package-lock.json linguist-generated=true
+evidence/*.json linguist-generated=true
