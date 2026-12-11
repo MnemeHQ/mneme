@@ -63,6 +63,43 @@ def snapshot_path(root: Path, session_id: str) -> Path:
     )
 
 
+MAX_DELIVERED_NOTES = 64
+
+
+def stop_note_ledger_path(root: Path, session_id: str) -> Path:
+    """Per-session record of non-blocking Stop notes already shown to Claude."""
+    snap = snapshot_path(root, session_id)
+    return snap.with_name(snap.stem + ".stop-notes.json")
+
+
+def _note_key(message: str) -> str:
+    return hashlib.sha256(message.encode("utf-8")).hexdigest()
+
+
+def stop_note_delivered(path: Path, message: str) -> bool:
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError):
+        return False
+    return isinstance(raw, list) and _note_key(message) in raw
+
+
+def record_stop_note(path: Path, message: str) -> None:
+    """Remember that ``message`` reached Claude; raises OSError on failure."""
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+        keys = [k for k in raw if isinstance(k, str)] if isinstance(raw, list) else []
+    except (OSError, UnicodeError, json.JSONDecodeError):
+        keys = []
+    key = _note_key(message)
+    if key not in keys:
+        keys.append(key)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(keys[-MAX_DELIVERED_NOTES:]), encoding="utf-8")
+    os.replace(tmp, path)
+
+
 def enumerate_repo_files(root: Path) -> Optional[List[str]]:
     """Policy-root-relative POSIX paths of tracked + untracked-not-ignored files.
 
