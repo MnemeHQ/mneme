@@ -308,9 +308,11 @@ function replayGroup(name, runtime) {
 
     // Outside the overlay, the tree may differ from the baseline only by the
     // successor pairs applied, and those must equal their committed blobs.
-    const outside = git(["status", "--porcelain=v1", "--untracked-files=all", "--", ".", ":(exclude,glob)**/node_modules/**",
-      ...g.overlay.map((d) => `:(exclude)validation/cm01/${d}`)], wt);
-    const changed = outside ? outside.split(/\r?\n/).map((l) => ({ code: l.slice(0, 2), path: l.slice(3) })) : [];
+    // Porcelain lines start with a two-column status code that may begin with
+    // a space, so this output must not be trimmed.
+    const outside = exec(BIN.git, ["status", "--porcelain=v1", "--untracked-files=all", "--", ".", ":(exclude,glob)**/node_modules/**",
+      ...g.overlay.map((d) => `:(exclude)validation/cm01/${d}`)], { cwd: wt, encoding: "utf8" });
+    const changed = outside.split(/\r?\n/).filter(Boolean).map((l) => ({ code: l.slice(0, 2), path: l.slice(3) }));
     const outsidePairs = pairs.filter((p) => !g.overlay.some((d) => p === d || p.startsWith(`${d}/`)));
     const allowed = outsidePairs.flatMap((p) => ["package.json", "package-lock.json"].map((f) => `validation/cm01/${p}/${f}`));
     const byteIdentical = outsidePairs.every((p) => ["package.json", "package-lock.json"].every((f) =>

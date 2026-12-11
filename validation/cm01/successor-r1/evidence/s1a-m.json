@@ -1,19 +1,136 @@
 {
-  "schema": "mneme.cm01.successor-r1.replay/v1",
+  "schema": "mneme.cm01.successor-r1.replay/v2",
   "group": "s1a-m",
-  "started_at": "2026-12-11T12:04:04.772Z",
+  "started_at": "2026-12-11T19:20:06.116Z",
   "baseline": "942de7b121994647e99e9b862b44cda784c0ae84",
-  "source_sha": "fbc26d0f201ba9558c095e8e5370dacc76804f93",
-  "node": "v24.13.1",
-  "environment": "minimal (no inherited secrets)",
+  "source_sha": "693b9636b55a1122cb178b45e7603b28141c19ed",
+  "runtime": {
+    "platform": "win32",
+    "os_release": "10.0.26300",
+    "node": "v24.13.1",
+    "npm": "11.8.0",
+    "python": "Python 3.12.10",
+    "git": "git version 2.47.1.windows.2",
+    "mneme_hq": "0.8.0",
+    "runner_sha256": "816621f198b349b4631d2a10b39ec2d6594d1d1a425cdedae5edc580c6ced718",
+    "executables": {
+      "node": "C:\\Program Files\\nodejs\\node.exe",
+      "npm_cli": "C:\\Program Files\\nodejs\\node_modules\\npm\\bin\\npm-cli.js",
+      "git": "C:\\Program Files\\Git\\mingw64\\bin\\git.exe",
+      "tar": "C:\\Program Files\\Git\\usr\\bin\\tar.exe",
+      "python": "C:\\Users\\hi\\AppData\\Local\\Microsoft\\WindowsApps\\python.exe"
+    }
+  },
+  "execution_boundary": {
+    "environment": "reduced: HOME/USERPROFILE/APPDATA/LOCALAPPDATA and npm cache/userconfig redirected to an empty per-group sandbox; PATH inherited",
+    "network_isolation": "not enforced by the runner",
+    "timeouts_ms": {
+      "git": 300000,
+      "install": 900000,
+      "harness": 1800000,
+      "verify": 600000
+    }
+  },
+  "inputs": {
+    "overlay_trees": {
+      "s1a-local": "18b804e235ceef152fa0dc2998fbe08da412d234"
+    },
+    "successor_pairs": {
+      "s1a-local/m1": {
+        "package.json": {
+          "git_blob": "94a989202ed430f91463daa1016d489032ed0106",
+          "sha256": "f720aacca9bc046422153f4b82909f79b95f96d9e55e22aacaeae7ee3f11270a"
+        },
+        "package-lock.json": {
+          "git_blob": "83f6e43344eef2ecb9ee81c2e46002c3dfa5ac9e",
+          "sha256": "65bc779f3d65c20679d64f1fca4e33018659cfdb14990ddc3dd1cd30333448e4"
+        }
+      },
+      "s1a-local/m2": {
+        "package.json": {
+          "git_blob": "d2c432dc4cf7c80390c40b9b2b279c080e0b0753",
+          "sha256": "2c9131d4df02ee012b68155d2ff73c04f89d1017ff61aad6e842b0dc674df3a5"
+        },
+        "package-lock.json": {
+          "git_blob": "621512457ce855f6d2b43d16087684c09f4f3b65",
+          "sha256": "c5109266d89f03fbe0fc672caded0c88703d0697e65ad31571e4a64028cab9b3"
+        }
+      },
+      "s1a-local/m3": {
+        "package.json": {
+          "git_blob": "34c5fb171a904fe8a29a54c190a4ef5fae611ba4",
+          "sha256": "df06a935afa67152f1655c1f24c4d794ab2ad98cf938d5e2861797cb3fc0ce33"
+        },
+        "package-lock.json": {
+          "git_blob": "26b5f0683186fcf50d85986c53a5e5dc0bdd3673",
+          "sha256": "88af2cde5dc3f23152feda02b787e215e6cdc13325e1c3c620c1008d93458331"
+        }
+      },
+      "s1a-local/m4": {
+        "package.json": {
+          "git_blob": "72bc50302819f3ff8b93a2fcda4153a0292a43c1",
+          "sha256": "1564a5cf3e459631c54bb0edb1c9ac10a38a4dac4e74fac59084c4c734c185ca"
+        },
+        "package-lock.json": {
+          "git_blob": "c5ec4d02299b193a106983a34869dd7013d972d2",
+          "sha256": "b233ef7aa8e527cc263d77736f4680f3534916012d5d3174db5639d008010f92"
+        }
+      },
+      "s1a-local/m5": {
+        "package.json": {
+          "git_blob": "0d372fdd6ae97546082f0ef1762bc620dc610298",
+          "sha256": "afc32196b05ea790a7f2277936a592f3a8a125e84cdbeeb09aac05e29ff4a195"
+        },
+        "package-lock.json": {
+          "git_blob": "955f9ee4e9138a3f3a105be43f69c0e36c7b0dbd",
+          "sha256": "843650a861e4e410154f5ea5ad986d69e11279c27b926aa4b93379c39a34aa27"
+        }
+      },
+      "s1a-local/m6": {
+        "package.json": {
+          "git_blob": "b3bdd9d70349f28474d199e86608274989d7de20",
+          "sha256": "ab20e036ed92db7724142af5703d447c6dc9d615c6175b154438785b47a599e5"
+        },
+        "package-lock.json": {
+          "git_blob": "1aa72c84bc443a43ce78c021299cd2e123f24e37",
+          "sha256": "3079a55583d52daf88e1799763b19af49569fb5f15f94f079d5681f3789aab62"
+        }
+      },
+      "s1a-local/m7": {
+        "package.json": {
+          "git_blob": "8f6acda58211bfaaaf1fd36da86797bbb32d5df9",
+          "sha256": "4fafbdc1ae575eb2ddd1115b33915828e03e66c88a51bfb26513eca4c32b3aa2"
+        },
+        "package-lock.json": {
+          "git_blob": "d5294fc4593848833eb21251fa85d8683fa8e769",
+          "sha256": "1202743617462b7e53eef7a06cfdf6d18b43cdbb59ca1c1b7f14f9d1062e36f5"
+        }
+      },
+      "s1a-local/m8": {
+        "package.json": {
+          "git_blob": "5817e610359e782951995a7dc8f0ea4ed113accf",
+          "sha256": "0cace5117a7a254b7bc57c1ec56bc9ba99ede0d2d0851552e17b0a2745cd194e"
+        },
+        "package-lock.json": {
+          "git_blob": "ac0055ed282db52fc8bfbb6ceefe4641254afe11",
+          "sha256": "c0585be89871fe3ac39624a091d8f04703191139984988a204c730b5878d7664"
+        }
+      }
+    }
+  },
   "projects": {
     "s1a-local": {
+      "successor": false,
       "npm_ci_exit": 0,
       "package_lock_sha256": "d45cecb321fd5ecda2cf057b909a95fc1bce80a0665b244c8879dec2f7c1d612",
       "patched_versions": {},
-      "below_floor": []
+      "below_floor": [],
+      "missing_patched": [],
+      "malformed_versions": [],
+      "unexpected_patched": []
     },
     "s1a-local/m1": {
+      "successor": true,
       "npm_ci_exit": 0,
       "package_lock_sha256": "65bc779f3d65c20679d64f1fca4e33018659cfdb14990ddc3dd1cd30333448e4",
       "patched_versions": {
@@ -30,9 +147,13 @@
           "4.13.24"
         ]
       },
-      "below_floor": []
+      "below_floor": [],
+      "missing_patched": [],
+      "malformed_versions": [],
+      "unexpected_patched": []
     },
     "s1a-local/m2": {
+      "successor": true,
       "npm_ci_exit": 0,
       "package_lock_sha256": "c5109266d89f03fbe0fc672caded0c88703d0697e65ad31571e4a64028cab9b3",
       "patched_versions": {
@@ -49,9 +170,13 @@
           "4.13.24"
         ]
       },
-      "below_floor": []
+      "below_floor": [],
+      "missing_patched": [],
+      "malformed_versions": [],
+      "unexpected_patched": []
     },
     "s1a-local/m3": {
+      "successor": true,
       "npm_ci_exit": 0,
       "package_lock_sha256": "88af2cde5dc3f23152feda02b787e215e6cdc13325e1c3c620c1008d93458331",
       "patched_versions": {
@@ -68,9 +193,13 @@
           "4.13.24"
         ]
       },
-      "below_floor": []
+      "below_floor": [],
+      "missing_patched": [],
+      "malformed_versions": [],
+      "unexpected_patched": []
     },
     "s1a-local/m4": {
+      "successor": true,
       "npm_ci_exit": 0,
       "package_lock_sha256": "b233ef7aa8e527cc263d77736f4680f3534916012d5d3174db5639d008010f92",
       "patched_versions": {
@@ -87,9 +216,13 @@
           "4.13.24"
         ]
       },
-      "below_floor": []
+      "below_floor": [],
+      "missing_patched": [],
+      "malformed_versions": [],
+      "unexpected_patched": []
     },
     "s1a-local/m5": {
+      "successor": true,
       "npm_ci_exit": 0,
       "package_lock_sha256": "843650a861e4e410154f5ea5ad986d69e11279c27b926aa4b93379c39a34aa27",
       "patched_versions": {
@@ -106,9 +239,13 @@
           "4.13.24"
         ]
       },
-      "below_floor": []
+      "below_floor": [],
+      "missing_patched": [],
+      "malformed_versions": [],
+      "unexpected_patched": []
     },
     "s1a-local/m6": {
+      "successor": true,
       "npm_ci_exit": 0,
       "package_lock_sha256": "3079a55583d52daf88e1799763b19af49569fb5f15f94f079d5681f3789aab62",
       "patched_versions": {
@@ -125,9 +262,13 @@
           "4.13.24"
         ]
       },
-      "below_floor": []
+      "below_floor": [],
+      "missing_patched": [],
+      "malformed_versions": [],
+      "unexpected_patched": []
     },
     "s1a-local/m7": {
+      "successor": true,
       "npm_ci_exit": 0,
       "package_lock_sha256": "1202743617462b7e53eef7a06cfdf6d18b43cdbb59ca1c1b7f14f9d1062e36f5",
       "patched_versions": {
@@ -144,9 +285,13 @@
           "4.13.24"
         ]
       },
-      "below_floor": []
+      "below_floor": [],
+      "missing_patched": [],
+      "malformed_versions": [],
+      "unexpected_patched": []
     },
     "s1a-local/m8": {
+      "successor": true,
       "npm_ci_exit": 0,
       "package_lock_sha256": "c0585be89871fe3ac39624a091d8f04703191139984988a204c730b5878d7664",
       "patched_versions": {
@@ -163,7 +308,10 @@
           "4.13.24"
         ]
       },
-      "below_floor": []
+      "below_floor": [],
+      "missing_patched": [],
+      "malformed_versions": [],
+      "unexpected_patched": []
     }
   },
   "runs": [
@@ -171,6 +319,24 @@
       "id": "m1",
       "command": "npm run m1",
       "exit": 0,
+      "expected_exit": 0,
+      "signal": null,
+      "timed_out": false,
+      "spawn_error": null,
+      "exit_ok": true,
+      "evidence": {
+        "path": "s1a-local/m1/evidence/m1.json",
+        "fresh": true,
+        "parse_error": null,
+        "complete": true,
+        "files": {
+          "m1.json": "e34bd714cb3b150cca103b6ee1ae947c47dd388d87073a2e1dfb02956c0db2e9",
+          "run1-stderr.log": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+          "run1-tools.json": "9a4924c8e31d09b61b2b983ed74709d6f0f5ecf5abbc26633e420559c82676d9",
+          "run2-stderr.log": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+          "run2-tools.json": "9a4924c8e31d09b61b2b983ed74709d6f0f5ecf5abbc26633e420559c82676d9"
+        }
+      },
       "verifier": null,
       "historical": {
         "verdict": {
@@ -252,12 +418,31 @@
           }
         ]
       },
-      "verdict_parity": true
+      "verdict_parity": true,
+      "accepted": true
     },
     {
       "id": "m2",
       "command": "npm run m2",
       "exit": 0,
+      "expected_exit": 0,
+      "signal": null,
+      "timed_out": false,
+      "spawn_error": null,
+      "exit_ok": true,
+      "evidence": {
+        "path": "s1a-local/m2/evidence/m2.json",
+        "fresh": true,
+        "parse_error": null,
+        "complete": true,
+        "files": {
+          "m2.json": "77699f4cacdd307bb421f16bb84d0543f870fd638f15140b8c438c1ed87f8ecc",
+          "run1-stderr.log": "d656c1b708a65bf385dffd3e636f490bef0bfc9f0d25b6b1da3f6ef0903d0b90",
+          "run1.json": "777202d54f46f9fd56bc2b143acf7a39cb1dcc688d4cd4bfe4d4aadb572e5f46",
+          "run2-stderr.log": "3c1febbc4b5db453fa306b85fae55ac4e243b373bc1e113b5429d0129ff2b234",
+          "run2.json": "5f0d636fb54cee22d65d634cdb0ec50762f4419f6d56ea4750df48a499292573"
+        }
+      },
       "verifier": null,
       "historical": {
         "verdict": {
@@ -379,12 +564,31 @@
           }
         ]
       },
-      "verdict_parity": true
+      "verdict_parity": true,
+      "accepted": true
     },
     {
       "id": "m3",
       "command": "npm run m3",
       "exit": 0,
+      "expected_exit": 0,
+      "signal": null,
+      "timed_out": false,
+      "spawn_error": null,
+      "exit_ok": true,
+      "evidence": {
+        "path": "s1a-local/m3/evidence/m3.json",
+        "fresh": true,
+        "parse_error": null,
+        "complete": true,
+        "files": {
+          "m3.json": "e1a236486d604ea1b313e05ccd4d774c3182f2cdb83d1f42c48bef196bcf4bcd",
+          "run1-stderr.log": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+          "run1.json": "33134b1fb6fd33aeb7ac13ae279c63fb9424654415cf77316888ddf5f0e01f87",
+          "run2-stderr.log": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+          "run2.json": "f6418854f5e06bf2ea5181cc80f50be85a0d614f86c8b584edc85af7a3f8d43d"
+        }
+      },
       "verifier": null,
       "historical": {
         "verdict": {
@@ -498,12 +702,31 @@
           }
         ]
       },
-      "verdict_parity": true
+      "verdict_parity": true,
+      "accepted": true
     },
     {
       "id": "m4",
       "command": "npm run m4",
       "exit": 1,
+      "expected_exit": 1,
+      "signal": null,
+      "timed_out": false,
+      "spawn_error": null,
+      "exit_ok": true,
+      "evidence": {
+        "path": "s1a-local/m4/evidence/m4.json",
+        "fresh": true,
+        "parse_error": null,
+        "complete": true,
+        "files": {
+          "m4.json": "51cd773d33f207f3637ccd34e75d81737357e8b48e391a906347961c311c50c9",
+          "run1-stderr.log": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+          "run1.json": "206663a146a5e4ae5c69a881c00d91a4fd89c534f5e562d26d1e3e5364a5f913",
+          "run2-stderr.log": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+          "run2.json": "83ac6c2726e211bece482503451b178240992eb2e3f29985e37e1b79c046d0a7"
+        }
+      },
       "verifier": null,
       "historical": {
         "verdict": {
@@ -623,12 +846,31 @@
           }
         ]
       },
-      "verdict_parity": true
+      "verdict_parity": true,
+      "accepted": true
     },
     {
       "id": "m5",
       "command": "npm run m5",
       "exit": 0,
+      "expected_exit": 0,
+      "signal": null,
+      "timed_out": false,
+      "spawn_error": null,
+      "exit_ok": true,
+      "evidence": {
+        "path": "s1a-local/m5/evidence/m5.json",
+        "fresh": true,
+        "parse_error": null,
+        "complete": true,
+        "files": {
+          "m5.json": "50de351638f978b0bc81498899bd890ce5b8c74294e31f6dfd2308bb8f2f871e",
+          "run1-stderr.log": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+          "run1.json": "d7ad0b2bc44fd64128db85d0091c8cec721e807e209c7509bc5935e953c06ef0",
+          "run2-stderr.log": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+          "run2.json": "0c2fb1e4936372cfb892f4cf22008fd5900f50ce458ec8d7d0d6adf8ffd466da"
+        }
+      },
       "verifier": null,
       "historical": {
         "verdict": {
@@ -766,12 +1008,31 @@
           }
         ]
       },
-      "verdict_parity": true
+      "verdict_parity": true,
+      "accepted": true
     },
     {
       "id": "m6",
       "command": "npm run m6",
       "exit": 0,
+      "expected_exit": 0,
+      "signal": null,
+      "timed_out": false,
+      "spawn_error": null,
+      "exit_ok": true,
+      "evidence": {
+        "path": "s1a-local/m6/evidence/m6.json",
+        "fresh": true,
+        "parse_error": null,
+        "complete": true,
+        "files": {
+          "m6.json": "d9a0fb2e2674beec3c530a22a17c56c572901816da36754bf385b211db12ad9e",
+          "run1-stderr.log": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+          "run1.json": "637468e5fc70f579e5f0fd2619f1019b090e47d4a0d035c99c5447a648bd4106",
+          "run2-stderr.log": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+          "run2.json": "57b3b8dbb9a4557306f37ab4cf9dd6c53c0424b7ac3a37cbaa5d04031ff65226"
+        }
+      },
       "verifier": null,
       "historical": {
         "verdict": {
@@ -893,12 +1154,31 @@
           }
         ]
       },
-      "verdict_parity": true
+      "verdict_parity": true,
+      "accepted": true
     },
     {
       "id": "m7",
       "command": "npm run m7",
       "exit": 0,
+      "expected_exit": 0,
+      "signal": null,
+      "timed_out": false,
+      "spawn_error": null,
+      "exit_ok": true,
+      "evidence": {
+        "path": "s1a-local/m7/evidence/m7.json",
+        "fresh": true,
+        "parse_error": null,
+        "complete": true,
+        "files": {
+          "m7.json": "32399afaac076a04ab500b6dccb68adea93b51588353cc44445aece3da290e00",
+          "run1-stderr.log": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+          "run1.json": "efb60b5d987e2bf20bfeaad053097217d6fbcf37194bb6a47796469304e67520",
+          "run2-stderr.log": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+          "run2.json": "5067b303872fc0cfe0feeb614d660aa1fb510a62573cb1bb377e66b12def9f54"
+        }
+      },
       "verifier": null,
       "historical": {
         "verdict": {
@@ -1012,12 +1292,35 @@
           }
         ]
       },
-      "verdict_parity": true
+      "verdict_parity": true,
+      "accepted": true
     },
     {
       "id": "m8",
       "command": "npm run m8",
       "exit": 0,
+      "expected_exit": 0,
+      "signal": null,
+      "timed_out": false,
+      "spawn_error": null,
+      "exit_ok": true,
+      "evidence": {
+        "path": "s1a-local/m8/evidence/m8.json",
+        "fresh": true,
+        "parse_error": null,
+        "complete": true,
+        "files": {
+          "e4-run1-stderr.log": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+          "e4-run2-stderr.log": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+          "e5-run1-stderr.log": "19a5761e7bc63828232879aef3d31ef9172777b82c3d6c3318e62196b107e7a3",
+          "e5-run2-stderr.log": "19a5761e7bc63828232879aef3d31ef9172777b82c3d6c3318e62196b107e7a3",
+          "m8.json": "613b552f10eb0851c5b5c0ee9bb0dd3313f21f3cd63e7edf3c340917c35efcb1",
+          "run1-stderr.log": "1cdfd7a506ec892f000ccf4ce69bc17f1fa1d7dcf94fc9425b2228b01245659b",
+          "run1.json": "d6e0ded38cf16232c5c7559a98d2098e30e6e18367f49d517eb9956661fede89",
+          "run2-stderr.log": "feb918647c0217aca60b813d4f485ce65ab664bd96fc5a719caee89d2d3f5812",
+          "run2.json": "d06d23c8140ef10054fb4b3f94e3430fdf12e26ce1fb00eb65a36fca1ac24239"
+        }
+      },
       "verifier": null,
       "historical": {
         "verdict": {
@@ -1131,25 +1434,19 @@
           }
         ]
       },
-      "verdict_parity": true
+      "verdict_parity": true,
+      "accepted": true
     }
   ],
-  "overlay": [
-    "s1a-local"
-  ],
-  "successor_pairs_applied": [
-    "s1a-local/m1",
-    "s1a-local/m2",
-    "s1a-local/m3",
-    "s1a-local/m4",
-    "s1a-local/m5",
-    "s1a-local/m6",
-    "s1a-local/m7",
-    "s1a-local/m8"
-  ],
+  "tree_outside_overlay": {
+    "changed": [],
+    "allowed": [],
+    "byte_identical_to_head": true,
+    "ok": true
+  },
   "worktree_removed": true,
-  "finished_at": "2026-12-11T12:06:03.716Z",
-  "parity": true,
-  "all_patched": true,
-  "verifiers_ok": true
+  "sandbox_removed": true,
+  "finished_at": "2026-12-11T19:22:48.007Z",
+  "problems": [],
+  "accepted": true
 }

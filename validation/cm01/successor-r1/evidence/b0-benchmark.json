@@ -1,19 +1,76 @@
 {
-  "schema": "mneme.cm01.successor-r1.replay/v1",
+  "schema": "mneme.cm01.successor-r1.replay/v2",
   "group": "b0-benchmark",
-  "started_at": "2026-12-11T12:09:46.818Z",
+  "started_at": "2026-12-11T19:25:35.150Z",
   "baseline": "f8591102b2693379dabec9b5704862e194eca4ce",
-  "source_sha": "fbc26d0f201ba9558c095e8e5370dacc76804f93",
-  "node": "v24.13.1",
-  "environment": "minimal (no inherited secrets)",
+  "source_sha": "693b9636b55a1122cb178b45e7603b28141c19ed",
+  "runtime": {
+    "platform": "win32",
+    "os_release": "10.0.26300",
+    "node": "v24.13.1",
+    "npm": "11.8.0",
+    "python": "Python 3.12.10",
+    "git": "git version 2.47.1.windows.2",
+    "mneme_hq": "0.8.0",
+    "runner_sha256": "816621f198b349b4631d2a10b39ec2d6594d1d1a425cdedae5edc580c6ced718",
+    "executables": {
+      "node": "C:\\Program Files\\nodejs\\node.exe",
+      "npm_cli": "C:\\Program Files\\nodejs\\node_modules\\npm\\bin\\npm-cli.js",
+      "git": "C:\\Program Files\\Git\\mingw64\\bin\\git.exe",
+      "tar": "C:\\Program Files\\Git\\usr\\bin\\tar.exe",
+      "python": "C:\\Users\\hi\\AppData\\Local\\Microsoft\\WindowsApps\\python.exe"
+    }
+  },
+  "execution_boundary": {
+    "environment": "reduced: HOME/USERPROFILE/APPDATA/LOCALAPPDATA and npm cache/userconfig redirected to an empty per-group sandbox; PATH inherited",
+    "network_isolation": "not enforced by the runner",
+    "timeouts_ms": {
+      "git": 300000,
+      "install": 900000,
+      "harness": 1800000,
+      "verify": 600000
+    }
+  },
+  "inputs": {
+    "overlay_trees": {
+      "b0-benchmark": "b43ae924da6cc692c9bd60fcdca875826d27562c"
+    },
+    "successor_pairs": {
+      "p0-f1": {
+        "package.json": {
+          "git_blob": "5585046aa38955b177f20352a38cb1a5f319f669",
+          "sha256": "05472f629b73f930067df5a5f7fe0da118741259ae7269ec03f688ee34468b8b"
+        },
+        "package-lock.json": {
+          "git_blob": "730fa38b698b562b2c1b199656e780a912b51a1e",
+          "sha256": "9df561326d4b783d751686207d31ace1258b76bda0f0cab601f47423358c16ea"
+        }
+      },
+      "b0-benchmark": {
+        "package.json": {
+          "git_blob": "63843f39af1e461170da7e0f62951cc17869ec5f",
+          "sha256": "cc4ef875a764ae9dc517d18cc93bf6ee25812a1aab7bd8ebe792d979497d4e65"
+        },
+        "package-lock.json": {
+          "git_blob": "db358b48fce21f866fda77f9be9faf4fe3d78ce2",
+          "sha256": "60e51d8492becb09bbbc7ebfd511e5f9c19b162d16572aac3dd780dabd4d9039"
+        }
+      }
+    }
+  },
   "projects": {
     "s1a-local": {
+      "successor": false,
       "npm_ci_exit": 0,
       "package_lock_sha256": "d45cecb321fd5ecda2cf057b909a95fc1bce80a0665b244c8879dec2f7c1d612",
       "patched_versions": {},
-      "below_floor": []
+      "below_floor": [],
+      "missing_patched": [],
+      "malformed_versions": [],
+      "unexpected_patched": []
     },
     "p0-f1": {
+      "successor": true,
       "npm_ci_exit": 0,
       "package_lock_sha256": "9df561326d4b783d751686207d31ace1258b76bda0f0cab601f47423358c16ea",
       "patched_versions": {
@@ -30,9 +87,13 @@
           "4.13.24"
         ]
       },
-      "below_floor": []
+      "below_floor": [],
+      "missing_patched": [],
+      "malformed_versions": [],
+      "unexpected_patched": []
     },
     "b0-benchmark": {
+      "successor": true,
       "npm_ci_exit": 0,
       "package_lock_sha256": "60e51d8492becb09bbbc7ebfd511e5f9c19b162d16572aac3dd780dabd4d9039",
       "patched_versions": {
@@ -49,7 +110,10 @@
           "4.13.24"
         ]
       },
-      "below_floor": []
+      "below_floor": [],
+      "missing_patched": [],
+      "malformed_versions": [],
+      "unexpected_patched": []
     }
   },
   "runs": [
@@ -57,18 +121,148 @@
       "id": "b0m",
       "command": "node run-b0m.mjs",
       "exit": 0,
+      "expected_exit": 0,
+      "signal": null,
+      "timed_out": false,
+      "spawn_error": null,
+      "exit_ok": true,
+      "evidence": {
+        "path": "b0-benchmark/evidence/verdict.json",
+        "fresh": true,
+        "parse_error": null,
+        "complete": true,
+        "files": {
+          "measurements.json": "ad5607639239004f1336cdea49f41ad8494fd5d54810426f0a5d5e759a74434c",
+          "raw/run1-cancellation-child-events.jsonl": "12baf902aaf19e3964b363661b8a53f3be48c178661540dee73df3ead676bc8c",
+          "raw/run1-cancellation-child-stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "raw/run1-cancellation-harness.jsonl": "c4bbf57185d88a9956df7d28133a11b3d0a5f12dd0accd843bae57edef28495c",
+          "raw/run1-cancellation-relay-stderr.log": "2a7b62c295b84c267136bac461bec15a6ed59f858c64a4e9b3822251fb47f763",
+          "raw/run1-cancellation-relay.jsonl": "697ea831d605e9313d532cd99462fc6104ae6bba40367863c081c8b5e04cc7b2",
+          "raw/run1-T1-code-child-stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "raw/run1-T1-code-harness.jsonl": "8431598b94719e588f532969fe8a4bcaca5e09d0a67d32f16de9fbab1f2005e4",
+          "raw/run1-T1-code-transport.jsonl": "cfd45d7d84d2f9e5dc1e5d8d372f8905d5cf02a64a1769cc61199218b1274a97",
+          "raw/run1-T1-direct-child-stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "raw/run1-T1-direct-harness.jsonl": "4eca36c75ed46939bc4545029e5036d8f703e223cb0ad3c8410001b26b1009b5",
+          "raw/run1-T1-direct-transport.jsonl": "4744c843df9e385faa12c547ee78dfba3165abd761a396cdf66906667a6d9bec",
+          "raw/run1-T2-code-child-stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "raw/run1-T2-code-harness.jsonl": "809aaebe1f716cfac385aab6deefbb944725c143cb1593e9a035eec89254f4a2",
+          "raw/run1-T2-code-transport.jsonl": "328eb014b2d3e3de639a65a235e8e58726c1ff3f9ec2e37c2691612d62cbd5b0",
+          "raw/run1-T2-direct-child-stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "raw/run1-T2-direct-harness.jsonl": "331fe3cf0e77458c6f812fa64e40b2e0f0b6f71e57b12e31d275eb342fb7a591",
+          "raw/run1-T2-direct-transport.jsonl": "7f653075c1576145c2ce5845753c8e302c75b755ac52946cf90cb02e33e74866",
+          "raw/run1-T3-code-child-stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "raw/run1-T3-code-harness.jsonl": "04abff27864fc981c180851c505afa3369a2d0e44b1e724424546849f5f08d0d",
+          "raw/run1-T3-code-transport.jsonl": "c299452dad5c4d42644d9608034e492edde6a07227ac5a909e1c0543b0192bce",
+          "raw/run1-T3-direct-child-stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "raw/run1-T3-direct-harness.jsonl": "cfb1b042d7941453216752d696cc2b50aeb24c5cf0c45732329efa4ad87fdc97",
+          "raw/run1-T3-direct-transport.jsonl": "6cc7315fa9938aa4bd19a0839fca5e1e0d5e4750598be24c46216a0b8d0dbfc2",
+          "raw/run1-T4-code-child-stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "raw/run1-T4-code-harness.jsonl": "8f7aca6521fecfdc2f2e22fd3e6e2d4de9faae10b622a67b89c4f0b946958744",
+          "raw/run1-T4-code-transport.jsonl": "d5dff793dad36e2503f4a3440eaf6b741f8af942fdfe48a204f9f4c834e82431",
+          "raw/run1-T4-direct-child-stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "raw/run1-T4-direct-harness.jsonl": "c9b62c199d496a6779a2ab0a44095e36f643fe24303bd45ea70c5b6a4f8ee5a3",
+          "raw/run1-T4-direct-transport.jsonl": "6dc99bb7799626867d6f740fda11fbec12bfc45f698e26a64203a1a36ae95aad",
+          "raw/run1-T5-code-child-stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "raw/run1-T5-code-harness.jsonl": "68017a2c2b8897cb46b97cccbd09fc40594dd7bb7a0430f7955445043ef50f3f",
+          "raw/run1-T5-code-transport.jsonl": "64838e9efdb7d83d86a33bcb9d9446e92a1c89d76f265ffb1bb06c625c1a15b0",
+          "raw/run1-T5-direct-child-stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "raw/run1-T5-direct-harness.jsonl": "02617854ba5473665c129caacdc4cb098fe39367110b161e70a9caf7c5f0781b",
+          "raw/run1-T5-direct-transport.jsonl": "57bb2c8db235e2ffb34397d36d13c8e0e255b4aadcefc65a33e9f3baa1750f49",
+          "raw/run1-T6-code-child-stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "raw/run1-T6-code-harness.jsonl": "96850351059124ffbf6005797bacef0017977e0db28101dbd638abc1706f7ed9",
+          "raw/run1-T6-code-transport.jsonl": "6610802df566eaa746019c4286e5dbed294cb892147017b6964547d525ac38d5",
+          "raw/run1-T6-direct-child-stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "raw/run1-T6-direct-harness.jsonl": "ff544c6e65de1c3765f886f35bbf11c649d773224d6fb4c671af8c451e5b7c61",
+          "raw/run1-T6-direct-transport.jsonl": "8a9b48455a28e0b1809f6d7088394d1bf0e186fcc596fcd9c39054fafa003ee6",
+          "raw/run1-T7-code-child-stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "raw/run1-T7-code-harness.jsonl": "eb2b3aadd7e07383f9f0c56f88acf8ceb0fb76bad512b81c0989fc3f87099850",
+          "raw/run1-T7-code-transport.jsonl": "79ed9ffd20f6a2a0b8e4a31e50f2057e733f4ef05ffc6fabc42760e4abe5c9a8",
+          "raw/run1-T7-direct-child-stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "raw/run1-T7-direct-harness.jsonl": "6eb0eaa95b302de8e787d576a82e51aa9ab46e7e8e5d92c409a0774e06b62cea",
+          "raw/run1-T7-direct-transport.jsonl": "2b2c0d46c134db3006d4be11de089dcc034f574d4da6256bd9aff11856cbfad4",
+          "raw/run1-T8-code-child-stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "raw/run1-T8-code-harness.jsonl": "19656e2cee6b09cb1b9e9926cc1eb6976206d3df8263215802e01e189d7dafc5",
+          "raw/run1-T8-code-transport.jsonl": "6a5052d834b44d44b6924890ee45730753368a53502db5089af1df8889fd08ae",
+          "raw/run1-T8-direct-child-stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "raw/run1-T8-direct-harness.jsonl": "110996b87b02678c8c5e058e9a37ba10fc1d9c4a91c56db608f6a21228ecea2b",
+          "raw/run1-T8-direct-transport.jsonl": "73ffecd701c0e744589434c80d2ddcedb1b0950b493378eb650c4540e34fb748",
+          "raw/run2-cancellation-child-events.jsonl": "2c497b022f5fe22d131efbd5176910f69e47b71a41ffe0cdd2587c21eb956142",
+          "raw/run2-cancellation-child-stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "raw/run2-cancellation-harness.jsonl": "06bbb800f469e8142cba720fe9606b431d8f4ec89dbadb6d0532c1dbaf5a51eb",
+          "raw/run2-cancellation-relay-stderr.log": "b614e401d4ba9118773d6d42edb6fd003053df0806112010d8d8849a56ba8ae7",
+          "raw/run2-cancellation-relay.jsonl": "600d61eca189714a2f17493a478b313f9b5531ade1525821ad8b0d933e600d6c",
+          "raw/run2-T1-code-child-stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "raw/run2-T1-code-harness.jsonl": "0f3c154bba5e5bee5ad5c39b52597a4885b1748bee0058b084016ab981c9a477",
+          "raw/run2-T1-code-transport.jsonl": "a45a2445c5ddafccdcc7f62bae5f601410fd8f19f73385b9e18631df929ab7e1",
+          "raw/run2-T1-direct-child-stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "raw/run2-T1-direct-harness.jsonl": "1d3690affbbc7cbef35ce1983523c63268bc2bed47b6353b094964dfb5f9f2fb",
+          "raw/run2-T1-direct-transport.jsonl": "13be739ab39580c18cddb0a6d8f7f1930142e193d1f5c0204d097b978bd88456",
+          "raw/run2-T2-code-child-stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "raw/run2-T2-code-harness.jsonl": "cb78a3410640a6e92150cedac8cdb16ff48b3f57f0fed07c377f3388f2bd1875",
+          "raw/run2-T2-code-transport.jsonl": "e210980c93703f09024d7b4a65f0dddfad715a2d9a114afc3e965ec89a5a7dfc",
+          "raw/run2-T2-direct-child-stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "raw/run2-T2-direct-harness.jsonl": "4334b2b088eb6cb4e062c3768f6f77af6e57f23770013ce2349851b6633e8784",
+          "raw/run2-T2-direct-transport.jsonl": "2e58395a0a6c9fc9b8aa9c393a6176b15eba72ec6be7ba9d8578f04e6ba7d6a1",
+          "raw/run2-T3-code-child-stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "raw/run2-T3-code-harness.jsonl": "f002d8a0f8cb5387720611d56a4fd1647c1eac1cdbcb7f183d84025830c0b87e",
+          "raw/run2-T3-code-transport.jsonl": "c1dd5f419861d23445ce8f170d0cc03c0f0fc0ad15da5606fc24921e968f1268",
+          "raw/run2-T3-direct-child-stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "raw/run2-T3-direct-harness.jsonl": "58ef21c7bc90ee063a00501cade22bbed8d5d6af04350fd9c7e4a708d0ec3d03",
+          "raw/run2-T3-direct-transport.jsonl": "e87576172947968b8818d68908133fd21f75a698ca6e0bda0ebbdf5b90c8b4b7",
+          "raw/run2-T4-code-child-stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "raw/run2-T4-code-harness.jsonl": "a9c19339ee6f0a6be973cc08ebc02273eb66d85e53a31fe2cb55fde0b54e4d61",
+          "raw/run2-T4-code-transport.jsonl": "3b7858bbf561dec2653293e2cfb819ce18236caf8f031f33403f834803ea2841",
+          "raw/run2-T4-direct-child-stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "raw/run2-T4-direct-harness.jsonl": "bff1ce59d2d2e7fb3d98e0468edc02e6549e16b4b9ff9489ad567b1a62c44e5a",
+          "raw/run2-T4-direct-transport.jsonl": "91f2c76cb214f473757264f4041b55fec5420b24ceeeab111c8f75ce1bb20a8d",
+          "raw/run2-T5-code-child-stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "raw/run2-T5-code-harness.jsonl": "db35483158768e1183c2baa403fc6c8b4ed82a818f24d582219978967dbd0ce8",
+          "raw/run2-T5-code-transport.jsonl": "83a2814a4fe07d9f6e353159240ba12fadb2720ad402ea542a43932a7abb32b4",
+          "raw/run2-T5-direct-child-stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "raw/run2-T5-direct-harness.jsonl": "73a2d0e31cb97774d528a7099dc227bc6aeb2fbf0f0dca5bc77d5e09c169fec2",
+          "raw/run2-T5-direct-transport.jsonl": "22531c1b93d6d831346bc443ec2dbf40614e580b7280417cd974d13c4412e013",
+          "raw/run2-T6-code-child-stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "raw/run2-T6-code-harness.jsonl": "54a089cb953b460ed4ba2f7210bee54d6e203a78b819a1d36bcdb7953cdcc57c",
+          "raw/run2-T6-code-transport.jsonl": "8b25bdf56ffb08e2d9eb5c787287e8bf782ebef58b0473abbce0c4872ff5e00d",
+          "raw/run2-T6-direct-child-stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "raw/run2-T6-direct-harness.jsonl": "c935fe224052e07f1100dea07876d7dc0bda64b116efa801f2003540a4b84eaa",
+          "raw/run2-T6-direct-transport.jsonl": "8c11b802999723847fdcfa0a11f50dfba9b7addee11bdd47c6fa68e7e43a3290",
+          "raw/run2-T7-code-child-stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "raw/run2-T7-code-harness.jsonl": "5aebb32365dcbe24133d3a5076cd0855f15b87b80afaf645b4531c74032ec82a",
+          "raw/run2-T7-code-transport.jsonl": "80fb8cf67909162a5fb9ee6f83c2749f34aeb2ba9854e583d6f9a24af024c792",
+          "raw/run2-T7-direct-child-stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "raw/run2-T7-direct-harness.jsonl": "143a5c35f3f1c8e29548fa13c19cc16d30bc7e02457ffe8f7b8918b331ea0b12",
+          "raw/run2-T7-direct-transport.jsonl": "083ffba986a1b549cb3e06aaf4d36a0839e53d98b823416fabde7a9e85d4884a",
+          "raw/run2-T8-code-child-stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "raw/run2-T8-code-harness.jsonl": "dba4eb67c7eece0aa8368f4e46308e0031ed46c52a35023355d61534d1fd4497",
+          "raw/run2-T8-code-transport.jsonl": "7f4b4c281e905fac91544ba5ae6f35b314e9675d17706560de856ffaaa900d78",
+          "raw/run2-T8-direct-child-stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "raw/run2-T8-direct-harness.jsonl": "33eea643e5a0ba9992a96d879ba70b3eb6b73409c81c46149869429ee18147ae",
+          "raw/run2-T8-direct-transport.jsonl": "ea8f50b04eeb7d232e9acbad9e80962ae319d0f4f1715a21cd4df771e7e78b3b",
+          "run1.json": "06997704e732b9cd4942167717287160d9ae6ba4198d505ec14661c4a8ed951c",
+          "run2.json": "b74519323ad12720857d8854de79a779caef8e8c59f910d23868e6d3e728d9cc",
+          "verdict.json": "d756468a20e6ebd8c166113a598bd9a1d97150711f7281951e1bf4100bf368bf",
+          "verification.json": "1f7973d1f2a559ec99646777db1f9742537c16d480ae86a228d27596d4817aa3",
+          "versions.json": "c489a4cf4685141883c355863098a540c1a5110a98af6fdec3d9c4d254b84a6a"
+        }
+      },
       "verifier": {
         "command": "node verify-b0m-evidence.mjs",
         "exit": 1,
+        "timed_out": false,
         "verification_status": "BLOCKED",
         "failed_checks": [
           "B0M-ONLY-B0"
         ],
-        "expected_failures": [
-          "B0M-ONLY-B0"
-        ],
-        "unexpected_failures": [],
-        "stderr_tail": ""
+        "expected": {
+          "exit": 1,
+          "status": "BLOCKED",
+          "failed_checks": [
+            "B0M-ONLY-B0"
+          ]
+        },
+        "stderr_tail": "",
+        "ok": true
       },
       "historical": {
         "verdict": "PASS",
@@ -712,19 +906,33 @@
           ]
         ]
       },
-      "verdict_parity": true
+      "verdict_parity": true,
+      "accepted": true
     }
   ],
-  "overlay": [
-    "b0-benchmark"
-  ],
-  "successor_pairs_applied": [
-    "b0-benchmark",
-    "p0-f1"
-  ],
+  "tree_outside_overlay": {
+    "changed": [
+      {
+        "code": "M ",
+        "path": "alidation/cm01/p0-f1/package-lock.json"
+      },
+      {
+        "code": " M",
+        "path": "validation/cm01/p0-f1/package.json"
+      }
+    ],
+    "allowed": [
+      "validation/cm01/p0-f1/package.json",
+      "validation/cm01/p0-f1/package-lock.json"
+    ],
+    "byte_identical_to_head": true,
+    "ok": false
+  },
   "worktree_removed": true,
-  "finished_at": "2026-12-11T12:10:57.075Z",
-  "parity": true,
-  "all_patched": true,
-  "verifiers_ok": true
+  "sandbox_removed": true,
+  "finished_at": "2026-12-11T19:27:14.402Z",
+  "problems": [
+    "tree outside the overlay differs from baseline beyond the successor pairs"
+  ],
+  "accepted": false
 }
