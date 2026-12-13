@@ -160,8 +160,11 @@ function newSandbox(label) {
 const RUNNER_SANDBOX = newSandbox("runner");
 let ENV = RUNNER_SANDBOX.env;
 
-// Executables are resolved once to absolute paths and recorded. npm runs as
-// node + npm-cli.js, so nothing goes through a shell.
+// Executables are resolved once to absolute paths and recorded. The runner's
+// own invocations use no shell: npm runs as node + npm-cli.js. What those
+// processes start is outside the runner's control: npm runs package scripts
+// through a shell, and the unchanged historical harnesses use shell commands
+// themselves (for example execSync("npm --version") in run-m1.mjs).
 function which(name) {
   const r = spawnSync(process.platform === "win32" ? "where" : "which", [name], { encoding: "utf8", env: ENV });
   const hit = (r.stdout || "").split(/\r?\n/).map((s) => s.trim()).find(Boolean);
@@ -232,6 +235,8 @@ function replayGroup(name, runtime) {
   const report = { schema: "mneme.cm01.successor-r1.replay/v2", group: name, started_at: new Date().toISOString(),
     baseline: g.baseline, source_sha: git(["rev-parse", "HEAD"]), runtime,
     execution_boundary: { environment: "reduced: HOME/USERPROFILE/APPDATA/LOCALAPPDATA and npm cache/userconfig redirected to an empty per-group sandbox; PATH inherited",
+      shell: "none in the runner's direct invocations; npm scripts and the historical harnesses use shells",
+      timeouts: "apply to directly supervised processes; descendants are not guaranteed to be terminated",
       network_isolation: "not enforced by the runner", timeouts_ms: TIMEOUT },
     inputs: { overlay_trees: Object.fromEntries(g.overlay.map((d) => [d, git(["rev-parse", `HEAD:validation/cm01/${d}`])])), successor_pairs: {} },
     projects: {}, runs: [] };
@@ -266,14 +271,15 @@ function replayGroup(name, runtime) {
     for (const p of g.install) {
       const dir = join(wt, "validation", "cm01", p);
       const ci = run(["npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund"], dir, TIMEOUT.install);
+      const ciOk = ci.exit === 0 && !ci.timed_out && ci.signal === null && ci.spawn_error === null;
       const versions = installedVersions(dir);
       const malformed = Object.entries(versions).flatMap(([k, vs]) => vs.filter((v) => !isVersion(v)).map((v) => `${k}@${v}`));
       const belowFloor = Object.entries(versions).flatMap(([k, vs]) => vs.filter((v) => isVersion(v) && cmpVersion(v, FLOORS[k]) < 0).map((v) => `${k}@${v}`));
       const missing = SUCCESSOR_PROJECTS.includes(p) ? PATCHED.filter((k) => !versions[k]) : [];
       const unexpected = UNAFFECTED_PROJECTS.includes(p) ? Object.keys(versions) : [];
       report.projects[p] = { successor: SUCCESSOR_PROJECTS.includes(p), npm_ci_exit: ci.exit, package_lock_sha256: sha256(readFileSync(join(dir, "package-lock.json"))),
-        patched_versions: versions, below_floor: belowFloor, missing_patched: missing, malformed_versions: malformed, unexpected_patched: unexpected };
-      if (ci.exit !== 0) throw new Error(`npm ci failed in ${p}: ${ci.stderr_tail}`);
+        npm_ci_signal: ci.signal, npm_ci_timed_out: ci.timed_out, npm_ci_spawn_error: ci.spawn_error, patched_versions: versions, below_floor: belowFloor, missing_patched: missing, malformed_versions: malformed, unexpected_patched: unexpected };
+      if (!ciOk) throw new Error(`npm ci failed in ${p}: ${ci.spawn_error ?? ci.signal ?? ci.stderr_tail}`);
       if (belowFloor.length || missing.length || malformed.length || unexpected.length) problems.push(`dependency inventory failed in ${p}`);
     }
 
@@ -292,13 +298,13 @@ function replayGroup(name, runtime) {
       if (v) {
         const summary = (() => { try { return JSON.parse(v.stdout_full.trim().split(/\r?\n/).filter((l) => l.startsWith("{")).pop()); } catch { return null; } })();
         const ev = r.expectedVerifier;
-        verifier = { command: r.verify.join(" "), exit: v.exit, timed_out: v.timed_out, verification_status: summary?.verification_status ?? null,
+        verifier = { command: r.verify.join(" "), exit: v.exit, signal: v.signal, timed_out: v.timed_out, spawn_error: v.spawn_error, verification_status: summary?.verification_status ?? null,
           failed_checks: summary?.failed_checks ?? null, expected: ev, stderr_tail: v.stderr_tail };
-        verifier.ok = v.exit === ev.exit && !v.timed_out && verifier.verification_status === ev.status
+        verifier.ok = v.exit === ev.exit && !v.timed_out && v.signal === null && v.spawn_error === null && verifier.verification_status === ev.status
           && Array.isArray(verifier.failed_checks) && sameSet(verifier.failed_checks, ev.failed_checks);
       }
       const entry = { id: r.id, command: r.cmd.join(" "), exit: h.exit, expected_exit: r.expectedExit, signal: h.signal, timed_out: h.timed_out, spawn_error: h.spawn_error,
-        exit_ok: h.exit === r.expectedExit && !h.timed_out,
+        exit_ok: h.exit === r.expectedExit && !h.timed_out && h.signal === null && h.spawn_error === null,
         evidence: { path: r.evidence, fresh, parse_error: parseError, complete, files: hashTree(join(wt, "validation", "cm01", r.evidenceDir)) },
         verifier, historical: hist, replay, verdict_parity: complete && JSON.stringify(hist) === JSON.stringify(replay) };
       if (!entry.exit_ok) entry.harness_stderr_tail = h.stderr_tail;

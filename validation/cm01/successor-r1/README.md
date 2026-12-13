@@ -47,7 +47,7 @@ A group is accepted only if all of these hold:
 - **Committed inputs only.** The harness overlay comes from `git archive HEAD` and the successor pairs from `git show HEAD:…`. The runner refuses to start if anything under `successor-r1/` other than `evidence/` differs from HEAD. Reports record HEAD, the overlay tree ids, and the git blob id and SHA-256 of every pair applied.
 - **Declared inventory.** Every installed project either has a successor pair or is declared unaffected (`s1a-local`). Each successor project must resolve all four patched packages at or above the floors. Malformed versions fail, and so does any patched package found in an unaffected project.
 - **Fresh evidence.** Each run's historical evidence is deleted from the worktree before the harness starts, except declared inputs (F1's `calibration-100ms*.json` from its separate calibration run). The verdict file must then exist, be newer than the run's start, parse, and carry every summarized field. Reports record the SHA-256 of every evidence file the run produced.
-- **Exit codes.** Each harness must exit with its declared code. A crash, timeout or spawn failure is never read as a recorded FAIL. Each verifier must match its exit code, status and exact failed-check set.
+- **Exit codes.** Each harness must exit with its declared code. A crash, timeout, signal or spawn failure is never read as a recorded FAIL. Each verifier must match its exit code, status and exact failed-check set.
 - **Tree outside the overlay.** Compared with the baseline, it may differ only by the successor pairs applied there, each byte-identical to its committed blob (`node_modules` excluded).
 - **Cleanup.** The worktree and the environment sandbox must both be removed.
 
@@ -62,8 +62,8 @@ A group is accepted only if all of these hold:
 The runner reduces the environment. It does not sandbox anything.
 
 - Harnesses, verifiers, `npm`, `git` and `tar` get a reduced environment. Only system variables, `PATH`, `TEMP`/`TMP` and `CM01_PYTHON` pass through. `HOME`, `USERPROFILE`, `APPDATA` and `LOCALAPPDATA` point to an empty per-group sandbox. npm uses a sandbox cache and an empty user config, so `~/.npmrc` is not read.
-- `PATH` is inherited, because the harnesses resolve their Python through it. `node`, `npm-cli.js`, `git`, `tar` and Python are resolved once and their absolute paths recorded. npm runs as `node npm-cli.js`, with no shell.
-- Every command has a timeout: install 15 min, harness 30 min, verifier 10 min, git 5 min.
+- `PATH` is inherited, because the harnesses resolve their Python through it. `node`, `npm-cli.js`, `git`, `tar` and Python are resolved once and their absolute paths recorded. The runner's own invocations use no shell (npm runs as `node npm-cli.js`). The processes they start can: npm runs package scripts through a shell, and the unchanged historical harnesses run shell commands themselves (for example `execSync("npm --version")` in `run-m1.mjs`). The harness sources are left unchanged to preserve the historical evidence.
+- Every directly supervised process has a timeout: install 15 min, harness 30 min, verifier 10 min, git 5 min. A timeout stops that process. Processes it started are not guaranteed to stop. A non-zero or unexpected exit, a timeout, a signal or a spawn error fails the run, the install or the verifier.
 - **Network access is not restricted.** `npm ci` needs the public registry, and the runner does not cut the network for later steps.
 - A process can still read any file the operating-system user can read.
 
