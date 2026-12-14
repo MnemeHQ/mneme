@@ -530,19 +530,19 @@ class TestBaselineIntegrity:
         import mneme.integrations.claude_code.session_state as ss
         from pathlib import Path as P
 
-        real_read_bytes = P.read_bytes
+        real_open = P.open
         victim = repo / "shy.txt"
         victim.write_text("locked at capture time\n", encoding="utf-8")
 
-        def flaky(self):
+        def flaky(self, *args, **kwargs):
             if self == victim:
                 raise PermissionError("transient lock")
-            return real_read_bytes(self)
+            return real_open(self, *args, **kwargs)
 
-        monkeypatch.setattr(P, "read_bytes", flaky)
+        monkeypatch.setattr(P, "open", flaky)
         base = ss.capture_baseline(repo)
         assert base["files"]["shy.txt"]["sha256"] == ss._UNAVAILABLE_SHA
-        monkeypatch.setattr(P, "read_bytes", real_read_bytes)
+        monkeypatch.setattr(P, "open", real_open)
 
         d = ss.compute_session_delta(repo, base)
         assert "shy.txt" not in d.new
