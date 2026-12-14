@@ -17,7 +17,9 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import shutil
+import stat
 import subprocess
 import tempfile
 import time
@@ -68,95 +70,106 @@ def snapshot_path(root: Path, session_id: str) -> Path:
 # text. The bound is content-independent: varying sizes, filenames or reasons
 # cannot re-arm it.
 STOP_NOTE_CONTINUATION_BUDGET = 2
-MAX_STOP_NOTE_LEDGER_BYTES = 4096
-_STOP_NOTE_LEDGER_VERSION = 1
+_STOP_NOTE_SLOT_MARKER = ".stop-note-slot-"
+_NOTE_HASH_RE = re.compile(r"[0-9a-f]{64}")
 
 
-def stop_note_ledger_path(root: Path, session_id: str) -> Path:
-    """Per-session continuation budget for non-blocking Stop notes."""
+def stop_note_slot_paths(root: Path, session_id: str) -> List[Path]:
+    """One claim file per budget unit for this (root, session).
+
+    Each slot is created with O_CREAT|O_EXCL, so a slot can be spent exactly
+    once even under concurrent Stop hooks: there is no read-modify-write.
+    Slot files deliberately do not end in ``.json``, so ``cleanup_stale``
+    (which ages out snapshots) never removes them; a resumed session cannot
+    regain its budget. They are at most STOP_NOTE_CONTINUATION_BUDGET files
+    of 64 bytes per session.
+    """
     snap = snapshot_path(root, session_id)
-    return snap.with_name(snap.stem + ".stop-notes.json")
+    return [
+        snap.with_name(f"{snap.stem}{_STOP_NOTE_SLOT_MARKER}{i}")
+        for i in range(STOP_NOTE_CONTINUATION_BUDGET)
+    ]
 
 
 def _note_key(message: str) -> str:
     return hashlib.sha256(message.encode("utf-8")).hexdigest()
 
 
-def _read_stop_note_ledger(path: Path) -> Optional[dict]:
-    """Untrusted read. A missing ledger is a fresh budget; anything else that
-    is unreadable, oversized or malformed returns None (fail closed)."""
+def _read_slot(path: Path) -> Optional[str]:
+    """Untrusted read of one spent slot. Returns its note hash, or None when
+    the slot is not a regular file or does not hold exactly one lowercase
+    hex SHA-256 digest."""
+    st = path.lstat()  # FileNotFoundError propagates: slot is unspent
+    if not stat.S_ISREG(st.st_mode) or st.st_size != 64:
+        return None
+    with open(path, "rb") as fh:
+        raw = fh.read(65)
     try:
-        with open(path, "rb") as fh:
-            raw_bytes = fh.read(MAX_STOP_NOTE_LEDGER_BYTES + 1)
-    except FileNotFoundError:
-        return {"continuations": 0, "seen": []}
-    except OSError:
+        text = raw.decode("ascii")
+    except UnicodeError:
         return None
-    if len(raw_bytes) > MAX_STOP_NOTE_LEDGER_BYTES:
-        return None
-    try:
-        raw = json.loads(raw_bytes.decode("utf-8"))
-    except (UnicodeError, ValueError):
-        return None
-    if not isinstance(raw, dict) or raw.get("version") != _STOP_NOTE_LEDGER_VERSION:
-        return None
-    count = raw.get("continuations")
-    seen = raw.get("seen")
-    if (
-        type(count) is not int
-        or not 0 <= count <= STOP_NOTE_CONTINUATION_BUDGET
-        or not isinstance(seen, list)
-        or len(seen) > STOP_NOTE_CONTINUATION_BUDGET
-        or not all(isinstance(k, str) for k in seen)
-    ):
-        return None
-    return {"continuations": count, "seen": seen}
+    return text if _NOTE_HASH_RE.fullmatch(text) else None
 
 
-def claim_stop_note_continuation(path: Path, message: str) -> bool:
+def claim_stop_note_continuation(root: Path, session_id: str, message: str) -> bool:
     """Spend one unit of the session's note-continuation budget.
 
-    True only when the ledger was trusted, ``message`` was not already shown,
-    budget remains, and the spend was durably recorded BEFORE the caller
-    continues the turn. Every other outcome is False, and the caller must
-    then deliver the note without continuing the turn.
-
-    Writes use a unique temp file and an atomic replace, so concurrent Stop
-    hooks can never corrupt the ledger; a lost concurrent increment costs at
-    most one extra continuation per concurrent writer.
+    True only when every spent slot is well formed (contiguous from slot 0,
+    each a unique lowercase-hex SHA-256), ``message`` was not already shown,
+    a slot remains, and that slot was exclusively created and fully written
+    BEFORE the caller continues the turn. Every other outcome, including a
+    lost race for the slot, is False: the caller must then deliver the note
+    without continuing the turn.
     """
-    state = _read_stop_note_ledger(path)
-    if state is None:
-        return False
-    key = _note_key(message)
-    if key in state["seen"] or state["continuations"] >= STOP_NOTE_CONTINUATION_BUDGET:
-        return False
-    payload = json.dumps(
-        {
-            "version": _STOP_NOTE_LEDGER_VERSION,
-            "continuations": state["continuations"] + 1,
-            "seen": state["seen"] + [key],
-        }
-    )
-    tmp_name: Optional[str] = None
+    paths = stop_note_slot_paths(root, session_id)
+    seen: List[str] = []
+    free: Optional[Path] = None
     try:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        fd, tmp_name = tempfile.mkstemp(
-            prefix=path.name + ".", suffix=".tmp", dir=str(path.parent)
-        )
-        with os.fdopen(fd, "w", encoding="utf-8") as fh:
-            fh.write(payload)
-        os.replace(tmp_name, path)
-        tmp_name = None
+        for path in paths:
+            try:
+                key = _read_slot(path)
+            except FileNotFoundError:
+                if free is None:
+                    free = path
+                continue
+            if free is not None or key is None or key in seen:
+                return False  # gap, malformed slot or duplicate: fail closed
+            seen.append(key)
+        extra = [
+            p
+            for p in paths[0].parent.glob(
+                paths[0].name.rsplit(_STOP_NOTE_SLOT_MARKER, 1)[0]
+                + _STOP_NOTE_SLOT_MARKER
+                + "*"
+            )
+            if p not in paths
+        ]
+        if extra:
+            return False
     except OSError:
         return False
+
+    key = _note_key(message)
+    if key in seen or free is None:
+        return False
+    try:
+        free.parent.mkdir(parents=True, exist_ok=True)
+        fd = os.open(
+            str(free),
+            os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0),
+            0o600,
+        )
+    except OSError:  # includes FileExistsError: a concurrent claim won
+        return False
+    try:
+        data = key.encode("ascii")
+        written = os.write(fd, data)
+        os.fsync(fd)
+    except OSError:
+        return False  # the slot stays spent and malformed: fails closed
     finally:
-        if tmp_name is not None:
-            try:
-                os.unlink(tmp_name)
-            except OSError:
-                pass
-    return True
+        os.close(fd)
+    return written == len(data)
 
 
 def enumerate_repo_files(root: Path) -> Optional[List[str]]:
@@ -276,6 +289,8 @@ def cleanup_stale(max_age_seconds: int = STALE_SNAPSHOT_SECONDS) -> List[str]:
     directory = state_dir()
     try:
         now = time.time()
+        # Only snapshots age out. Stop-note budget slots are not ``*.json`` and
+        # are kept for the life of the session id (see stop_note_slot_paths).
         for p in directory.glob("*.json"):
             try:
                 if now - p.stat().st_mtime > max_age_seconds:

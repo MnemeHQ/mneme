@@ -41,7 +41,6 @@ from mneme.integrations.claude_code.session_state import (
     load_snapshot,
     save_snapshot,
     snapshot_path,
-    stop_note_ledger_path,
 )
 from mneme.integrations.claude_code.shell_preflight import (
     Classification,
@@ -1688,10 +1687,9 @@ def _emit_stop_note(
     continue_turn = False
     if envelope.get("stop_hook_active") is not True:
         try:
-            ledger = stop_note_ledger_path(
-                root, str(envelope.get("session_id") or "")
+            continue_turn = claim_stop_note_continuation(
+                root, str(envelope.get("session_id") or ""), message
             )
-            continue_turn = claim_stop_note_continuation(ledger, message)
         except Exception:  # noqa: BLE001 - any ledger fault fails closed
             continue_turn = False
     if continue_turn:
