@@ -1,9 +1,9 @@
 {
   "schema": "mneme.cm01.successor-r1.replay/v2",
   "group": "s1a-m",
-  "started_at": "2026-12-11T19:27:41.795Z",
+  "started_at": "2026-12-14T17:16:04.777Z",
   "baseline": "942de7b121994647e99e9b862b44cda784c0ae84",
-  "source_sha": "c5dd21ab34cc3e7ec3674c7c96bf8de7da37293a",
+  "source_sha": "0a1202f47ac0dc24b54ee30e6577b0cfda4f5a7a",
   "runtime": {
     "platform": "win32",
     "os_release": "10.0.26300",
@@ -12,7 +12,7 @@
     "python": "Python 3.12.10",
     "git": "git version 2.47.1.windows.2",
     "mneme_hq": "0.8.0",
-    "runner_sha256": "20ec2cb989df9a9b3e998d882d592781bb3e3a7524cf63375750d4db7c19ab81",
+    "runner_sha256": "64a88a9c11d8c10975e1bf785e5ab126cb57c79e4e7d41c84343f02fe07af877",
     "executables": {
       "node": "C:\\Program Files\\nodejs\\node.exe",
       "npm_cli": "C:\\Program Files\\nodejs\\node_modules\\npm\\bin\\npm-cli.js",
@@ -23,6 +23,8 @@
   },
   "execution_boundary": {
     "environment": "reduced: HOME/USERPROFILE/APPDATA/LOCALAPPDATA and npm cache/userconfig redirected to an empty per-group sandbox; PATH inherited",
+    "shell": "none in the runner's direct invocations; npm scripts and the historical harnesses use shells",
+    "timeouts": "apply to directly supervised processes; descendants are not guaranteed to be terminated",
     "network_isolation": "not enforced by the runner",
     "timeouts_ms": {
       "git": 300000,
@@ -123,6 +125,9 @@
       "successor": false,
       "npm_ci_exit": 0,
       "package_lock_sha256": "d45cecb321fd5ecda2cf057b909a95fc1bce80a0665b244c8879dec2f7c1d612",
+      "npm_ci_signal": null,
+      "npm_ci_timed_out": false,
+      "npm_ci_spawn_error": null,
       "patched_versions": {},
       "below_floor": [],
       "missing_patched": [],
@@ -133,6 +138,9 @@
       "successor": true,
       "npm_ci_exit": 0,
       "package_lock_sha256": "65bc779f3d65c20679d64f1fca4e33018659cfdb14990ddc3dd1cd30333448e4",
+      "npm_ci_signal": null,
+      "npm_ci_timed_out": false,
+      "npm_ci_spawn_error": null,
       "patched_versions": {
         "@hono/node-server": [
           "2.1.11"
@@ -156,6 +164,9 @@
       "successor": true,
       "npm_ci_exit": 0,
       "package_lock_sha256": "c5109266d89f03fbe0fc672caded0c88703d0697e65ad31571e4a64028cab9b3",
+      "npm_ci_signal": null,
+      "npm_ci_timed_out": false,
+      "npm_ci_spawn_error": null,
       "patched_versions": {
         "@hono/node-server": [
           "2.1.11"
@@ -179,6 +190,9 @@
       "successor": true,
       "npm_ci_exit": 0,
       "package_lock_sha256": "88af2cde5dc3f23152feda02b787e215e6cdc13325e1c3c620c1008d93458331",
+      "npm_ci_signal": null,
+      "npm_ci_timed_out": false,
+      "npm_ci_spawn_error": null,
       "patched_versions": {
         "@hono/node-server": [
           "2.1.11"
@@ -202,6 +216,9 @@
       "successor": true,
       "npm_ci_exit": 0,
       "package_lock_sha256": "b233ef7aa8e527cc263d77736f4680f3534916012d5d3174db5639d008010f92",
+      "npm_ci_signal": null,
+      "npm_ci_timed_out": false,
+      "npm_ci_spawn_error": null,
       "patched_versions": {
         "@hono/node-server": [
           "2.1.11"
@@ -225,6 +242,9 @@
       "successor": true,
       "npm_ci_exit": 0,
       "package_lock_sha256": "843650a861e4e410154f5ea5ad986d69e11279c27b926aa4b93379c39a34aa27",
+      "npm_ci_signal": null,
+      "npm_ci_timed_out": false,
+      "npm_ci_spawn_error": null,
       "patched_versions": {
         "@hono/node-server": [
           "2.1.11"
@@ -248,6 +268,9 @@
       "successor": true,
       "npm_ci_exit": 0,
       "package_lock_sha256": "3079a55583d52daf88e1799763b19af49569fb5f15f94f079d5681f3789aab62",
+      "npm_ci_signal": null,
+      "npm_ci_timed_out": false,
+      "npm_ci_spawn_error": null,
       "patched_versions": {
         "@hono/node-server": [
           "2.1.11"
@@ -271,6 +294,9 @@
       "successor": true,
       "npm_ci_exit": 0,
       "package_lock_sha256": "1202743617462b7e53eef7a06cfdf6d18b43cdbb59ca1c1b7f14f9d1062e36f5",
+      "npm_ci_signal": null,
+      "npm_ci_timed_out": false,
+      "npm_ci_spawn_error": null,
       "patched_versions": {
         "@hono/node-server": [
           "2.1.11"
@@ -294,6 +320,9 @@
       "successor": true,
       "npm_ci_exit": 0,
       "package_lock_sha256": "c0585be89871fe3ac39624a091d8f04703191139984988a204c730b5878d7664",
+      "npm_ci_signal": null,
+      "npm_ci_timed_out": false,
+      "npm_ci_spawn_error": null,
       "patched_versions": {
         "@hono/node-server": [
           "2.1.11"
@@ -330,7 +359,7 @@
         "parse_error": null,
         "complete": true,
         "files": {
-          "m1.json": "43af960cd1c2ab977f66647a94682a76165e2033640f823f34e0cb2195818edb",
+          "m1.json": "464975c578132427f1703849f6ce6fe32a821580712e85d20709b3ec301209c6",
           "run1-stderr.log": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
           "run1-tools.json": "9a4924c8e31d09b61b2b983ed74709d6f0f5ecf5abbc26633e420559c82676d9",
           "run2-stderr.log": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
@@ -436,11 +465,11 @@
         "parse_error": null,
         "complete": true,
         "files": {
-          "m2.json": "1c4c13fad60afe9c9bf817eaee69cdc03974555f75c4710f6d28d9e0948287e6",
-          "run1-stderr.log": "920ddc23fc0b8bb7e613cbb8a4fa4d655d1df6ce978393863624e2ce3929afd6",
-          "run1.json": "c9c89ce782972ebcaf8b33d7886c2de5ff532cfeda5c74d92d6217426e543bf6",
-          "run2-stderr.log": "e6aa963fe9b37ab0afd6dbe8f98718c9289006011316fbd6b5a07ad03bb2679a",
-          "run2.json": "afdc1834ad97ae059dff27921ed8e214240f4d195a8accbc64813eef5dc98557"
+          "m2.json": "c627e2e903ed272e1b8b999d1cfcd2f2dec69df55d153fd47e1f76f18e55ef2c",
+          "run1-stderr.log": "1506962dc694fbddeae1eaddfa2882f153db6bfa464fca75d86627a0e4aa24dc",
+          "run1.json": "5a7b96a46d67d433ecdfd8bd56b10c6a1da2af4e2815f87604e93fae84613a1e",
+          "run2-stderr.log": "41299a5ff9c2af5cd024eb9e6b3308d4294e269a17db83c6da819c5e7bbd552d",
+          "run2.json": "03ddff82372f0aa78864a65a09364a36d0999155b82e60cc0c9bb28ba8adbfaa"
         }
       },
       "verifier": null,
@@ -582,11 +611,11 @@
         "parse_error": null,
         "complete": true,
         "files": {
-          "m3.json": "ca93988881f249b88ba231a34ba3e88fe014dc341b96764339faa48eee50ae1b",
+          "m3.json": "29a2c52c735d122416fd7909209aaa89158148e5d5909682466a763cdc9f5e58",
           "run1-stderr.log": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
-          "run1.json": "39812b040c6965c6f2e9f2cd6337fd8c242aa1e825728274e7b8f9f99c8d97c3",
+          "run1.json": "516ea5260f7d0c82ef40059eeabd2de3c71d29be982637a04031aa8ee625b4ff",
           "run2-stderr.log": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
-          "run2.json": "04c76c1cd0104ee523859dfaf55c0b6e82276c2d6f4e4c7588dcd02f48dc64a1"
+          "run2.json": "c0b88e266f7dcc7a1efb8c1eaf3a461fb4c9de1e9b37969dac83565e21e73138"
         }
       },
       "verifier": null,
@@ -720,11 +749,11 @@
         "parse_error": null,
         "complete": true,
         "files": {
-          "m4.json": "f566064b2251e38cd8b88cfcf2dc8bb03c3961fd281234564a5b8a111e7cfbad",
+          "m4.json": "65311e6d1cf378ff6a56b71c9d5f2d553088e08f023758db32fa4fb429dd1ac7",
           "run1-stderr.log": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
-          "run1.json": "2070030fefac90b6249241e557c1e432278b029e4d7eec7fd8c2d1d06c4ed48d",
+          "run1.json": "062cf26c83d624a143ed5c2481e1573f19a05897d75e58a2d9adc45a2701d588",
           "run2-stderr.log": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
-          "run2.json": "1f81288d249bce875a9b8f3b59e7c72c16d45ee82cba4bf87f3921502abd7db6"
+          "run2.json": "32475526d359d39159a84c22698f698219158d5239baa2b39ca344247018a746"
         }
       },
       "verifier": null,
@@ -864,11 +893,11 @@
         "parse_error": null,
         "complete": true,
         "files": {
-          "m5.json": "9e7d3e8374263660bbef920216380f2876dd3b9738bdb4c6f4c409c8acdf2dbd",
+          "m5.json": "2bf314caa4d30a02c3a68491920248332334a73918a87739b59fe0ff36763e2a",
           "run1-stderr.log": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
-          "run1.json": "7068f5bf83ecb78f6428c32edd66d493324e7c3c00629498421480669e0fe8e6",
+          "run1.json": "8fe792033b70f7dc1a960f1245882c2b53015a079312412456735b03a1aa53e4",
           "run2-stderr.log": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
-          "run2.json": "978e40182f8f6bab42f47a08c78c7b7b557695d516463e1da8641b9fe23d3bab"
+          "run2.json": "35eb683571362c14d02ef7486caf9955a01ad09586272d98dcaf9592e8d1d6f7"
         }
       },
       "verifier": null,
@@ -1026,11 +1055,11 @@
         "parse_error": null,
         "complete": true,
         "files": {
-          "m6.json": "314064fde300d1482fb20aaaa6fe7a82e658298ff9713a278b684a535f6374fb",
+          "m6.json": "b7c2f2f34103616c4564bc67b1fb5c035f2402fbcd4ed8d81dc3d216155d43c4",
           "run1-stderr.log": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
-          "run1.json": "3b1e31bd3058e68e77390928a87306cea113efb6910c98b5cc044685e51e5080",
+          "run1.json": "cf817727e6256dbd00455e6485a3120c3138f133902a1ad4b29e0564b4a5a41f",
           "run2-stderr.log": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
-          "run2.json": "cf2cff321eddb4ca8284eca064268b5527a0ba536d23fa406e45e4934c692bc9"
+          "run2.json": "2ed642840085f53ebda59cb778a0b6dc7a7e7339c7d4c6acd049190271428eaa"
         }
       },
       "verifier": null,
@@ -1172,11 +1201,11 @@
         "parse_error": null,
         "complete": true,
         "files": {
-          "m7.json": "a86bac0f339d31505753783300a0b4479579197f5228ae66a14e997b4677c991",
+          "m7.json": "29760ca790b04da8031cbc1a143244dfda3fc4c6f5a3132f6c2eba7f112f3298",
           "run1-stderr.log": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
-          "run1.json": "3399d7d343e0b866091b35bf430584decf49b9e8a0628f9d3812119e662571f2",
+          "run1.json": "0d71622bd1648b6b7f643b4686f8a3891a0d459024d450270f0dbaec9a5ec643",
           "run2-stderr.log": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
-          "run2.json": "e8f7dc9b6e460fa0bb524611ca96e780e5cd3098f429b5be9eb707bf58af998c"
+          "run2.json": "cafafa8183c544f6d1d0a794f7e0186b298c702352b153227d6c251f3c9e8542"
         }
       },
       "verifier": null,
@@ -1312,13 +1341,13 @@
         "files": {
           "e4-run1-stderr.log": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
           "e4-run2-stderr.log": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
-          "e5-run1-stderr.log": "bf26c932fe6dc8de279c2e804acccca942c57dea37d1f9cd6afd40437af1aaec",
-          "e5-run2-stderr.log": "bf26c932fe6dc8de279c2e804acccca942c57dea37d1f9cd6afd40437af1aaec",
-          "m8.json": "628a44d39ead09e1014f46f450d630023a6d5d0e437ffe1a07b945f7e0e6c85d",
-          "run1-stderr.log": "1d58a82f151e0f237cb78876854dd4a103ffbc224c19e367b718e3bdfc897c8a",
-          "run1.json": "ed7aca493b8889ce82c180259dba8117fec61f8a187dcfb96a1fe261ca82e606",
-          "run2-stderr.log": "df8b74ffda3928a4024b8faba6fffbf295b33b08d339d88087d5f64c0940fbdf",
-          "run2.json": "c86aa775ab2ce486a98f4a06b0ff978dbc98a232cb53bdc2738ff65dafe0e4b2"
+          "e5-run1-stderr.log": "925ceec5411c4af72698fc9e627eb1f7674a22ce3519b0c09e96b142644c5c63",
+          "e5-run2-stderr.log": "925ceec5411c4af72698fc9e627eb1f7674a22ce3519b0c09e96b142644c5c63",
+          "m8.json": "aff99b335a848a33361465899caa7cc7a8715a1f5a8b6a0f47b5a9b8c183a3e4",
+          "run1-stderr.log": "0670a6e8d99a43b9bbb11d91f0003b09460afa605184b09897ddeb17ca35b0f1",
+          "run1.json": "978cb37e3cf104bca30b88fed4653bf74a50f11f8869da52c8054ca9a5a38964",
+          "run2-stderr.log": "c8b56550ff91e585247916b620201b24305c5905c7ed4f165931ab7cc5dd4a47",
+          "run2.json": "c93e43dcb4730c4d175fe1248a399b9eaa162a133691a5fa1a4033b1f9425387"
         }
       },
       "verifier": null,
@@ -1446,7 +1475,7 @@
   },
   "worktree_removed": true,
   "sandbox_removed": true,
-  "finished_at": "2026-12-11T19:29:58.181Z",
+  "finished_at": "2026-12-14T17:21:04.622Z",
   "problems": [],
   "accepted": true
 }
