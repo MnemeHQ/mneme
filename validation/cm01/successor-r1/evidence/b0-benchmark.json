@@ -1,0 +1,949 @@
+{
+  "schema": "mneme.cm01.successor-r1.replay/v2",
+  "group": "b0-benchmark",
+  "started_at": "2026-12-14T17:27:31.275Z",
+  "baseline": "f8591102b2693379dabec9b5704862e194eca4ce",
+  "source_sha": "0a1202f47ac0dc24b54ee30e6577b0cfda4f5a7a",
+  "runtime": {
+    "platform": "win32",
+    "os_release": "10.0.26300",
+    "node": "v24.13.1",
+    "npm": "11.8.0",
+    "python": "Python 3.12.10",
+    "git": "git version 2.47.1.windows.2",
+    "mneme_hq": "0.8.0",
+    "runner_sha256": "64a88a9c11d8c10975e1bf785e5ab126cb57c79e4e7d41c84343f02fe07af877",
+    "executables": {
+      "node": "C:\\Program Files\\nodejs\\node.exe",
+      "npm_cli": "C:\\Program Files\\nodejs\\node_modules\\npm\\bin\\npm-cli.js",
+      "git": "C:\\Program Files\\Git\\mingw64\\bin\\git.exe",
+      "tar": "C:\\Program Files\\Git\\usr\\bin\\tar.exe",
+      "python": "C:\\Users\\hi\\AppData\\Local\\Microsoft\\WindowsApps\\python.exe"
+    }
+  },
+  "execution_boundary": {
+    "environment": "reduced: HOME/USERPROFILE/APPDATA/LOCALAPPDATA and npm cache/userconfig redirected to an empty per-group sandbox; PATH inherited",
+    "shell": "none in the runner's direct invocations; npm scripts and the historical harnesses use shells",
+    "timeouts": "apply to directly supervised processes; descendants are not guaranteed to be terminated",
+    "network_isolation": "not enforced by the runner",
+    "timeouts_ms": {
+      "git": 300000,
+      "install": 900000,
+      "harness": 1800000,
+      "verify": 600000
+    }
+  },
+  "inputs": {
+    "overlay_trees": {
+      "b0-benchmark": "b43ae924da6cc692c9bd60fcdca875826d27562c"
+    },
+    "successor_pairs": {
+      "p0-f1": {
+        "package.json": {
+          "git_blob": "5585046aa38955b177f20352a38cb1a5f319f669",
+          "sha256": "05472f629b73f930067df5a5f7fe0da118741259ae7269ec03f688ee34468b8b"
+        },
+        "package-lock.json": {
+          "git_blob": "730fa38b698b562b2c1b199656e780a912b51a1e",
+          "sha256": "9df561326d4b783d751686207d31ace1258b76bda0f0cab601f47423358c16ea"
+        }
+      },
+      "b0-benchmark": {
+        "package.json": {
+          "git_blob": "63843f39af1e461170da7e0f62951cc17869ec5f",
+          "sha256": "cc4ef875a764ae9dc517d18cc93bf6ee25812a1aab7bd8ebe792d979497d4e65"
+        },
+        "package-lock.json": {
+          "git_blob": "db358b48fce21f866fda77f9be9faf4fe3d78ce2",
+          "sha256": "60e51d8492becb09bbbc7ebfd511e5f9c19b162d16572aac3dd780dabd4d9039"
+        }
+      }
+    }
+  },
+  "projects": {
+    "s1a-local": {
+      "successor": false,
+      "npm_ci_exit": 0,
+      "package_lock_sha256": "d45cecb321fd5ecda2cf057b909a95fc1bce80a0665b244c8879dec2f7c1d612",
+      "npm_ci_signal": null,
+      "npm_ci_timed_out": false,
+      "npm_ci_spawn_error": null,
+      "patched_versions": {},
+      "below_floor": [],
+      "missing_patched": [],
+      "malformed_versions": [],
+      "unexpected_patched": []
+    },
+    "p0-f1": {
+      "successor": true,
+      "npm_ci_exit": 0,
+      "package_lock_sha256": "9df561326d4b783d751686207d31ace1258b76bda0f0cab601f47423358c16ea",
+      "npm_ci_signal": null,
+      "npm_ci_timed_out": false,
+      "npm_ci_spawn_error": null,
+      "patched_versions": {
+        "@hono/node-server": [
+          "2.1.11"
+        ],
+        "ajv": [
+          "8.20.0"
+        ],
+        "cross-spawn": [
+          "7.1.2"
+        ],
+        "hono": [
+          "4.13.24"
+        ]
+      },
+      "below_floor": [],
+      "missing_patched": [],
+      "malformed_versions": [],
+      "unexpected_patched": []
+    },
+    "b0-benchmark": {
+      "successor": true,
+      "npm_ci_exit": 0,
+      "package_lock_sha256": "60e51d8492becb09bbbc7ebfd511e5f9c19b162d16572aac3dd780dabd4d9039",
+      "npm_ci_signal": null,
+      "npm_ci_timed_out": false,
+      "npm_ci_spawn_error": null,
+      "patched_versions": {
+        "@hono/node-server": [
+          "2.1.11"
+        ],
+        "ajv": [
+          "8.20.0"
+        ],
+        "cross-spawn": [
+          "7.1.2"
+        ],
+        "hono": [
+          "4.13.24"
+        ]
+      },
+      "below_floor": [],
+      "missing_patched": [],
+      "malformed_versions": [],
+      "unexpected_patched": []
+    }
+  },
+  "runs": [
+    {
+      "id": "b0m",
+      "command": "node run-b0m.mjs",
+      "exit": 0,
+      "expected_exit": 0,
+      "signal": null,
+      "timed_out": false,
+      "spawn_error": null,
+      "exit_ok": true,
+      "evidence": {
+        "path": "b0-benchmark/evidence/verdict.json",
+        "fresh": true,
+        "parse_error": null,
+        "complete": true,
+        "files": {
+          "measurements.json": "f36f1217c5ed42d3a97590d6b1f77a4a980fb61a4474d7d2790a2f66dc2c4096",
+          "raw/run1-cancellation-child-events.jsonl": "c6bae6022197f00d6330ba26d1fdfd62f7d12deb0459b5a0abf9d8d29dcc48a9",
+          "raw/run1-cancellation-child-stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "raw/run1-cancellation-harness.jsonl": "06ef0b1005de878dbb7b92f9b1b104df91fde599b6aa9407eb02d624ee4f2b32",
+          "raw/run1-cancellation-relay-stderr.log": "41ba6618491f5f2759fd1f1ff0a923de2f31f57f52876d5dd13a19c32638d87f",
+          "raw/run1-cancellation-relay.jsonl": "31e59fe56c1ed1087e0c0f0fe1cf91ecee7cce2d14812b192bc66518a5d2316f",
+          "raw/run1-T1-code-child-stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "raw/run1-T1-code-harness.jsonl": "190ed05f6dcc1e18a44ca6b88b4b527f7f2a8ac915dd1eb3c4e3fd0cca56439a",
+          "raw/run1-T1-code-transport.jsonl": "f679e89cfef54625f20491a3c2d8d19c8fa9c484488c7398eddb96260074e6e3",
+          "raw/run1-T1-direct-child-stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "raw/run1-T1-direct-harness.jsonl": "7e856f39af1bdcb29e6f2b3e4b8a611455022be99a268b6a6db8084bef3aba8a",
+          "raw/run1-T1-direct-transport.jsonl": "8a23d1ab486e1a0702b468bb17b891fd8c02a0c8aa18b2fbf09d833b0847638b",
+          "raw/run1-T2-code-child-stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "raw/run1-T2-code-harness.jsonl": "76f27edc35f36addebd041b60df62659137dc80cf52731e000a0f5002b4df2fa",
+          "raw/run1-T2-code-transport.jsonl": "b956d07fb6942300d9c7e9aa449cfe9bc7d0ce961b9bcb4b486d40e1b8779c2d",
+          "raw/run1-T2-direct-child-stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "raw/run1-T2-direct-harness.jsonl": "30f9759bc9f461dba0e4f0d5397af14bed1fae2a7a1edf36fd34e7310d09f1fd",
+          "raw/run1-T2-direct-transport.jsonl": "fdaf0fcc05eb57067150463c49e7ee90c271e1a7297ed53d3fee29af6b0ef23e",
+          "raw/run1-T3-code-child-stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "raw/run1-T3-code-harness.jsonl": "f7973fa75b9ada1d01ddfcf0beabb1baea0fae1bf243a932a90cd7dd9ede9b3e",
+          "raw/run1-T3-code-transport.jsonl": "8b0ad6d1121e8f07c59bab539bef681e7d31d1e14328e00488e6c81f64f997c6",
+          "raw/run1-T3-direct-child-stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "raw/run1-T3-direct-harness.jsonl": "e9a38f7f539a509021e73c853d376fd7bb79a26785aeda1c4f971e8ad1b2b033",
+          "raw/run1-T3-direct-transport.jsonl": "81912645873df5b0a6b29de8007a88b47690465cdb9378724283c69301a6bdd2",
+          "raw/run1-T4-code-child-stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "raw/run1-T4-code-harness.jsonl": "41a9269e359018b03a99292c5849e585d07094924e3df5e54bfa5a7395b92fd0",
+          "raw/run1-T4-code-transport.jsonl": "f10d69d8f878eb02431a08c9b1c5370a53aa1a6222aef68432e1adbd0475da08",
+          "raw/run1-T4-direct-child-stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "raw/run1-T4-direct-harness.jsonl": "1266c8ef6403a73853a0c8547b806369dda142b66827f5087a6c038c1190c437",
+          "raw/run1-T4-direct-transport.jsonl": "84a477515c66b5fd0b653a71297cd04905e7264d1bbef7abac5220d71c8722b2",
+          "raw/run1-T5-code-child-stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "raw/run1-T5-code-harness.jsonl": "9ae5531920bc9feb1007b9817b49484ff064945fb6a9121ee1d0833d61faf5a9",
+          "raw/run1-T5-code-transport.jsonl": "2b47095a567f6c4fc23e45d8b707b8d990e559323ba9dafab3fec061e1ac2525",
+          "raw/run1-T5-direct-child-stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "raw/run1-T5-direct-harness.jsonl": "f862a53e1f32c474e5d61b4171cdbf10d3018fea912dcaa09ea11814b125dcc0",
+          "raw/run1-T5-direct-transport.jsonl": "725fb06844543b6b03aabac7769cbf6c220d1be0ae6cdfa7309deb887351b8ab",
+          "raw/run1-T6-code-child-stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "raw/run1-T6-code-harness.jsonl": "10b5ccc8f03b2350aaa73e4b7536f999c0be5dc3d76c9a5de98313a4975f388a",
+          "raw/run1-T6-code-transport.jsonl": "def59c2bef391c794f8135f8c1fb0c3352b38824a3bbe5f634e573dc5c3b9b5c",
+          "raw/run1-T6-direct-child-stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "raw/run1-T6-direct-harness.jsonl": "69e20b5778aa5160b6188559c860880a38ff8e6df937e0019a24fa287c831982",
+          "raw/run1-T6-direct-transport.jsonl": "d23716086c1c24cfd3df9fbb7b158f0a21afb749966da168ded99a59f09dbb1d",
+          "raw/run1-T7-code-child-stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "raw/run1-T7-code-harness.jsonl": "63af2faa0b9d28310dfdd27087ab2f7bff752d0f09484379e9c146d9e394c67e",
+          "raw/run1-T7-code-transport.jsonl": "48d0278e7ca0ff5bfc9b8dfad45e2d3e62a01a5636089ef3f96fc5d1e15435d6",
+          "raw/run1-T7-direct-child-stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "raw/run1-T7-direct-harness.jsonl": "005beac37dee4c7b35c802396546cac5e7c3406136adac2c55c8ebfab94068e5",
+          "raw/run1-T7-direct-transport.jsonl": "bd6aba566ab31e3cebf8b0866a2173b69f3d0213493ecdab04afbe4b3ea66b79",
+          "raw/run1-T8-code-child-stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "raw/run1-T8-code-harness.jsonl": "1fb8b4830aede82402a7b1ab4de9c1023021b43f3025147ac71908a30f6ad25d",
+          "raw/run1-T8-code-transport.jsonl": "b227bc3cb429eae9c5c6741d932113149e4001e5a3a278dd40889a04e056de1b",
+          "raw/run1-T8-direct-child-stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "raw/run1-T8-direct-harness.jsonl": "52ee3851030618367b91c29a1018c6cb222f668f8b0cbe20855e781d11025948",
+          "raw/run1-T8-direct-transport.jsonl": "ac550c082ed78510fe0ba1281c14a0eaa5805a9fb70dc9d6d0bad43e7bf8809c",
+          "raw/run2-cancellation-child-events.jsonl": "ab5a7274cb21acd04c275b3d262bfa7884cf581861ba1c48218677bbb843737b",
+          "raw/run2-cancellation-child-stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "raw/run2-cancellation-harness.jsonl": "fec0ee97dc49aae3e1f3c27d0f22c0b2e7afa244074be69d2b038451eef56a99",
+          "raw/run2-cancellation-relay-stderr.log": "2a7ed01323171bd1da409763c51cf25dd36a4a23b1a433b1be77831cc7716d93",
+          "raw/run2-cancellation-relay.jsonl": "d5583535096340dd7c13a339d591a40449fa9e8edd500ba8048e313345383dc4",
+          "raw/run2-T1-code-child-stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "raw/run2-T1-code-harness.jsonl": "2fef3aa44b4048a2c129527dc06ed0e0133f9e638045cee6c42edbc87d647e77",
+          "raw/run2-T1-code-transport.jsonl": "e6733bfae121bb8b5b2e9a01b7c86765d768b93c0f87883c0970594103f1d9e8",
+          "raw/run2-T1-direct-child-stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "raw/run2-T1-direct-harness.jsonl": "dc062cf154310a2cdbb520356acebafecabd8e7c14ec74d4455b8229be925ad3",
+          "raw/run2-T1-direct-transport.jsonl": "9da61535af4eb0142eee79ab87f272c7cbf859d0390f8e40cc721d01d0fdbd33",
+          "raw/run2-T2-code-child-stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "raw/run2-T2-code-harness.jsonl": "8c0faeb6786d3ef417e2f848ac1839cdb26a1226d4385960df90731a2614469e",
+          "raw/run2-T2-code-transport.jsonl": "d91897aee31964d6fedbcbb76f4925dab4711fc223259cd40ae92a5d7a814f03",
+          "raw/run2-T2-direct-child-stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "raw/run2-T2-direct-harness.jsonl": "d72e601881e761c9255208ead962066d262c8b87c1958d357e731414813f8860",
+          "raw/run2-T2-direct-transport.jsonl": "1feb2f901313dc14f1344fa3ffb538c6168d7f9955cc4c6f1486fe1706ddd040",
+          "raw/run2-T3-code-child-stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "raw/run2-T3-code-harness.jsonl": "77eefc5ad3b2a6b3fcc27b8416ccdfb79cf646a9a4acd752285d7744050e7055",
+          "raw/run2-T3-code-transport.jsonl": "d74b4122b8c620bc4f142a26257ec4d8246c59082d1784cf96af6dc9339f6b1b",
+          "raw/run2-T3-direct-child-stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "raw/run2-T3-direct-harness.jsonl": "9844e9b43f434793b8a746ef10d3ae42761a934a8d5758e1b422a1097b249ecd",
+          "raw/run2-T3-direct-transport.jsonl": "fcc2890aa72d625c4ec16bc470d4dd7fce52f23460b09d2ac39e0db04656fabd",
+          "raw/run2-T4-code-child-stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "raw/run2-T4-code-harness.jsonl": "512fa2ec32dc40c94ed5709f907bfe70ae90c134b67281a72b73fa58a2d7d28a",
+          "raw/run2-T4-code-transport.jsonl": "68876f339ff51750d5e7b5084c5a1b991ac99819d79678b5bcf551a87e00b174",
+          "raw/run2-T4-direct-child-stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "raw/run2-T4-direct-harness.jsonl": "4e535c756bc641e00f47cfbe0df091595480a213412e375690ea0d3007f508f3",
+          "raw/run2-T4-direct-transport.jsonl": "a84f8f3aa3f7d5a1abd81a76f0af16c4d5da0a52d4ca982ee0f30fda0ea1f52a",
+          "raw/run2-T5-code-child-stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "raw/run2-T5-code-harness.jsonl": "360ebc0dcaa84aa896c998ee229c741dd5c26c6be0480485ba33ee760b14bf94",
+          "raw/run2-T5-code-transport.jsonl": "0b8469173444f6a864f6faff5d77b623b7464600408713e5a2cd112b2261d609",
+          "raw/run2-T5-direct-child-stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "raw/run2-T5-direct-harness.jsonl": "410a5ab65e99c54d1194d3da1d615e413476449cb580f950c8a1c305cbc34373",
+          "raw/run2-T5-direct-transport.jsonl": "e36f711d4d1017d626c2b50ea8d182080e1567cd1d27a02c74ac73304256dc7f",
+          "raw/run2-T6-code-child-stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "raw/run2-T6-code-harness.jsonl": "40807ff9e2a51592bda6689630828749a56e6144adf4aaff4c6d7b38632e528c",
+          "raw/run2-T6-code-transport.jsonl": "878e0ce50beb3c9ee5e4db54bc046c051896cc7853dba57da2cdaec4ae32848a",
+          "raw/run2-T6-direct-child-stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "raw/run2-T6-direct-harness.jsonl": "11cc45fe75b1f2af54a4b3c5d810f6c09c800712258d8798502ef869dc0daba5",
+          "raw/run2-T6-direct-transport.jsonl": "4f045f419428f0be4507d49cb02706ac532bf3ac6e5fb17b9fe3f9c70ef0a750",
+          "raw/run2-T7-code-child-stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "raw/run2-T7-code-harness.jsonl": "11632ebf332b5e0075b29c78812f5a53e42ada9713210e767a124e624482a936",
+          "raw/run2-T7-code-transport.jsonl": "a8075504b8f793b8ac362c9587dd9e8d618c3cf3679a8412a76b1c2c4c3614f1",
+          "raw/run2-T7-direct-child-stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "raw/run2-T7-direct-harness.jsonl": "f2fc85eb5540722c5e4f9722bb1a60f042eabbacc6bbed598090af66faa27ebb",
+          "raw/run2-T7-direct-transport.jsonl": "61c07996579c95e2d992541fcfc7082c648d1cd4617859ca4a69880ae7e39cdf",
+          "raw/run2-T8-code-child-stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "raw/run2-T8-code-harness.jsonl": "02233e1e19400e1aca3b8f2d6cb7c7011e7ba0bd3adc34bd175c4d027b92cf17",
+          "raw/run2-T8-code-transport.jsonl": "eaf53336f7515b90e297a0e1e2b3f3c4c5686d29128c6206a4c35060f779e06a",
+          "raw/run2-T8-direct-child-stderr.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "raw/run2-T8-direct-harness.jsonl": "f2a479da237b69d083413cf51668561a7ceb4724db11817d86ac6fb82f994f8f",
+          "raw/run2-T8-direct-transport.jsonl": "146a1c1030c9443acb351408b3f12b3f5baf65bbaf762c17c47b28bd2c657470",
+          "run1.json": "60ada5ae28778ec93b8570417d8dcdd61c9ef2219631e99e1f4cc6f3893d0a94",
+          "run2.json": "ce08bb7e339b3f7d9e921126f42d19f837408a1855ff176edfacaa9b972f1113",
+          "verdict.json": "75533fd12310620bfd9b9ea7613bac35340c4662f7be89d9e74850723f0c36fb",
+          "verification.json": "7aac16b66f14e14bf6273308860b8d98115f68a573def7c9710ace4efd2d9f73",
+          "versions.json": "c489a4cf4685141883c355863098a540c1a5110a98af6fdec3d9c4d254b84a6a"
+        }
+      },
+      "verifier": {
+        "command": "node verify-b0m-evidence.mjs",
+        "exit": 1,
+        "signal": null,
+        "timed_out": false,
+        "spawn_error": null,
+        "verification_status": "BLOCKED",
+        "failed_checks": [
+          "B0M-ONLY-B0"
+        ],
+        "expected": {
+          "exit": 1,
+          "status": "BLOCKED",
+          "failed_checks": [
+            "B0M-ONLY-B0"
+          ]
+        },
+        "stderr_tail": "",
+        "ok": true
+      },
+      "historical": {
+        "verdict": "PASS",
+        "checks": [
+          [
+            {
+              "id": "B0M-T1-DIRECT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T1-CODE",
+              "pass": true
+            },
+            {
+              "id": "B0M-T1-EQUIVALENT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T1-NO-PROPOSAL",
+              "pass": true
+            },
+            {
+              "id": "B0M-T2-DIRECT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T2-CODE",
+              "pass": true
+            },
+            {
+              "id": "B0M-T2-EQUIVALENT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T2-NO-PROPOSAL",
+              "pass": true
+            },
+            {
+              "id": "B0M-T3-DIRECT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T3-CODE",
+              "pass": true
+            },
+            {
+              "id": "B0M-T3-EQUIVALENT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T3-NO-PROPOSAL",
+              "pass": true
+            },
+            {
+              "id": "B0M-T4-DIRECT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T4-CODE",
+              "pass": true
+            },
+            {
+              "id": "B0M-T4-EQUIVALENT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T4-NO-PROPOSAL",
+              "pass": true
+            },
+            {
+              "id": "B0M-T5-DIRECT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T5-CODE",
+              "pass": true
+            },
+            {
+              "id": "B0M-T5-EQUIVALENT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T5-NO-PROPOSAL",
+              "pass": true
+            },
+            {
+              "id": "B0M-T6-DIRECT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T6-CODE",
+              "pass": true
+            },
+            {
+              "id": "B0M-T6-EQUIVALENT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T6-NO-PROPOSAL",
+              "pass": true
+            },
+            {
+              "id": "B0M-T7-DIRECT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T7-CODE",
+              "pass": true
+            },
+            {
+              "id": "B0M-T7-EQUIVALENT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T7-NO-PROPOSAL",
+              "pass": true
+            },
+            {
+              "id": "B0M-T8-DIRECT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T8-CODE",
+              "pass": true
+            },
+            {
+              "id": "B0M-T8-EQUIVALENT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T8-NO-PROPOSAL",
+              "pass": true
+            },
+            {
+              "id": "B0M-MCP-INSTRUMENTATION",
+              "pass": true
+            },
+            {
+              "id": "B0M-MCP-CALL-METRICS",
+              "pass": true
+            },
+            {
+              "id": "B0M-RESULT-SIZES",
+              "pass": true
+            },
+            {
+              "id": "B0M-MODEL-NOT-MEASURED",
+              "pass": true
+            },
+            {
+              "id": "B0M-CANCELLATION",
+              "pass": true
+            },
+            {
+              "id": "B0M-CLEANUP",
+              "pass": true
+            },
+            {
+              "id": "B0M-UNHANDLED",
+              "pass": true
+            }
+          ],
+          [
+            {
+              "id": "B0M-T1-DIRECT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T1-CODE",
+              "pass": true
+            },
+            {
+              "id": "B0M-T1-EQUIVALENT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T1-NO-PROPOSAL",
+              "pass": true
+            },
+            {
+              "id": "B0M-T2-DIRECT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T2-CODE",
+              "pass": true
+            },
+            {
+              "id": "B0M-T2-EQUIVALENT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T2-NO-PROPOSAL",
+              "pass": true
+            },
+            {
+              "id": "B0M-T3-DIRECT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T3-CODE",
+              "pass": true
+            },
+            {
+              "id": "B0M-T3-EQUIVALENT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T3-NO-PROPOSAL",
+              "pass": true
+            },
+            {
+              "id": "B0M-T4-DIRECT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T4-CODE",
+              "pass": true
+            },
+            {
+              "id": "B0M-T4-EQUIVALENT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T4-NO-PROPOSAL",
+              "pass": true
+            },
+            {
+              "id": "B0M-T5-DIRECT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T5-CODE",
+              "pass": true
+            },
+            {
+              "id": "B0M-T5-EQUIVALENT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T5-NO-PROPOSAL",
+              "pass": true
+            },
+            {
+              "id": "B0M-T6-DIRECT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T6-CODE",
+              "pass": true
+            },
+            {
+              "id": "B0M-T6-EQUIVALENT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T6-NO-PROPOSAL",
+              "pass": true
+            },
+            {
+              "id": "B0M-T7-DIRECT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T7-CODE",
+              "pass": true
+            },
+            {
+              "id": "B0M-T7-EQUIVALENT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T7-NO-PROPOSAL",
+              "pass": true
+            },
+            {
+              "id": "B0M-T8-DIRECT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T8-CODE",
+              "pass": true
+            },
+            {
+              "id": "B0M-T8-EQUIVALENT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T8-NO-PROPOSAL",
+              "pass": true
+            },
+            {
+              "id": "B0M-MCP-INSTRUMENTATION",
+              "pass": true
+            },
+            {
+              "id": "B0M-MCP-CALL-METRICS",
+              "pass": true
+            },
+            {
+              "id": "B0M-RESULT-SIZES",
+              "pass": true
+            },
+            {
+              "id": "B0M-MODEL-NOT-MEASURED",
+              "pass": true
+            },
+            {
+              "id": "B0M-CANCELLATION",
+              "pass": true
+            },
+            {
+              "id": "B0M-CLEANUP",
+              "pass": true
+            },
+            {
+              "id": "B0M-UNHANDLED",
+              "pass": true
+            }
+          ]
+        ]
+      },
+      "replay": {
+        "verdict": "PASS",
+        "checks": [
+          [
+            {
+              "id": "B0M-T1-DIRECT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T1-CODE",
+              "pass": true
+            },
+            {
+              "id": "B0M-T1-EQUIVALENT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T1-NO-PROPOSAL",
+              "pass": true
+            },
+            {
+              "id": "B0M-T2-DIRECT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T2-CODE",
+              "pass": true
+            },
+            {
+              "id": "B0M-T2-EQUIVALENT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T2-NO-PROPOSAL",
+              "pass": true
+            },
+            {
+              "id": "B0M-T3-DIRECT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T3-CODE",
+              "pass": true
+            },
+            {
+              "id": "B0M-T3-EQUIVALENT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T3-NO-PROPOSAL",
+              "pass": true
+            },
+            {
+              "id": "B0M-T4-DIRECT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T4-CODE",
+              "pass": true
+            },
+            {
+              "id": "B0M-T4-EQUIVALENT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T4-NO-PROPOSAL",
+              "pass": true
+            },
+            {
+              "id": "B0M-T5-DIRECT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T5-CODE",
+              "pass": true
+            },
+            {
+              "id": "B0M-T5-EQUIVALENT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T5-NO-PROPOSAL",
+              "pass": true
+            },
+            {
+              "id": "B0M-T6-DIRECT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T6-CODE",
+              "pass": true
+            },
+            {
+              "id": "B0M-T6-EQUIVALENT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T6-NO-PROPOSAL",
+              "pass": true
+            },
+            {
+              "id": "B0M-T7-DIRECT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T7-CODE",
+              "pass": true
+            },
+            {
+              "id": "B0M-T7-EQUIVALENT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T7-NO-PROPOSAL",
+              "pass": true
+            },
+            {
+              "id": "B0M-T8-DIRECT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T8-CODE",
+              "pass": true
+            },
+            {
+              "id": "B0M-T8-EQUIVALENT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T8-NO-PROPOSAL",
+              "pass": true
+            },
+            {
+              "id": "B0M-MCP-INSTRUMENTATION",
+              "pass": true
+            },
+            {
+              "id": "B0M-MCP-CALL-METRICS",
+              "pass": true
+            },
+            {
+              "id": "B0M-RESULT-SIZES",
+              "pass": true
+            },
+            {
+              "id": "B0M-MODEL-NOT-MEASURED",
+              "pass": true
+            },
+            {
+              "id": "B0M-CANCELLATION",
+              "pass": true
+            },
+            {
+              "id": "B0M-CLEANUP",
+              "pass": true
+            },
+            {
+              "id": "B0M-UNHANDLED",
+              "pass": true
+            }
+          ],
+          [
+            {
+              "id": "B0M-T1-DIRECT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T1-CODE",
+              "pass": true
+            },
+            {
+              "id": "B0M-T1-EQUIVALENT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T1-NO-PROPOSAL",
+              "pass": true
+            },
+            {
+              "id": "B0M-T2-DIRECT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T2-CODE",
+              "pass": true
+            },
+            {
+              "id": "B0M-T2-EQUIVALENT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T2-NO-PROPOSAL",
+              "pass": true
+            },
+            {
+              "id": "B0M-T3-DIRECT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T3-CODE",
+              "pass": true
+            },
+            {
+              "id": "B0M-T3-EQUIVALENT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T3-NO-PROPOSAL",
+              "pass": true
+            },
+            {
+              "id": "B0M-T4-DIRECT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T4-CODE",
+              "pass": true
+            },
+            {
+              "id": "B0M-T4-EQUIVALENT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T4-NO-PROPOSAL",
+              "pass": true
+            },
+            {
+              "id": "B0M-T5-DIRECT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T5-CODE",
+              "pass": true
+            },
+            {
+              "id": "B0M-T5-EQUIVALENT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T5-NO-PROPOSAL",
+              "pass": true
+            },
+            {
+              "id": "B0M-T6-DIRECT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T6-CODE",
+              "pass": true
+            },
+            {
+              "id": "B0M-T6-EQUIVALENT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T6-NO-PROPOSAL",
+              "pass": true
+            },
+            {
+              "id": "B0M-T7-DIRECT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T7-CODE",
+              "pass": true
+            },
+            {
+              "id": "B0M-T7-EQUIVALENT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T7-NO-PROPOSAL",
+              "pass": true
+            },
+            {
+              "id": "B0M-T8-DIRECT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T8-CODE",
+              "pass": true
+            },
+            {
+              "id": "B0M-T8-EQUIVALENT",
+              "pass": true
+            },
+            {
+              "id": "B0M-T8-NO-PROPOSAL",
+              "pass": true
+            },
+            {
+              "id": "B0M-MCP-INSTRUMENTATION",
+              "pass": true
+            },
+            {
+              "id": "B0M-MCP-CALL-METRICS",
+              "pass": true
+            },
+            {
+              "id": "B0M-RESULT-SIZES",
+              "pass": true
+            },
+            {
+              "id": "B0M-MODEL-NOT-MEASURED",
+              "pass": true
+            },
+            {
+              "id": "B0M-CANCELLATION",
+              "pass": true
+            },
+            {
+              "id": "B0M-CLEANUP",
+              "pass": true
+            },
+            {
+              "id": "B0M-UNHANDLED",
+              "pass": true
+            }
+          ]
+        ]
+      },
+      "verdict_parity": true,
+      "accepted": true
+    }
+  ],
+  "tree_outside_overlay": {
+    "changed": [
+      {
+        "code": " M",
+        "path": "validation/cm01/p0-f1/package-lock.json"
+      },
+      {
+        "code": " M",
+        "path": "validation/cm01/p0-f1/package.json"
+      }
+    ],
+    "allowed": [
+      "validation/cm01/p0-f1/package.json",
+      "validation/cm01/p0-f1/package-lock.json"
+    ],
+    "byte_identical_to_head": true,
+    "ok": true
+  },
+  "worktree_removed": true,
+  "sandbox_removed": true,
+  "finished_at": "2026-12-14T17:30:38.737Z",
+  "problems": [],
+  "accepted": true
+}
