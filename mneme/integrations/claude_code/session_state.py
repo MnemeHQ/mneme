@@ -135,16 +135,16 @@ def claim_stop_note_continuation(root: Path, session_id: str, message: str) -> b
             if free is not None or key is None or key in seen:
                 return False  # gap, malformed slot or duplicate: fail closed
             seen.append(key)
-        extra = [
-            p
-            for p in paths[0].parent.glob(
-                paths[0].name.rsplit(_STOP_NOTE_SLOT_MARKER, 1)[0]
-                + _STOP_NOTE_SLOT_MARKER
-                + "*"
-            )
-            if p not in paths
-        ]
-        if extra:
+        # Strict enumeration: os.listdir raises on an unreadable directory
+        # (unlike Path.glob, which swallows it), so a hidden extra slot can
+        # never be missed. Only a missing state dir means "no slots yet".
+        prefix = paths[0].name.rsplit(_STOP_NOTE_SLOT_MARKER, 1)[0] + _STOP_NOTE_SLOT_MARKER
+        expected = {p.name for p in paths}
+        try:
+            names = os.listdir(paths[0].parent)
+        except FileNotFoundError:
+            names = []
+        if any(n.startswith(prefix) and n not in expected for n in names):
             return False
     except OSError:
         return False

@@ -791,6 +791,9 @@ class TestNoteContinuationBudgetFailClosed:
             _assert_user_only(_run(_stop_event(repo))[2], "mneme")
 
     def test_simultaneous_claims_never_double_spend(self, repo):
+        """Schedule-independent: concurrent plus follow-up sequential claims
+        never exceed the budget, and rejection is required only once the
+        budget is actually spent."""
         import threading
 
         from mneme.integrations.claude_code import session_state as ss
@@ -808,9 +811,47 @@ class TestNoteContinuationBudgetFailClosed:
             t.start()
         for t in threads:
             t.join()
-        assert sum(bool(r) for r in results) <= ss.STOP_NOTE_CONTINUATION_BUDGET
-        # Exhausted (or fail-closed) afterwards, never re-armed.
-        assert ss.claim_stop_note_continuation(repo, "sess-1", "late note") is False
+        total = sum(bool(r) for r in results)
+        assert 1 <= total <= ss.STOP_NOTE_CONTINUATION_BUDGET
+        # Drain sequentially until rejected: losers of a slot-0 race may have
+        # left later slots free, which a later claim may legitimately spend.
+        for j in range(ss.STOP_NOTE_CONTINUATION_BUDGET + 1):
+            if not ss.claim_stop_note_continuation(repo, "sess-1", f"late {j}"):
+                break
+            total += 1
+        assert total == ss.STOP_NOTE_CONTINUATION_BUDGET
+        assert all(p.exists() for p in self._slots(repo))
+        assert ss.claim_stop_note_continuation(repo, "sess-1", "after spent") is False
+
+    def test_unreadable_state_dir_listing_fails_closed(self, repo, monkeypatch):
+        """870-R1: an extra slot hidden behind an unlistable directory must
+        not be missed (Path.glob would swallow the PermissionError)."""
+        from mneme.integrations.claude_code import session_state as ss
+
+        assert _run(_session_start(repo))[0] == 0
+        _big_new_file(repo, "huge.txt")
+        slot0 = self._slots(repo)[0]
+        slot0.with_name(slot0.name[:-1] + "99").write_text("c" * 64, encoding="ascii")
+        real_listdir = ss.os.listdir
+
+        def denied(path):
+            if Path(path) == ss.state_dir():
+                raise PermissionError("no read permission")
+            return real_listdir(path)
+
+        monkeypatch.setattr(ss.os, "listdir", denied)
+        for active in (False, False):
+            _assert_user_only(_run(_stop_event(repo, stop_hook_active=active))[2],
+                              "huge.txt")
+        # Unreadable listing fails closed even with no extra slot present.
+        assert ss.claim_stop_note_continuation(repo, "sess-2", "fresh") is False
+
+    def test_missing_state_dir_is_a_fresh_budget(self, repo, tmp_path, monkeypatch):
+        from mneme.integrations.claude_code import session_state as ss
+
+        monkeypatch.setenv("MNEME_SESSION_STATE_DIR", str(tmp_path / "absent"))
+        assert not ss.state_dir().exists()
+        assert ss.claim_stop_note_continuation(repo, "sess-1", "first") is True
 
     def test_same_slot_race_has_one_winner(self, repo, monkeypatch):
         """Two claimers that both saw slot 0 free: O_EXCL lets only one in."""
