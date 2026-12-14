@@ -4,8 +4,10 @@ The baseline is captured once per session; only inserted/replaced lines of
 the session's own diff may be attributed to it. Pre-session dirty state,
 untouched untracked artifacts, and deletions must never be attributed.
 """
+import hashlib
 import json
 import subprocess
+import tracemalloc
 from pathlib import Path
 
 import pytest
@@ -196,3 +198,32 @@ class TestSnapshotStore:
         (repo / "blob.bin").write_bytes(b"\xff\xfe\x00binary")
         snap = ss.capture_baseline(repo)
         assert snap["files"]["blob.bin"]["content"] is None
+
+def test_large_hash_only_artifact_has_bounded_allocations(repo):
+    path = repo / "large.bin"
+    chunk = b"x" * (64 * 1024)
+    digest = hashlib.sha256()
+    with path.open("wb") as stream:
+        for _ in range(128):
+            stream.write(chunk)
+            digest.update(chunk)
+
+    tracemalloc.start()
+    try:
+        baseline = ss.capture_baseline(repo)
+        _, baseline_peak = tracemalloc.get_traced_memory()
+        tracemalloc.reset_peak()
+        unchanged = ss.compute_session_delta(repo, baseline)
+        with path.open("ab") as stream:
+            stream.write(b"changed")
+        changed = ss.compute_session_delta(repo, baseline)
+        _, delta_peak = tracemalloc.get_traced_memory()
+    finally:
+        tracemalloc.stop()
+
+    entry = baseline["files"][path.name]
+    assert entry == {"sha256": digest.hexdigest(), "size": 8 * 1024 * 1024, "content": None}
+    assert path.name not in unchanged.skipped
+    assert "baseline body unavailable" in changed.skipped[path.name]
+    assert baseline_peak < 2 * 1024 * 1024
+    assert delta_peak < 2 * 1024 * 1024

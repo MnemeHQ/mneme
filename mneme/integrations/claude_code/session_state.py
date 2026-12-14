@@ -88,14 +88,31 @@ def enumerate_repo_files(root: Path) -> Optional[List[str]]:
     return sorted(set(out))
 
 
+def _read_artifact(path: Path, body_limit: Optional[int]) -> tuple[str, int, Optional[bytes]]:
+    """Hash and optionally retain bytes from the same read of an artifact."""
+    digest = hashlib.sha256()
+    size = 0
+    body: Optional[bytearray] = bytearray()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(64 * 1024), b""):
+            digest.update(chunk)
+            size += len(chunk)
+            if body is not None:
+                if body_limit is not None and size > body_limit:
+                    body = None
+                else:
+                    body.extend(chunk)
+    return digest.hexdigest(), size, bytes(body) if body is not None else None
+
+
 def _hash_and_body(path: Path, budget_left: int) -> Dict[str, object]:
-    data = path.read_bytes()
+    sha, size, data = _read_artifact(path, min(MAX_FILE_BYTES, budget_left))
     entry: Dict[str, object] = {
-        "sha256": hashlib.sha256(data).hexdigest(),
-        "size": len(data),
+        "sha256": sha,
+        "size": size,
         "content": None,
     }
-    if len(data) <= MAX_FILE_BYTES and budget_left >= len(data):
+    if data is not None:
         try:
             entry["content"] = data.decode("utf-8")
         except UnicodeDecodeError:
@@ -247,11 +264,12 @@ def compute_session_delta(
                 if before is not None:
                     delta.deleted.append(rel)
                 continue
-            data = abs_path.read_bytes()
+            # Only a file with retained baseline text can require a textual diff.
+            needs_body = before is not None and isinstance(before.get("content"), str)
+            current_sha, _, data = _read_artifact(abs_path, None if needs_body else 0)
         except OSError as exc:
             delta.skipped[rel] = f"unreadable during evaluation: {exc}"
             continue
-        current_sha = hashlib.sha256(data).hexdigest()
 
         if before is None:
             sources = vanished_by_sha.get(current_sha)
@@ -280,6 +298,7 @@ def compute_session_delta(
             )
             continue
         try:
+            assert data is not None  # retained baseline text requested the full body
             current_text = data.decode("utf-8")
         except UnicodeDecodeError:
             delta.skipped[rel] = (
