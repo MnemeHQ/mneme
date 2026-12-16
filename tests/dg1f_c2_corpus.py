@@ -36,6 +36,8 @@ FIXTURES = ROOT / "tests" / "fixtures" / "dg1f_c2"
 SOURCE = FIXTURES / "legacy_source.json"
 MEMORY_DIR = FIXTURES / "memory"
 GOLDENS = FIXTURES / "goldens.json"
+# Package version recorded in the frozen goldens at capture time.
+GOLDEN_SURFACE_VERSION = "0.11.0"
 # DG1F-C3a (charter #774 §4): additional pre-change goldens, kept separate so
 # the C2 goldens stay byte-identical.
 GOLDENS_C3A = FIXTURES / "goldens_c3a.json"
@@ -154,6 +156,15 @@ def _normalize(text: str, workdir: Path) -> str:
         text = text.replace(native, MEMORY_ARG)
     # ``mneme.check/v1`` records the interpreter in ``subject.runtime``; it is
     # environment identity (CI runs CPython 3.11), not decision behavior.
+    # ``subject.surface_version`` is release identity, not decision behavior.
+    # Only the running package version maps to the version the goldens were
+    # captured with, so any other value still diverges.
+    from mneme import __version__
+
+    text = text.replace(
+        f'"surface_version": "{__version__}"',
+        f'"surface_version": "{GOLDEN_SURFACE_VERSION}"',
+    )
     return _RUNTIME_FIELD.sub('"runtime": "<RUNTIME>"', text)
 
 
