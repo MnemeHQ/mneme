@@ -4,6 +4,10 @@ Notes for AI agents working in this repository.
 
 Repository workflow, worktree lifecycle, merge policy, and architecture constraints are defined in `CLAUDE.md`; those rules apply regardless of which agent is executing the task.
 
+## Code Health (CodeScene)
+
+When the CodeScene CodeHealth MCP tools are available, follow the Code Health section in `CLAUDE.md`. Score supported files with `code_health_score` before and after changing them. Run `pre_commit_code_health_safeguard` before committing. Report any score regression or tool unavailability. Code Health is a supplementary signal. It never overrides Mneme's decisions, enforcement semantics or required checks.
+
 ## Agent execution provenance
 
 Every pull request must record who actually produced the change. Git author identity is not sufficient because agent work is commonly committed under the human owner's Git identity.

@@ -65,6 +65,25 @@ Always squash merge. Use the PR title as the commit title. `main` history should
 - Run `mneme check --mode warn` before finalizing governance-related changes.
 - Keep PRs narrowly scoped.
 
+## Code Health (CodeScene)
+
+CodeScene Code Health is a supplementary maintainability signal for this repository. It does not decide architecture, decision authority, enforcement semantics or what counts as validated. Mneme's ADRs, `.mneme/project_memory.json`, the test batteries and the required PR checks stay authoritative, and nothing here relaxes them.
+
+When the CodeScene CodeHealth MCP tools are available in the session:
+
+- **Before** modifying a supported source file, record its baseline with `code_health_score`.
+- **After** modifying it, score it again and compare. Use `code_health_review` to see which code smells changed.
+- **Before committing**, run `pre_commit_code_health_safeguard` on the staged changes. Use `analyze_change_set` for a branch-level view before opening a PR.
+- **If a score drops**, investigate it. Either fix the regression or record the before and after scores and the reason in the PR description.
+
+Constraints:
+
+- **Do not refactor only to raise a score.** Refactoring for Code Health needs its own approved task. It must preserve existing contracts, frozen experimental evidence and benchmark behaviour, and it runs the benchmark suite when `CONTRIBUTING.md` requires it.
+- **If the tools are unavailable** (not installed, not signed in, or the analysis errors), say so in the task report and PR description, then continue with the canonical checks. Unavailability never justifies skipping a required check.
+- **Do not add CodeScene** to CI as a required check, to runtime or package dependencies, or to the Git hooks without an accepted decision. Do not add paid services for it.
+- **Telemetry:** CodeScene MCP may transmit usage telemetry, including tool invocation metadata, repository identifiers and Code Health outcomes, to CodeScene. According to the current tool audit, these events do not contain source code. This statement does not establish that all CodeScene analysis or future integrations are source-code-free. Do not enable additional integrations or data transfers without approval.
+- **Do not change CodeScene's configuration** for this repository without approval. That covers analysis exclusions, rules files, PR integration and subscriptions.
+
 ## Tag Policy
 
 Tags in this repo mark **durable milestones only**:
