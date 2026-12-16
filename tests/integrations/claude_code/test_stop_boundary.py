@@ -547,3 +547,339 @@ class TestBaselineIntegrity:
         d = ss.compute_session_delta(repo, base)
         assert "shy.txt" not in d.new
         assert "not evaluated" in d.skipped.get("shy.txt", "")
+
+
+class TestNonBlockingNoteLoop:
+    """A non-blocking Stop note must not re-prompt the agent in a loop.
+
+    Stop ``hookSpecificOutput.additionalContext`` continues the turn, and the
+    harness resets its consecutive-continuation cap whenever a tool runs. An
+    unchanged degraded-but-permit note therefore reaches the agent once; any
+    repeat (or any note on a stop_hook_active turn) goes to the user via
+    ``systemMessage``, which does not continue the turn. Trusted blocking
+    verdicts are unaffected.
+    """
+
+    @staticmethod
+    def _unevaluated_note_setup(repo):
+        assert _run(_session_start(repo))[0] == 0
+        from mneme.integrations.claude_code import session_state as ss
+
+        big = repo / "huge_generated.txt"
+        big.write_text("x\n" * (ss.MAX_FILE_BYTES // 2 + 5), encoding="utf-8")
+
+    def test_repeated_stop_with_same_note_does_not_reprompt(self, repo):
+        self._unevaluated_note_setup(repo)
+        first = json.loads(_run(_stop_event(repo))[2])
+        assert "huge_generated.txt" in first["hookSpecificOutput"]["additionalContext"]
+        # A tool call in between resets the harness cap, so stop_hook_active
+        # can be false again: the same note must still not continue the turn.
+        for active in (False, True, False):
+            rc, _, out = _run(_stop_event(repo, stop_hook_active=active))
+            assert rc == 0
+            emitted = json.loads(out)
+            assert "hookSpecificOutput" not in emitted
+            assert "decision" not in emitted
+            assert "huge_generated.txt" in emitted["systemMessage"]
+
+    def test_note_on_stop_hook_active_turn_never_continues(self, repo):
+        self._unevaluated_note_setup(repo)
+        rc, _, out = _run(_stop_event(repo, stop_hook_active=True))
+        assert rc == 0
+        emitted = json.loads(out)
+        assert "hookSpecificOutput" not in emitted
+        assert "decision" not in emitted
+        assert "not evaluated" in emitted["systemMessage"]
+
+    def test_changed_note_reaches_agent_again(self, repo):
+        self._unevaluated_note_setup(repo)
+        _run(_stop_event(repo))
+        from mneme.integrations.claude_code import session_state as ss
+
+        (repo / "second_huge.txt").write_text(
+            "y\n" * (ss.MAX_FILE_BYTES // 2 + 5), encoding="utf-8"
+        )
+        emitted = json.loads(_run(_stop_event(repo))[2])
+        assert "second_huge.txt" in emitted["hookSpecificOutput"]["additionalContext"]
+
+    def test_real_violation_still_blocks_after_note_was_delivered(self, repo):
+        self._unevaluated_note_setup(repo)
+        _run(_stop_event(repo))
+        (repo / "storage_db.py").write_text("import psycopg2\n", encoding="utf-8")
+        for active in (False, True):
+            rc, _, out = _run(_stop_event(repo, stop_hook_active=active))
+            assert rc == 0
+            assert json.loads(out)["decision"] == "block"
+
+    def test_repeated_warn_mode_report_does_not_reprompt(self, repo, monkeypatch):
+        monkeypatch.setenv("MNEME_HOOK_MODE", "warn")
+        assert _run(_session_start(repo))[0] == 0
+        (repo / "storage_db.py").write_text("import psycopg2\n", encoding="utf-8")
+        first = json.loads(_run(_stop_event(repo))[2])
+        assert first["hookSpecificOutput"]["additionalContext"]
+        emitted = json.loads(_run(_stop_event(repo))[2])
+        assert "hookSpecificOutput" not in emitted
+        assert "decision" not in emitted
+        assert "psycopg2" in emitted["systemMessage"]
+
+    def test_non_git_note_delivered_once(self, tmp_path, monkeypatch):
+        monkeypatch.setenv("MNEME_SESSION_STATE_DIR", str(tmp_path / "state"))
+        (tmp_path / "state").mkdir()
+        (tmp_path / ".mneme").mkdir()
+        (tmp_path / ".mneme" / "project_memory.json").write_text(
+            FIXTURE.read_text(encoding="utf-8"), encoding="utf-8"
+        )
+        first = json.loads(_run(_stop_event(tmp_path))[2])
+        assert "inactive" in first["hookSpecificOutput"]["additionalContext"]
+        emitted = json.loads(_run(_stop_event(tmp_path))[2])
+        assert "hookSpecificOutput" not in emitted
+        assert "inactive" in emitted["systemMessage"]
+
+
+def _big_new_file(repo, name):
+    from mneme.integrations.claude_code import session_state as ss
+
+    (repo / name).write_text("x\n" * (ss.MAX_FILE_BYTES // 2 + 5), encoding="utf-8")
+
+
+def _assert_user_only(out, needle):
+    emitted = json.loads(out)
+    assert "hookSpecificOutput" not in emitted, "a note must not continue the turn"
+    assert "decision" not in emitted
+    assert needle in emitted["systemMessage"]
+
+
+class TestNoteContinuationBudgetFailClosed:
+    """870-B1/B2/R1/R2: the continuation bound is independent of note content,
+    of budget-state health, of stale cleanup and of concurrency. Any state
+    that cannot be read, trusted or exclusively claimed degrades to
+    systemMessage only; it never starts a continuation."""
+
+    @staticmethod
+    def _slots(repo):
+        from mneme.integrations.claude_code import session_state as ss
+
+        return ss.stop_note_slot_paths(repo, "sess-1")
+
+    def test_distinct_notes_exhaust_budget(self, repo):
+        from mneme.integrations.claude_code import session_state as ss
+
+        assert _run(_session_start(repo))[0] == 0
+        continued = 0
+        for i in range(ss.STOP_NOTE_CONTINUATION_BUDGET + 4):
+            _big_new_file(repo, f"huge_{i}.txt")  # every note text differs
+            emitted = json.loads(_run(_stop_event(repo))[2])
+            if "hookSpecificOutput" in emitted:
+                continued += 1
+            else:
+                assert "not evaluated" in emitted["systemMessage"]
+        assert continued == ss.STOP_NOTE_CONTINUATION_BUDGET
+
+    def test_permission_denied_claim_never_continues(self, repo, monkeypatch):
+        from mneme.integrations.claude_code import session_state as ss
+
+        assert _run(_session_start(repo))[0] == 0
+        _big_new_file(repo, "huge.txt")
+        real_open = ss.os.open
+
+        def denied(path, flags, *a, **k):
+            if ".stop-note-slot-" in str(path):
+                raise PermissionError("denied")
+            return real_open(path, flags, *a, **k)
+
+        monkeypatch.setattr(ss.os, "open", denied)
+        # Tool-call resets make stop_hook_active false again; still bounded.
+        for active in (False, False, True, False):
+            _assert_user_only(_run(_stop_event(repo, stop_hook_active=active))[2],
+                              "huge.txt")
+
+    def test_failed_slot_write_spends_slot_and_never_continues(self, repo, monkeypatch):
+        from mneme.integrations.claude_code import session_state as ss
+
+        assert _run(_session_start(repo))[0] == 0
+        _big_new_file(repo, "huge.txt")
+
+        real_write = ss.os.write
+
+        def failing_write(fd, data):
+            raise OSError("disk full")
+
+        monkeypatch.setattr(ss.os, "write", failing_write)
+        _assert_user_only(_run(_stop_event(repo))[2], "huge.txt")
+        monkeypatch.setattr(ss.os, "write", real_write)
+        assert self._slots(repo)[0].exists(), "a failed write still spends the slot"
+        # The half-written slot is malformed and keeps failing closed.
+        for active in (False, False):
+            _assert_user_only(_run(_stop_event(repo, stop_hook_active=active))[2],
+                              "huge.txt")
+
+    def test_unavailable_state_dir_never_continues(self, repo, monkeypatch, tmp_path):
+        blocker = tmp_path / "not_a_dir"
+        blocker.write_text("file", encoding="utf-8")
+        monkeypatch.setenv("MNEME_SESSION_STATE_DIR", str(blocker))
+        for active in (False, False, False):
+            rc, _, out = _run(_stop_event(repo, stop_hook_active=active))
+            assert rc == 0
+            _assert_user_only(out, "baseline")
+
+    @pytest.mark.parametrize(
+        "slot0",
+        [
+            "bogus",                       # not a digest
+            "A" * 64,                      # uppercase hex
+            "g" * 64,                      # non-hex
+            "a" * 63,                      # short
+            "a" * 65,                      # long
+            "a" * 64 + "\n",              # trailing newline
+            "",                            # empty / crashed claim
+            "{\"version\": true}",       # old ledger-style content
+        ],
+    )
+    def test_malformed_slot_fails_closed(self, repo, slot0):
+        assert _run(_session_start(repo))[0] == 0
+        _big_new_file(repo, "huge.txt")
+        self._slots(repo)[0].write_bytes(slot0.encode("utf-8"))
+        for _ in range(2):
+            _assert_user_only(_run(_stop_event(repo))[2], "huge.txt")
+
+    def test_duplicate_slot_hashes_fail_closed(self, repo):
+        assert _run(_session_start(repo))[0] == 0
+        _big_new_file(repo, "huge.txt")
+        slots = self._slots(repo)
+        slots[0].write_text("a" * 64, encoding="ascii")
+        slots[1].write_text("a" * 64, encoding="ascii")
+        _assert_user_only(_run(_stop_event(repo))[2], "huge.txt")
+
+    def test_gap_in_slots_fails_closed(self, repo):
+        """Slot 1 spent while slot 0 is missing cannot re-arm slot 0."""
+        assert _run(_session_start(repo))[0] == 0
+        _big_new_file(repo, "huge.txt")
+        self._slots(repo)[1].write_text("b" * 64, encoding="ascii")
+        _assert_user_only(_run(_stop_event(repo))[2], "huge.txt")
+
+    def test_unexpected_extra_slot_fails_closed(self, repo):
+        assert _run(_session_start(repo))[0] == 0
+        _big_new_file(repo, "huge.txt")
+        slot0 = self._slots(repo)[0]
+        slot0.with_name(slot0.name[:-1] + "99").write_text("c" * 64, encoding="ascii")
+        _assert_user_only(_run(_stop_event(repo))[2], "huge.txt")
+
+    def test_slot_that_is_a_directory_fails_closed(self, repo):
+        assert _run(_session_start(repo))[0] == 0
+        _big_new_file(repo, "huge.txt")
+        self._slots(repo)[0].mkdir(parents=True)
+        _assert_user_only(_run(_stop_event(repo))[2], "huge.txt")
+
+    def test_stale_cleanup_does_not_restore_budget(self, repo):
+        import os
+        import time
+
+        from mneme.integrations.claude_code import session_state as ss
+
+        assert _run(_session_start(repo))[0] == 0
+        for i in range(ss.STOP_NOTE_CONTINUATION_BUDGET):
+            _big_new_file(repo, f"huge_{i}.txt")
+            assert "hookSpecificOutput" in json.loads(_run(_stop_event(repo))[2])
+        old = time.time() - ss.STALE_SNAPSHOT_SECONDS - 3600
+        for p in ss.state_dir().iterdir():
+            os.utime(p, (old, old))
+        ss.cleanup_stale()
+        assert all(p.exists() for p in self._slots(repo))
+        # Resumed long-idle session: baseline is gone, budget is not.
+        for i in range(3):
+            _big_new_file(repo, f"later_{i}.txt")
+            _assert_user_only(_run(_stop_event(repo))[2], "mneme")
+
+    def test_simultaneous_claims_never_double_spend(self, repo):
+        """Schedule-independent: concurrent plus follow-up sequential claims
+        never exceed the budget, and rejection is required only once the
+        budget is actually spent."""
+        import threading
+
+        from mneme.integrations.claude_code import session_state as ss
+
+        n = 16
+        barrier = threading.Barrier(n)
+        results = [None] * n
+
+        def worker(i):
+            barrier.wait()
+            results[i] = ss.claim_stop_note_continuation(repo, "sess-1", f"note {i}")
+
+        threads = [threading.Thread(target=worker, args=(i,)) for i in range(n)]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+        total = sum(bool(r) for r in results)
+        assert 1 <= total <= ss.STOP_NOTE_CONTINUATION_BUDGET
+        # Drain sequentially until rejected: losers of a slot-0 race may have
+        # left later slots free, which a later claim may legitimately spend.
+        for j in range(ss.STOP_NOTE_CONTINUATION_BUDGET + 1):
+            if not ss.claim_stop_note_continuation(repo, "sess-1", f"late {j}"):
+                break
+            total += 1
+        assert total == ss.STOP_NOTE_CONTINUATION_BUDGET
+        assert all(p.exists() for p in self._slots(repo))
+        assert ss.claim_stop_note_continuation(repo, "sess-1", "after spent") is False
+
+    def test_unreadable_state_dir_listing_fails_closed(self, repo, monkeypatch):
+        """870-R1: an extra slot hidden behind an unlistable directory must
+        not be missed (Path.glob would swallow the PermissionError)."""
+        from mneme.integrations.claude_code import session_state as ss
+
+        assert _run(_session_start(repo))[0] == 0
+        _big_new_file(repo, "huge.txt")
+        slot0 = self._slots(repo)[0]
+        slot0.with_name(slot0.name[:-1] + "99").write_text("c" * 64, encoding="ascii")
+        real_listdir = ss.os.listdir
+
+        def denied(path):
+            if Path(path) == ss.state_dir():
+                raise PermissionError("no read permission")
+            return real_listdir(path)
+
+        monkeypatch.setattr(ss.os, "listdir", denied)
+        for active in (False, False):
+            _assert_user_only(_run(_stop_event(repo, stop_hook_active=active))[2],
+                              "huge.txt")
+        # Unreadable listing fails closed even with no extra slot present.
+        assert ss.claim_stop_note_continuation(repo, "sess-2", "fresh") is False
+
+    def test_missing_state_dir_is_a_fresh_budget(self, repo, tmp_path, monkeypatch):
+        from mneme.integrations.claude_code import session_state as ss
+
+        monkeypatch.setenv("MNEME_SESSION_STATE_DIR", str(tmp_path / "absent"))
+        assert not ss.state_dir().exists()
+        assert ss.claim_stop_note_continuation(repo, "sess-1", "first") is True
+
+    def test_same_slot_race_has_one_winner(self, repo, monkeypatch):
+        """Two claimers that both saw slot 0 free: O_EXCL lets only one in."""
+        from mneme.integrations.claude_code import session_state as ss
+
+        real_read = ss._read_slot
+        snapshot_state = {}
+
+        def stale_read(path):
+            # Every claimer sees the pre-race state: all slots free.
+            if path not in snapshot_state:
+                snapshot_state[path] = True
+            raise FileNotFoundError(path)
+
+        monkeypatch.setattr(ss, "_read_slot", stale_read)
+        first = ss.claim_stop_note_continuation(repo, "sess-1", "note A")
+        second = ss.claim_stop_note_continuation(repo, "sess-1", "note B")
+        assert (first, second) == (True, False)
+        monkeypatch.setattr(ss, "_read_slot", real_read)
+        assert self._slots(repo)[0].read_text(encoding="ascii") == ss._note_key("note A")
+
+    def test_blocking_verdict_unaffected_by_broken_budget(self, repo):
+        assert _run(_session_start(repo))[0] == 0
+        self._slots(repo)[0].write_text("bogus", encoding="ascii")
+        (repo / "storage_db.py").write_text("import psycopg2\n", encoding="utf-8")
+        for active in (False, True, False):
+            assert json.loads(_run(_stop_event(repo, stop_hook_active=active))[2])[
+                "decision"] == "block"
+        (repo / "storage_db.py").write_text("import sqlite3\n", encoding="utf-8")
+        rc, _, out = _run(_stop_event(repo, stop_hook_active=True))
+        assert out.strip() == "", "a verified repair must still allow completion"

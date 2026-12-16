@@ -151,9 +151,19 @@ block: the next Stop re-evaluates the same session delta, so repairs converge.
 
 **Explicit operational states.** The gate refuses to fabricate results, and
 because Claude never sees stderr from an exit-0 hook (it goes to the debug
-log only), every degraded-but-permit state is additionally surfaced to the
-agent as non-blocking Stop feedback (`hookSpecificOutput.additionalContext`)
-through a single shared emit path:
+log only), every degraded-but-permit state is additionally surfaced through
+a single shared emit path. *Amended 2026-12-14 (#870):* Stop
+`hookSpecificOutput.additionalContext` continues the turn, and Claude Code
+resets its consecutive-continuation cap whenever a tool runs, so an unchanged
+note re-emitted on every Stop re-prompted the agent in an unbounded loop. Agent
+feedback is therefore bounded to `STOP_NOTE_CONTINUATION_BUDGET` (2)
+continuations per session, each spent through an exclusive (`O_EXCL`) slot
+claim recorded before the turn continues, and is never delivered on a
+`stop_hook_active` turn. Once the budget is spent, or a claim fails closed
+(unreadable, malformed or unwritable budget state), the note goes to the user
+only (`systemMessage`), which does not continue the turn. The trusted
+enforcement boundary is unchanged: blocking verdicts and repair re-evaluation
+never use this path and still run on `stop_hook_active` turns.
 
 - No baseline exists (plugin installed mid-session): one is created at Stop,
   a diagnostic records that earlier changes could not be attributed, and the
