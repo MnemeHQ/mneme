@@ -80,7 +80,8 @@ Constraints:
 
 - **Do not refactor only to raise a score.** Refactoring for Code Health needs its own approved task. It must preserve existing contracts, frozen experimental evidence and benchmark behaviour, and it runs the benchmark suite when `CONTRIBUTING.md` requires it.
 - **If the tools are unavailable** (not installed, not signed in, or the analysis errors), say so in the task report and PR description, then continue with the canonical checks. Unavailability never justifies skipping a required check.
-- **Do not add CodeScene** to CI as a required check, to runtime or package dependencies, or to the Git hooks without an accepted decision. Do not add paid services or new external data transfers for it.
+- **Do not add CodeScene** to CI as a required check, to runtime or package dependencies, or to the Git hooks without an accepted decision. Do not add paid services for it.
+- **Telemetry:** CodeScene MCP may transmit usage telemetry, including tool invocation metadata, repository identifiers and Code Health outcomes, to CodeScene. According to the current tool audit, these events do not contain source code. This statement does not establish that all CodeScene analysis or future integrations are source-code-free. Do not enable additional integrations or data transfers without approval.
 - **Do not change CodeScene's configuration** for this repository without approval. That covers analysis exclusions, rules files, PR integration and subscriptions.
 
 ## Tag Policy
