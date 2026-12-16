@@ -1,5 +1,23 @@
 # Changelog
 
+## v0.11.1 — 2026-12-16
+
+**Corrective patch: a non-blocking Claude Code Stop note no longer re-prompts
+the agent in a loop (#870).** No decision, retrieval or enforcement verdict
+changes. See `docs/releases/v0.11.1.md`.
+
+- **The loop.** The Stop session-delta gate sent every non-blocking note
+  (degraded states, unevaluated changes, warn-mode reports) as
+  `hookSpecificOutput.additionalContext`, which continues the turn. An
+  unchanged note therefore re-prompted the agent on every Stop until Claude
+  Code cut the turn off.
+- **Now bounded.** A note can continue the turn at most twice per session,
+  never twice for the same text, and never on a `stop_hook_active` turn.
+  After that, or if the budget state cannot be read or written, the note is
+  shown to the user only (`systemMessage`). ADR-021 is amended to match.
+- **Unchanged:** strict-mode blocking verdicts still return `decision: block`,
+  including on `stop_hook_active` turns.
+
 ## v0.11.0 — 2026-11-07
 
 **Decision governance semantics (ADR-031 DG1), the `FORBID_NUMERIC_ABOVE`
