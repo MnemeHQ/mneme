@@ -42,7 +42,7 @@ The Claude Code plugin also ships a `mneme` Skill and the `/mneme:context`, `/mn
 These surfaces have useful evidence but are not promoted to full support:
 
 - **Hermes Agent** — Experimental. Context injection and supported pre-tool blocking are proven; no blocking Stop-equivalent exists.
-- **OpenCode** — Experimental. An adapter ships on `main` for the terminal CLI: `.py` `write` on a verified-new file (S1) and `.py` `edit` of an existing file with introduced-delta evaluation (E1). Race resistance is `NOT_ESTABLISHED` and the evidence claim is `none` without a host `callID`. See [opencode.md](../integrations/opencode.md).
+- **OpenCode** — Experimental. An adapter ships in `mneme-hq==0.12.0` for the terminal CLI: `.py` `write` on a verified-new file (S1) and `.py` `edit` of an existing file with introduced-delta evaluation (E1). Race resistance is `NOT_ESTABLISHED` and the evidence claim is `none` without a host `callID`. See [opencode.md](../integrations/opencode.md).
 - **Claude Managed Agents** — evidence-only **PARTIAL** result. New-file interception and multi-agent propagation are proven, but existing-file/edit materialization and completion-boundary limitations prevent support promotion.
 - **EventCatalog** — retrieval-only ADR ingestion and effectiveness validation exist, but graph enrichment remains intentionally deferred pending a jointly useful hypothesis.
 
@@ -80,7 +80,7 @@ Items 1 and 2 are mechanical. Items 3, 4, and 5 are the work of the current phas
 See the [current roadmap](../roadmap/README.md). In brief:
 
 - **Now:** design-partner / real-repository pilots, Architecture Audit as an acquisition and evidence surface, and reproducible architecture-compliance benchmarking.
-- **Core model:** D1 canonical decision authority shipped in `mneme-hq==0.10.0`. DG1A/C/E/D/P and DG1B1 are now landed under accepted [ADR-031](../adr/ADR-031-decision-governance-semantics.md): effective resolution, governance change, canonical evidence identity, date-free ADR precedence, and deterministic decision applicability under `mneme.decision-index/v2` are in place. DG1B2 waivers remain evidence- and target-binding-gated; DG1F runtime convergence and DG1G closeout follow after that gate.
+- **Core model:** D1 canonical decision authority shipped in `mneme-hq==0.10.0`. DG1A/C/E/D/P and DG1B1 are now landed under accepted [ADR-031](../adr/ADR-031-decision-governance-semantics.md): effective resolution, governance change, canonical evidence identity, date-free ADR precedence, and deterministic decision applicability under `mneme.decision-index/v2` are in place. DG1B2a canonical waiver records shipped in `mneme-hq==0.12.0`: waivers are recorded and explained, and no enforcement path acts on them. Waiver-aware enforcement (DG1B2b) is deferred; DG1F runtime convergence and DG1G closeout follow after that gate.
 - **Next:** evolve the existing Claude Skill toward an Architecture Review workflow; keep the source-independent decision ingestion contract stable; extend the Audit workflow for migration use cases; run the planned Deep Agents capability POC.
 - **Research:** Slack Code/shared multi-agent constraints, AWS AgentCore benchmarking, Salesforce Skills interoperability, and revisit triggers for Claude Managed Agents.
 
