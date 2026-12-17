@@ -1,6 +1,37 @@
 # Changelog
 
-## Unreleased
+## v0.12.0 — 2026-12-17
+
+**Corrective release for a false-PASS enforcement defect, plus unreleased
+governance work.** In 0.11.1 and earlier, a `MNEME_MEMORY` override could
+replace the memory the walk discovered. Pointed at a permissive file, an
+edit the governing memory forbids came back as a complete PASS (exit 0);
+pointed at a missing file, it was permitted without evaluation. In 0.12.0 the
+discovered memory always governs (#815). Release notes:
+`docs/releases/v0.12.0.md`.
+
+**Upgrade notes (behavior and compatibility changes).**
+
+- **`MNEME_MEMORY` precedence.** The variable no longer replaces a discovered
+  memory; it only fills an absence. A setup that relied on it to point at a
+  different memory inside a governed repository now gets the discovered one.
+- **Waiver-bearing memory and older readers.** Memory that records a waiver
+  declares `decision_waivers`. `mneme-hq` 0.11.1 and earlier, and any pinned
+  trusted-gate evaluator on those versions, refuse the whole document. Do not
+  write waivers to memory that an older binary reads; an integration that
+  fails open on a refused document would then proceed without evaluation.
+- **Library:** `GovernanceContext()` now means labels *not supplied*
+  (DG1F-C2, below).
+- **Optional dependency:** `mneme.open_architecture.publication` needs
+  `jsonschema`, which ships in the `benchmark` extra, not the base install.
+
+**Known limitation, not changed in this release (#853).** A Python
+`FORBID_NUMERIC_ABOVE` rule whose `include_paths` also match non-Python files
+makes `mneme check --input` of such a file (for example a `.ts` file)
+`INCOMPLETE` with `INCOMPLETE_SOURCE_INPUT`, exit 2, in strict and warn mode.
+Narrowing the rule's selector to `.py` paths alone does not fix it: also pass
+`--target-path` for the checked file. A literal-rule violation in the same
+check still blocks. A behavioral fix needs its own ADR-034 assessment.
 
 **T-08 P2-first memory precedence (all integrations).** Charter Amendments A2
 #809 and A2-RT #811, ADR-033 erratum #810/#811, Layer 1 freeze amendment #812.
@@ -59,7 +90,7 @@ packet #783.
   `cause=waived`, and a waiver finding makes it report PREVIEW UNAVAILABLE.
 - **Compatibility (ADR-031 §8):** memory that contains a waiver declares
   `decision_waivers`, so readers without the feature, including
-  `mneme-hq` 0.11.0 and earlier and any pinned trusted-gate evaluator, refuse
+  `mneme-hq` 0.11.1 and earlier and any pinned trusted-gate evaluator, refuse
   the whole document. Do not write waivers to memory read by an older binary.
   Memory without waivers is unaffected.
 
@@ -102,6 +133,41 @@ change).** Charter #764, Layer 1 freeze amendment #767.
   The resolver semantics id is now `mneme.governance-semantics/dg1f-c2-1`;
   `resolve_change` refuses to compare results across semantics versions. The
   `mneme check --applicability-preview` output is unchanged.
+
+**OpenCode adapter (Experimental; S1 #824, E1 #835).**
+
+- `mneme.integrations.opencode.bridge` plus the repository plugin
+  `integrations/opencode-plugin` (0.2.0) check two OpenCode CLI tool calls
+  before they mutate: `write` to a verified-new `.py` file (S1) and `edit` of
+  an existing `.py` file, evaluated on the introduced delta only (E1). Both
+  evaluate `FORBID_LITERAL` rules through the canonical checker; memory is
+  selected by the shared resolver.
+- Not covered: non-`.py` targets, overwrite of an existing file, patch
+  payloads, shell, MCP tools, deletion, rename, Stop, numeric rules and
+  waivers. Race resistance is `NOT_ESTABLISHED` (a target substituted between
+  the check and the write can land unevaluated content) and the evidence
+  claim is `none`. No support-level statement; see
+  `docs/integrations/opencode.md`.
+
+**OA-MVP publication-only profile contract (research capability; #864,
+#865).**
+
+- New `mneme.open_architecture.publication`: a fail-closed publishability
+  gate for Open Architecture profiles and snapshot manifests, with packaged
+  Draft 2020-12 schemas (`oa-profile.v0`, `oa-snapshot-manifest.v0`),
+  canonical JSON digests and source-anchor verification. Malformed fields
+  return reason codes instead of raising (#865).
+- Library only: no CLI, no network, no effect on enforcement. Requires
+  `jsonschema` (the `benchmark` extra). Independent validation of the
+  contract is deferred and not claimed.
+
+**Repository only (not in the package).** Offline PR architecture feedback
+renderer and comment-publisher planner (AP1.1, AP1.2 stage A); INF-E1 Phase 0
+offline infrastructure-plan evaluator under `validation/` (not live
+enforcement); DG1-S semantic foundation staging and closeout records (#837,
+#838); patched successor environments for the CM-01 harnesses and the
+accepted advisory register for their frozen historical lockfiles (#869,
+#872).
 
 ## v0.11.1 — 2026-12-16
 
