@@ -1,0 +1,163 @@
+{
+ "schema_version": 1,
+ "diagram_type": "architecture",
+ "meta": {
+  "title": "Mneme current architecture",
+  "subtitle": "Simplified view of docs/architecture/README.md at 322c6607",
+  "output": "mneme.html",
+  "quality_profile": "standard"
+ },
+ "layout": {
+  "mode": "auto"
+ },
+ "components": [
+  {
+   "id": "entry",
+   "type": "frontend",
+   "label": "Entry surfaces",
+   "sublabel": "CLI, hooks, adapters"
+  },
+  {
+   "id": "mcp",
+   "type": "backend",
+   "label": "Decision MCP",
+   "sublabel": "propose and read"
+  },
+  {
+   "id": "adr",
+   "type": "backend",
+   "label": "ADR import",
+   "sublabel": "parse and compile"
+  },
+  {
+   "id": "inputs",
+   "type": "backend",
+   "label": "Proposals",
+   "sublabel": "proposal store"
+  },
+  {
+   "id": "authority",
+   "type": "security",
+   "label": "Human authority",
+   "sublabel": "accept and write"
+  },
+  {
+   "id": "index",
+   "type": "database",
+   "label": "Decision Index",
+   "sublabel": "project_memory.json"
+  },
+  {
+   "id": "model",
+   "type": "backend",
+   "label": "Decision model",
+   "sublabel": "projection, runtime rules"
+  },
+  {
+   "id": "retrieval",
+   "type": "backend",
+   "label": "Retrieval",
+   "sublabel": "relevant guidance"
+  },
+  {
+   "id": "enforcement",
+   "type": "security",
+   "label": "Enforcement",
+   "sublabel": "deterministic verdict"
+  },
+  {
+   "id": "assurance",
+   "type": "backend",
+   "label": "Audit and assurance",
+   "sublabel": "readiness, evidence"
+  },
+  {
+   "id": "research",
+   "type": "external",
+   "label": "O1A research",
+   "sublabel": "isolated, temporary"
+  }
+ ],
+ "connections": [
+  {
+   "id": "entry-retrieval",
+   "from": "entry",
+   "to": "retrieval",
+   "label": "context"
+  },
+  {
+   "id": "entry-enforcement",
+   "from": "entry",
+   "to": "enforcement",
+   "label": "check"
+  },
+  {
+   "id": "entry-authority",
+   "from": "entry",
+   "to": "authority",
+   "label": "human accept"
+  },
+  {
+   "id": "mcp-inputs",
+   "from": "mcp",
+   "to": "inputs",
+   "label": "propose"
+  },
+  {
+   "id": "inputs-authority",
+   "from": "inputs",
+   "to": "authority",
+   "label": "review"
+  },
+  {
+   "id": "authority-index",
+   "from": "authority",
+   "to": "index",
+   "label": "write"
+  },
+  {
+   "id": "index-model",
+   "from": "index",
+   "to": "model",
+   "label": "project"
+  },
+  {
+   "id": "model-retrieval",
+   "from": "model",
+   "to": "retrieval",
+   "label": "decisions"
+  },
+  {
+   "id": "model-enforcement",
+   "from": "model",
+   "to": "enforcement",
+   "label": "rules"
+  },
+  {
+   "id": "model-assurance",
+   "from": "model",
+   "to": "assurance",
+   "label": "governed set"
+  },
+  {
+   "id": "research-retrieval",
+   "from": "research",
+   "to": "retrieval",
+   "label": "temporary projection",
+   "variant": "dashed"
+  },
+  {
+   "id": "adr-index",
+   "from": "adr",
+   "to": "index",
+   "label": "import"
+  },
+  {
+   "id": "mcp-index",
+   "from": "mcp",
+   "to": "index",
+   "label": "read",
+   "variant": "dashed"
+  }
+ ]
+}

@@ -456,5 +456,6 @@ When changing this document:
 - [Governance representation](./governance-representation.md)
 - [Layer 1 freeze](./layer1-freeze-e73ff7d.md)
 - [Supplementary architecture diagrams](../architecture-diagrams.md)
+- [Archify view and import boundary check](./archify/README.md) (optional tooling)
 - [Integration support matrix](../integrations/README.md)
 - [Full ADR corpus](../adr/)

@@ -1,0 +1,175 @@
+{
+ "boundaries": {
+  "layers": {
+   "cli": [
+    "mneme/cli.py",
+    "mneme/__main__.py",
+    "mneme/setup.py"
+   ],
+   "integrations": [
+    "mneme/integrations/**"
+   ],
+   "mcp": [
+    "mneme/decision_mcp.py"
+   ],
+   "authority": [
+    "mneme/decision_authority.py",
+    "mneme/decision_waiver_authority.py",
+    "mneme/decision_add.py",
+    "mneme/availability_authority.py"
+   ],
+   "proposals": [
+    "mneme/decision_proposal_store.py"
+   ],
+   "persistence": [
+    "mneme/decision_index_persistence.py",
+    "mneme/decision_index_service.py"
+   ],
+   "ingestion": [
+    "mneme/adr_*.py"
+   ],
+   "model": [
+    "mneme/decision_index.py",
+    "mneme/decision_projection.py",
+    "mneme/decision_governance.py",
+    "mneme/decision_proposal.py",
+    "mneme/schemas.py",
+    "mneme/memory_store.py",
+    "mneme/rule_identity.py",
+    "mneme/__init__.py"
+   ],
+   "retrieval": [
+    "mneme/retriever.py",
+    "mneme/decision_retriever.py",
+    "mneme/context_builder.py"
+   ],
+   "enforcement": [
+    "mneme/enforcer.py",
+    "mneme/rule_matcher.py",
+    "mneme/conflict_detector.py",
+    "mneme/path_selectors.py",
+    "mneme/numeric_rule.py",
+    "mneme/evaluator.py"
+   ],
+   "assurance": [
+    "mneme/audit_pairing.py",
+    "mneme/evidence.py",
+    "mneme/github_evidence.py",
+    "mneme/protection.py",
+    "mneme/readiness.py",
+    "mneme/setup_state.py"
+   ],
+   "research": [
+    "mneme/open_architecture/**"
+   ],
+   "tooling": [
+    "mneme/benchmark.py",
+    "mneme/benchmark_report.py",
+    "mneme/benchmark_schemas.py",
+    "mneme/benchmark_verifier.py",
+    "mneme/llm_adapter.py",
+    "mneme/cursor_generator.py",
+    "mneme/pipeline.py"
+   ]
+  },
+  "rules": [
+   {
+    "from": "integrations",
+    "disallow": [
+     "authority",
+     "proposals",
+     "research"
+    ]
+   },
+   {
+    "from": "mcp",
+    "disallow": [
+     "authority",
+     "research"
+    ]
+   },
+   {
+    "from": "authority",
+    "disallow": [
+     "cli",
+     "integrations",
+     "mcp",
+     "research"
+    ]
+   },
+   {
+    "from": "proposals",
+    "disallow": [
+     "cli",
+     "integrations",
+     "mcp",
+     "research"
+    ]
+   },
+   {
+    "from": "persistence",
+    "disallow": [
+     "cli",
+     "integrations",
+     "mcp",
+     "research"
+    ]
+   },
+   {
+    "from": "ingestion",
+    "disallow": [
+     "cli",
+     "integrations",
+     "mcp",
+     "research"
+    ]
+   },
+   {
+    "from": "model",
+    "disallow": [
+     "cli",
+     "integrations",
+     "mcp",
+     "research"
+    ]
+   },
+   {
+    "from": "retrieval",
+    "disallow": [
+     "cli",
+     "enforcement",
+     "integrations",
+     "mcp",
+     "research"
+    ]
+   },
+   {
+    "from": "enforcement",
+    "disallow": [
+     "cli",
+     "integrations",
+     "mcp",
+     "research",
+     "retrieval"
+    ]
+   },
+   {
+    "from": "assurance",
+    "disallow": [
+     "cli",
+     "integrations",
+     "mcp",
+     "research"
+    ]
+   },
+   {
+    "from": "research",
+    "disallow": [
+     "authority",
+     "persistence",
+     "proposals"
+    ]
+   }
+  ]
+ }
+}
