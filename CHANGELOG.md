@@ -18,8 +18,9 @@ discovered memory always governs (#815). Release notes:
 - **Waiver-bearing memory and older readers.** Memory that records a waiver
   declares `decision_waivers`. `mneme-hq` 0.11.1 and earlier, and any pinned
   trusted-gate evaluator on those versions, refuse the whole document. Do not
-  write waivers to memory that an older binary reads; an integration that
-  fails open on a refused document would then proceed without evaluation.
+  write waivers to memory until every authoritative reader of it, including
+  the trusted-gate evaluator, runs 0.12.0 or later; an integration that fails
+  open on a refused document would otherwise proceed without evaluation.
 - **Library:** `GovernanceContext()` now means labels *not supplied*
   (DG1F-C2, below).
 - **Optional dependency:** `mneme.open_architecture.publication` needs
