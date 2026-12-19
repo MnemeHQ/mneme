@@ -17,6 +17,10 @@ owner decision on 2026-12-19.
 **Erratum 2 (2026-12-19, ACCEPTED):** the replacement owner custody key in
 §14c, accepted by owner decision on 2026-12-19.
 
+**Erratum 3 (2026-12-19, ACCEPTED):** the orchestrator isolation deviation and
+the clean coordination session in §14d, accepted by owner decision on
+2026-12-19.
+
 Acceptance freezes the pilot methodology and authorizes nothing else. Every
 §10 step still needs its own explicit owner authorization, starting with the
 implementation pin.
@@ -284,7 +288,7 @@ Enforcement metrics are reported **per stream** and labelled accordingly.
 | **L3 labellers** | Two new, context-isolated sessions. They may be the L1b sessions only if those have no L1a access | L3 over unique rules |
 | **Adjudicator(s)** | New, context-isolated sessions, one per dimension | See §6 rule 5 |
 | **Scorer** | A new, context-isolated session, not in any role above | Writes and pins the harness against the frozen manifest contract. Runs the two fresh executions (§9, P8) |
-| **Orchestrator** | The session that drafted this charter | Coordinates only. It never authors, labels, adjudicates, scores or sees case material |
+| **Orchestrator** | The session that drafted this charter, through the step 3 case freeze. From step 4 on, a clean coordination session (§14d, Erratum 3) | Coordinates only. It never authors, labels, adjudicates, scores or sees case material |
 
 A different model family for labellers than for the author is recommended
 but not required.
@@ -667,6 +671,39 @@ or G2-1 commitment, authorize access to held-out evidence, or authorize
 step 3. Later Stage 1 archives (cases, labels) are encrypted to the
 replacement key unless a later erratum says otherwise.
 
+## 14d. Erratum 3 (accepted 2026-12-19)
+
+*Raised at the §10 step 3 case-authoring review. It changes Stage 1
+coordination and audit procedure only. It does not amend ADR-034 or ADR-035;
+it does not change the pin, the 120-case budget, the cases' allocation, any
+gate, threshold or research artifact; and it authorizes no §10 step.*
+
+**E3-a. Recorded deviation.** During step 3, the orchestrator's automated
+audit of the fixture author's transcript printed about a dozen short
+fragments that occur inside case inputs (URL-like and path-like tokens). No
+case file was opened. The orchestrator holds no labelling, adjudication or
+scoring role, the author never received matcher output, and the incident was
+disclosed before the case freeze. It is nonetheless a deviation from §7
+("never ... sees case material"). It is recorded permanently, without the
+fragments, in the case-freeze record and the methodology report. P1 is never
+reported as an unqualified pass. The detailed incident evidence stays in
+owner custody.
+
+**E3-b. Clean coordination session.** From §10 step 4 onward, a new
+coordination session coordinates the pilot. It inherits no project context
+(§7 rule 2), has not seen case material, the #879 investigation, Gate A
+evidence or the drafting history, and receives only frozen artifacts,
+metadata and logistics. The session that drafted this charter and
+coordinated steps 1–3 is excluded from labelling, adjudication, scoring and
+from supplying any substantive interpretation to those roles. It may still
+carry out owner-directed custody mechanics on sealed archives without
+opening them.
+
+**E3-c. Redacted audits.** Transcript and isolation audits keep checking every
+relevant tool call (paths, tool permissions, commands, outside access), but
+report only redacted findings. They never print tool-input bodies, file
+content or case text.
+
 ## 15. Review history
 
 - **Draft (2026-12-18).** Submitted for review.
@@ -703,3 +740,9 @@ replacement key unless a later erratum says otherwise.
   reviewer approved a replacement-key recovery plan, which requires Erratum 2
   (§14c) to be accepted before re-encryption. Theo Valmis accepted Erratum 2
   on 2026-12-19.
+- **Step 3 case-authoring review (2026-12-19): conditional approval.** The
+  allocation and the 120 cases were kept. One case was corrected to use an
+  invented library name (A3). The orchestrator's incidental exposure to case
+  fragments was ruled a procedural isolation deviation, and Erratum 3 (§14d)
+  records it and moves coordination to a clean session from step 4. Theo
+  Valmis accepted the rulings and Erratum 3 on 2026-12-19.
