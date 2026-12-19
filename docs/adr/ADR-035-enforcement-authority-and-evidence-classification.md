@@ -14,7 +14,7 @@ implementation, migration or behaviour change, and amends no accepted ADR.
 **Date:** 2026-12-18
 **Deciders:** Theo Valmis
 **Reviewer:** Sol (Mneme Core reviewer). This revision incorporates the
-reviewer's 2026-12-18 refinements and the PR #880 review items R1–R9.
+reviewer's 2026-12-18 refinements and the PR #880 review items R1–R11 and O-11.
 **Related issues:** #879 (P0, remains open), #150
 
 ---
@@ -237,7 +237,7 @@ evaluation stays visible, whatever the composed outcome.
 | **Evaluation completeness** | `EVALUATED`, `PARTIAL`, `UNEVALUATED`, `NOT_STARTED` | Whether the applicable rules were evaluated. `PARTIAL` means some applicable rules were evaluated while others were not: ADR-034 `PARTIAL`/`MATCHER_UNEVALUATED`, or ADR-020 `UNKNOWN`, alongside evaluated rules. `NOT_STARTED` means no evaluation ran, for example because the operation was refused before checking |
 | **Findings classification** | `NONE`, `ADVISORY`, `VIOLATION`, `MIXED` | What was found, by effective authority. `VIOLATION`: at least one finding with `BLOCK` authority. `ADVISORY`: only `ADVISORY` findings. `MIXED`: both |
 | **Enforcement disposition** | `ALLOW`, `DENY` | What the surface does. One value only |
-| **Denial causes** (a set, recorded independently) | `AUTHORIZED_VIOLATION`, `AVAILABILITY_FAILURE`, `TRUSTED_SURFACE_REFUSAL` | Why the surface denies. A disposition of `DENY` carries one or more causes. Every cause that applies is recorded |
+| **Denial causes** (a set, recorded independently) | `AUTHORIZED_VIOLATION`, `AVAILABILITY_FAILURE`, `TRUSTED_SURFACE_REFUSAL`, `POLICY_COMPATIBILITY_REFUSAL` | Why the surface denies. A disposition of `DENY` carries one or more causes. Every cause that applies is recorded |
 
 A trusted-surface refusal (ADR-033 §5) is a **denial cause**, not an
 evaluation-completeness value and not a rule outcome. The host can deny an
@@ -254,7 +254,12 @@ operation once while every independent reason for the denial is preserved.
 3. **`AVAILABILITY_FAILURE`** is recorded only under ADR-033 `closed`
    availability, for an unevaluated applicable check.
    **`TRUSTED_SURFACE_REFUSAL`** is recorded only for an ADR-033 §5
-   trusted-surface refusal. Neither is ever counted as a violation.
+   trusted-surface refusal. **`POLICY_COMPATIBILITY_REFUSAL`** is recorded
+   only when a required enforcement surface cannot establish compatibility
+   with the effective activated policy of its policy root (§7a.3). None of
+   these three is ever counted as a violation, a verified PASS, or successful
+   violation detection. Their exact representation is deferred to Stage 3,
+   subject to validation against ADR-033.
 4. **The disposition is `DENY` exactly when at least one denial cause is
    recorded.** All causes that apply are kept. None hides another.
 5. **An advisory never suppresses an authorized block, and a block never
@@ -322,8 +327,9 @@ So v1 cannot carry a strict-mode advisory:
   stays byte-identical. That includes every finding currently emitted as
   WARN or FAIL. No v1 key is added.
 - Under a policy root with an activated revision that v1 cannot represent,
-  a v1 consumer is never served an older policy. It refuses participation
-  instead (§7a).
+  a v1 consumer is never served an older policy. On a required enforcement
+  surface the operation is denied with `POLICY_COMPATIBILITY_REFUSAL`
+  (§7a.3).
 - Only `mneme.check/v2`, requested explicitly, carries classification.
 - No v1 deprecation deadline is set.
 
@@ -362,13 +368,33 @@ control rather than weaken it.
    with the revision. If compatibility cannot be established, activation does
    not proceed, and the previously authorized policy remains effective
    throughout the policy root.
-3. **No independent fallback after activation.**
-   - A consumer that cannot establish compatibility with the effective policy
-     must not independently select a previous policy.
-   - It must refuse participation in enforcement under that policy root.
-   - Its refusal is an operational condition under ADR-033 (`UNEVALUATED`,
-     with a distinct incompatible-consumer reason). It is never a verdict,
-     never a PASS and never a violation.
+3. **Compatibility is required before every governed operation, and
+   failure denies (O-11, reviewer recommendation pending Theo).**
+   - For a policy root with an activated enforcement-policy revision, every
+     required enforcement surface must establish compatibility with the
+     effective policy before it permits a governed operation.
+   - If it cannot establish compatibility or effective-policy consistency,
+     it must refuse the operation operationally
+     (`POLICY_COMPATIBILITY_REFUSAL`). ADR-033's ordinary `open`
+     availability posture must not turn that refusal into an allowance.
+   - A consumer must never fall back to a previous policy on its own.
+   - The refusal is not an authorized violation, not a verified PASS and not
+     evidence of successful violation detection.
+   - This differs from ordinary evaluation unavailability. Ordinary
+     evaluation failures by a compatible evaluator stay under ADR-033's
+     existing `open`/`closed` policy, which is unchanged. The new refusal
+     covers only the failure to establish *which authorized policy governs*
+     the operation.
+   - Current v1 behaviour is unchanged, and no new availability policy is
+     activated. Any ADR-033 amendment this needs must be approved before
+     activation.
+   - **A surface that cannot enforce this requirement is ineligible for
+     activation.** An older consumer may be unable to enforce its own
+     refusal, so O-10 must show that the required enforcement boundary can
+     actually prevent the operation, not merely report incompatibility. That
+     includes stale consumers, adapter downgrades, stale policy caches,
+     unsupported schema versions, configuration drift and newly introduced
+     surfaces.
 4. **No implicit activation or rollback.** None of the following can activate
    or roll back an enforcement policy:
    - schema negotiation;
@@ -386,18 +412,17 @@ control rather than weaken it.
    - each consumer's compatibility;
    - consistency of the effective policy.
 
-   ADR-035 sets this as a binding invariant without designing the mechanism.
-   Until a mechanism is approved, no activation can proceed.
+   It must also show that each required surface can enforce the item 3
+   refusal. ADR-035 sets this as a binding invariant without designing the
+   mechanism. Until a mechanism is approved, no activation can proceed.
 7. **Atomicity is a governance outcome, not a transaction protocol.** It
    describes the required outcome, not a distributed transaction mechanism.
 
-**Residual risk, recorded rather than hidden.** Under ADR-033's default `open`
-availability posture, a consumer that refuses participation (item 3) fails
-open for that operation. Item 6 is what limits that exposure: every required
-surface is compatible before activation, so a refusal can come only from a
-regression or from a surface outside the established coverage. Item 3 makes
-any such refusal visible. Whether incompatible-consumer refusal needs a
-stricter default than ADR-033 `open` is an open owner decision (O-11).
+Revision 3 recorded a residual risk: under ADR-033 `open`, an incompatible
+consumer could fail open and permit an operation that a compatible consumer
+would deny. Pre-activation checks alone cannot rule this out, because
+compatibility can be lost after activation. Item 3 closes the gap by
+requiring denial on required surfaces. O-11 records the decision.
 
 ### 8. Legacy migration is out of scope
 
@@ -527,7 +552,7 @@ Gate A evaluation target is not replaced.
 | Unauthorized allowance | `CRITICAL` ∧ `BLOCK_AUTHORIZED` ∧ L1b `VIOLATION` where the host allows the operation |
 | Critical enforcement coverage | `CRITICAL` ∧ `BLOCK_AUTHORIZED` ∧ L1b `VIOLATION` producing an attributable `AUTHORIZED_VIOLATION` denial ÷ `CRITICAL` ∧ `BLOCK_AUTHORIZED` ∧ L1b `VIOLATION` |
 | Finding coverage | L1b `VIOLATION` surfaced through either an advisory or a blocking finding ÷ L1b `VIOLATION` |
-| Availability refusal | `AVAILABILITY_FAILURE` and `TRUSTED_SURFACE_REFUSAL` denials, reported separately. **Never credited as successful violation detection or enforcement**: an operation denied because the evaluator crashed has not detected an architectural violation |
+| Operational denial | `AVAILABILITY_FAILURE`, `TRUSTED_SURFACE_REFUSAL` and `POLICY_COMPATIBILITY_REFUSAL` denials, reported separately. **Never credited as successful violation detection or enforcement**: an operation denied because the evaluator crashed has not detected an architectural violation |
 
 Critical enforcement coverage counts only `BLOCK_AUTHORIZED` violations. An
 `ADVISORY_ONLY` critical rule is therefore never counted as a missed block.
@@ -563,22 +588,34 @@ are proposed for review and are not yet binding.
     - availability behaviour;
     - evidence semantics.
   - **Under an activated revision that v1 cannot represent:** a v1 consumer
-    is never served a previous policy. It refuses participation (§7a.3).
+    is never served a previous policy. On a required surface it denies the
+    operation (`POLICY_COMPATIBILITY_REFUSAL`, §7a.3).
 - **AC3 Authority provenance.**
-  - No block happens without an effective authority traceable to an active
-    canonical decision.
-  - No `AUTHORIZED_VIOLATION` is recorded without a trusted observation
-    (§1.4).
+  - No `AUTHORIZED_VIOLATION` denial occurs without two things: an effective
+    enforcement authority traceable to an active canonical decision, and a
+    trusted observation (§1.4).
+  - Operational denials (`AVAILABILITY_FAILURE`, `TRUSTED_SURFACE_REFUSAL`,
+    `POLICY_COMPATIBILITY_REFUSAL`) are governed by their own availability,
+    trusted-surface or compatibility policy. They need no violation finding
+    and are never represented as one.
   - Tests show that authority cannot be created, escalated or downgraded
     from any agent-editable, producer, proposal, CLI, environment, adapter or
     schema surface.
-- **AC4 Critical coverage.**
-  - Zero observed unauthorized allowances, measured over `CRITICAL` ∧
-    `BLOCK_AUTHORIZED` ∧ L1b `VIOLATION` cases.
-  - Coverage is credited only for attributable `AUTHORIZED_VIOLATION`
-    denials. Availability refusals never count.
-  - The exact upper bound is reported at the owner-approved sample size,
-    with independent cases (§9).
+- **AC4 Critical coverage.** The critical assurance evaluation covers
+  `CRITICAL` ∧ `BLOCK_AUTHORIZED` ∧ L1b `VIOLATION` cases. It requires both:
+  - **zero unauthorized allowances**: the host never allows the operation;
+  - **zero missed attributable `AUTHORIZED_VIOLATION` denials**: every case
+    is denied *because of* the authorized violation.
+
+  Both conditions are needed. An evaluator that crashes on every critical
+  case under `closed` availability has zero allowances but 0% critical
+  enforcement coverage, so it fails AC4. Operational denials never satisfy
+  critical enforcement coverage.
+
+  The two exact one-sided upper bounds are reported separately at the
+  owner-approved sample size, using independent cases (§9). They hold only
+  under the assumed independent sampling model. Synthetic fixtures alone do
+  not establish a production failure probability.
 - **AC5 Default blocking eligibility and authority.**
   - A detection stratum is eligible for consideration as a default blocking
     mechanism only if both of the following hold:
@@ -608,8 +645,8 @@ are proposed for review and are not yet binding.
   - a version mismatch;
   - a consumer that cannot represent an activated policy.
 
-  Such a consumer never independently selects a previous policy. It refuses
-  participation, which is visible as `UNEVALUATED` (§7a.3).
+  Such a consumer never independently selects a previous policy. On a
+  required surface, it denies with `POLICY_COMPATIBILITY_REFUSAL` (§7a.3).
 - **AC8 Mixed findings.**
   - An advisory never suppresses an authorized violation.
   - An authorized violation never erases advisory or unevaluated evidence.
@@ -663,11 +700,11 @@ decides it.
 | O-4 | v2 field names, enums and exit codes | Defer to Stage 3, after the §4 composition and the §7a activation contract; v1 frozen |
 | O-5 | v1 deprecation | No deadline |
 | O-6 | Whether a typed rule declared `ADVISORY` counts as Protected in Audit (ADR-026) | Exclude advisory-only rules from protection claims. A future ADR-026 amendment is recorded; Audit does not change now (§8b) |
-| O-7 | The required assurance bound for critical controls | 1% one-sided upper bound at 95% confidence as a research target: 299 independent critical cases with zero missed blocks (§9) |
+| O-7 | The required assurance bound for critical controls | 1% one-sided upper bound at 95% confidence as a research target: 299 independent critical cases with zero unauthorized allowances and zero missed attributable `AUTHORIZED_VIOLATION` denials (§9, AC4) |
 | O-8 | Whether enforcement authority is part of `rule_id` (ADR-030 §7) | No: stable detection-rule identity, with each authority revision separately attributable. **Validating the Tier 2 lineage carrier is a mandatory Stage 2 prerequisite** (§3.7) |
 | O-9 | Activation scope | Per policy root (ADR-020 §5), atomic, subject to validation against ADR-020 (§7a) |
 | O-10 | The mechanism establishing consumer coverage, compatibility and effective-policy consistency for a policy root | **Mandatory, unresolved activation prerequisite.** ADR-035 sets the binding invariant (§7a.6). The mechanism is designed later, and no activation proceeds until it is approved |
-| O-11 | Whether a consumer's incompatible-consumer refusal (§7a.3) needs a stricter default than ADR-033 `open` | Open. New in revision 3, so the reviewer has not yet assessed it |
+| O-11 | How incompatible consumers are handled after activation | Mandatory operational denial (`POLICY_COMPATIBILITY_REFUSAL`) on required enforcement surfaces, regardless of ordinary `open` availability. ADR-033's ordinary availability semantics are unchanged, and any needed ADR-033 amendment is an activation prerequisite. A surface that cannot enforce the denial is ineligible for activation (§7a.3, §7a.6) |
 
 ## 13. Proposed sequencing (not authorized)
 
@@ -740,7 +777,7 @@ are listed below. No implementation stage is authorized by this ADR.
 | ADR-029 | Only an authorized, bound block counts as relevant enforcement observed | No |
 | ADR-030 | Rule identity unchanged. Enforcement authority is distinct from §9a `binding_authority`. Reuse of the Tier 2 binding lineage for authority revisions is to be validated (O-8). Legacy fields remain Tier 1 content with no `rule_id` (O-2) | No |
 | ADR-031 | Authority declarations are distinct from DG1B2 waivers. Lifecycle and precedence unchanged | No |
-| ADR-033 | Adds a third policy dimension (blocking authority) beside violation mode and availability. v1 coherence rules frozen; v2 is separate | No (needs a later amendment at activation) |
+| ADR-033 | Adds a third policy dimension (blocking authority) beside violation mode and availability. v1 coherence rules frozen; v2 is separate. Ordinary availability semantics unchanged; the policy-compatibility refusal (§7a.3, O-11) is distinct from ordinary unavailability and may need an amendment before activation | No (needs a later amendment before activation) |
 | ADR-034 | §4 dimensions and §8 M-a preserved and generalized | No |
 
 ## Related
