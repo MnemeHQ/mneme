@@ -72,12 +72,16 @@ The pilot plans 120 synthetic cases built on 48 synthetic rule memories, one rul
 - **Attribution (V1-R1):**
   - Typed findings are attributed by decision and typed rule identity.
   - Legacy findings are attributed by decision identity, finding kind and the exact authored rule string.
-  - Any unattributed finding takes the observation to R7. It is indeterminate and never establishes an allowance.
+  - Any unattributed finding takes the observation to R7. The observed-baseline disposition is `IMPLIED_DENY_UNATTRIBUTED` when a recognised violation is present, and `INDETERMINATE` otherwise. The simulated-policy disposition is `INDETERMINATE`. Neither receives attributable enforcement credit or establishes an allowance. R4 applies only when there is neither a recognised violation nor an unattributed finding.
 - **Populations (V1-R2):**
   - O2 is a subset of O1.
   - O3 holds the remaining non-ambiguous L1a cases, each with its exclusion reason.
   - O4 is a separate completeness diagnostic over trusted observations with non-ambiguous L1a labels.
   - AMBIGUOUS labels are reported separately.
+  - O1 excludes incomplete observations, indeterminate attribution, and retrieval-gated cases whose admission is unobserved.
+  - Known-unevaluated cases remain in O3 and, where eligible, in O4.
+  - Convention-dependent comparable labels may enter O1, with disclosure, but never O2.
+  - These owner-accepted interpretations take precedence over any inconsistent wording in manifest §6.4a and in the HC-32 expected results. HC-32 therefore has three O1 cases, two O2 cases and two O3 cases, and its O4 accounting follows the trusted, non-ambiguous diagnostic denominator.
 - **Reproducibility (V1-R3):** HC-P8-01 and HC-P8-12 are the expected passing controls; every other P8 negative test fails. A timeout is an untrusted partial execution.
 - **NQ-03:** the derived-unauthorized-allowance and missed-attributable-denial metrics overlap and are never summed.
 - **F11-01:** strict end-of-string path anchoring and full-string matching, with negative tests for a trailing newline and an embedded newline.
@@ -115,16 +119,27 @@ The sealed material is held in owner custody, outside the repository, following 
 | Artifact `SHA256SUMS` (113 entries) | `0752397fdf43e4be587f3b6fa5c9adbd54e5211a44d40cd6b2c5c7e30f763c83` |
 | Owner ruling record | `057689ba135981cdd916cad4542e94e25fd165b35f7cc82d558c7bb44d44a6c8` |
 
-**Owner verification:** pending. The owner decrypts the ciphertext, checks the tar against the hash above, and checks every inner file against `FILES.sha256`. The owner records where verification was done (local machine preferred).
+**Owner verification:** pending. The owner carries out these steps in order:
+
+1. Verify the ciphertext SHA-256 against the commitment above.
+2. Decrypt it with the designated owner key.
+3. Verify the decrypted tar's SHA-256.
+4. Verify the enclosed `FILES.sha256` against its commitment.
+5. Verify every inner file, and confirm that the archive inventory is complete.
+6. Record the result, the UTC timestamp and the verification environment (a local machine is preferred).
+
+This record stays PROPOSED until both owner verification and owner approval are complete.
 
 ### Artifact commitments
+
+All artifact commitments in this record share the owner-approved UTC freeze timestamp stated at the top.
 
 | Artifact | SHA-256 |
 |---|---|
 | Rule-family specification | `c9b337be477c530efce42ad92bfd9a80f4afce072d6ab65c5960fe56a3c43bed` |
 | Allocation table | `8de0c27dd5a689cff1b722e93e9cf4377c35cc0293bd15829dcb4710630045db` |
 | Rule catalogue | `1b5e1b468772f6ef77e90a935b66a46884b3f9fac51bae1c585e8445ee15652e` |
-| Synthetic memories: ordered commitment, the SHA-256 of the sorted per-file digests of 64 files (48 memories and 16 synthetic ADR sources) | `f843a8295c97ffa62a0e234458893d99a13f8a6b3e5dc38bb55737b7485bf455` |
+| Synthetic memories: ordered commitment over 64 files (48 memories and 16 synthetic ADR sources). It is the SHA-256 of the concatenation of the 64 lexicographically sorted, lowercase hexadecimal per-file SHA-256 digests, encoded as ASCII, with no separators and no trailing newline | `f843a8295c97ffa62a0e234458893d99a13f8a6b3e5dc38bb55737b7485bf455` |
 | Memory validation record | `e5a95abaa1949c49344ea567dd2270bf9c0f7f1140604cd1b6b274cf007c554c` |
 | L2 authority declaration | `fc72222e3ef35b54fe0b8d26d79351d823db9f35648941f77260cfc5d31502e3` |
 | L1a rubric v1 | `a890a98d06faaea37ff6eef6daa6598a6baeeca20cad3354e0c14e8ad2643bfb` |
