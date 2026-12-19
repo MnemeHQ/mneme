@@ -1,10 +1,18 @@
 # ADR-035 / Stage 1: evaluation protocol and methodology pilot charter
 
 **Date:** 2026-12-18
-**Status:** **Proposed.** This charter is documentation only and is pending
-reviewer review and owner acceptance. Acceptance would freeze the pilot
-methodology. It would authorize nothing else. Every step in §10 needs its own
-explicit owner authorization.
+**Status:** **ACCEPTED** by owner decision on 2026-12-18. Theo Valmis
+accepted the reviewer-approved revision 2 (head `cd8e23d8`) together with:
+
+- owner rulings S1–S7 (§14);
+- gates P1–P10 (§9);
+- the binding procedural clarifications C1–C3 (§14a).
+
+This is recorded on PR #881.
+
+Acceptance freezes the pilot methodology and authorizes nothing else. Every
+§10 step still needs its own explicit owner authorization, starting with the
+implementation pin.
 
 **Repository baseline examined:** `MnemeHQ/mneme` `main` at
 `bfdcfadd89d7b5ca5e30338e13e0dc3bfd63152d`.
@@ -523,7 +531,7 @@ output, and the scorer never sees labels before the harness is pinned.
 - Access to held-out corpora or OA-DE-0 by **any** role, including the
   orchestrator.
 
-## 14. Owner rulings (proposed; accepted on merge)
+## 14. Owner rulings (accepted 2026-12-18)
 
 | ID | Ruling | Where reflected |
 |---|---|---|
@@ -534,6 +542,44 @@ output, and the scorer never sees labels before the harness is pinned.
 | S5 | Matcher metrics are computed against the unchanged thresholds but carry no pass/fail and support no claim | §1, §3 |
 | S6 | Every barred session, including the ADR-035 drafting session, is excluded from every role except orchestrator. Prior exposure is not cured by opening a new conversation. Inherited project context is excluded | §7 |
 | S7 | The evaluated implementation is pinned before pre-authoring. The default is `bfdcfadd`, and any change needs documented owner approval | §5, §10 |
+
+## 14a. Binding procedural clarifications (accepted 2026-12-18)
+
+These clarifications bind the pre-authoring freeze (§8) and the harness
+review (§10, step 5). Each must be shown to be met before its step proceeds.
+
+### C1. Finding-to-rule attribution before simulated enforcement
+
+*Applies to: §5a, §8 (manifest contract), harness review.*
+
+- Every observed finding is attributed unambiguously to the synthetic rule that produced it before any simulated L2 outcome is computed. The aggregate CLI verdict alone never establishes attribution. Where attribution is not unambiguous, the simulated outcome is recorded as **indeterminate**.
+- The observed-baseline critical-coverage denominator uses current effective authority. The simulated denominator uses the frozen L2 authority. Neither borrows the other's labels.
+- Synthetic fixture identifiers are never presented as canonical Mneme rule identities.
+
+### C2. Case-level comparison across fresh executions
+
+*Applies to: §8 (normalization contract), P8.*
+
+- For P8, the two fresh executions are compared case by case on observations, findings, attribution and derived dispositions *before* aggregate summaries are compared. Equal aggregates with differing case-level results fail P8.
+- The normalization contract excludes volatile execution metadata only. It never excludes a meaningful behavioural difference.
+
+### C3. Owner role and controlled disclosure
+
+*Applies to: §7, §10, §11.*
+
+- The owner necessarily has prior knowledge of the Gate A investigation. Owner approval and custody duties are therefore kept separate from the independent experimental roles. Owner approval must not bring previously observed failure cases into fixture content or labels.
+- Before the harness freeze, the scorer receives only the manifest contract, this charter, the pinned implementation and the harness-contract test set. It never receives populated case or label material. Case and label archives are released only after the harness freeze, as recorded in the pre-scoring record.
+- Excluded Gate A evidence is not reopened during the pilot. The held-out and OA-DE-0 exclusions stay absolute for every role.
+
+**Also checked at the pre-authoring review:**
+
+- **Label variation.** The unique-rule allocation gives enough rule and label
+  variation for L3 agreement to be meaningful. Three critical candidates per
+  stratum alone do not guarantee this.
+- **Sampling assumptions.** The Wilson and exact binomial intervals are
+  reported with their sampling assumptions. Synthetic cases that share a rule
+  may be correlated, so the intervals are never read as population-level
+  assurance.
 
 ## 15. Review history
 
@@ -552,3 +598,8 @@ output, and the scorer never sees labels before the harness is pinned.
     tests (§8, §9a, §9b, P3, P9).
   - R6: CLI observations distinguished from host dispositions; two fresh
     executions with a normalization contract (§5, P8, P10).
+- **Second review (2026-12-18): APPROVE.** R1–R6 were resolved. Clarifications
+  C1–C3 and two pre-authoring checks were recorded for the pre-authoring
+  freeze and harness review (§14a).
+- **Owner acceptance (2026-12-18).** S1–S7, P1–P10 and C1–C3 were accepted.
+  No §10 step is authorized by this acceptance.
