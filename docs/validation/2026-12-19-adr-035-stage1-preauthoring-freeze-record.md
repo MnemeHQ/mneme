@@ -127,7 +127,7 @@ The sealed material is held in owner custody, outside the repository, following 
 - **Replacement key:** the owner generated it locally on 2026-12-19, with primary `603F8BD48E636AAD49DFA7F784F2C474CDDC5B99` and encryption subkey `F193B27585EB9454AEF3E6B821B22F6BE11F6E39`. The owner holds the only private key, with an offline backup and a revocation certificate. Before use, the owner showed that the backup restores and decrypts a synthetic file. The orchestrator holds the public key only, in a separate public-key-only keyring, and both fingerprints were confirmed with the owner.
 - **Re-encryption:** after Erratum 2 was merged (`d3159b52`), the identical tar was encrypted to the replacement encryption subkey exactly. The packet is addressed to key ID `21B22F6BE11F6E39`. Its SHA-256 is committed above, before owner verification.
 
-**Owner verification of the replacement ciphertext:** pending. The owner carries out these steps in order:
+**Owner verification of the replacement ciphertext:** **VERIFIED** by the owner at `2026-12-19T20:37:42Z` on a local machine (Windows 11, Git Bash MINGW64). All six steps passed: the ciphertext hash, decryption with the replacement key, the tar equal to `ccc2426c…a004`, `FILES.sha256` equal to `1f3a2645…0cdb`, all 121 listed files, and exactly 122 files. The steps were:
 
 1. Verify the replacement ciphertext's SHA-256 against the commitment above.
 2. Decrypt it with the replacement owner key.
@@ -136,7 +136,7 @@ The sealed material is held in owner custody, outside the repository, following 
 5. Verify all 121 inner files, and confirm that the tar holds exactly 122 files.
 6. Record the result, the UTC timestamp and the verification environment (a local machine is preferred).
 
-This record stays PROPOSED until both owner verification and owner approval are complete.
+Owner verification is complete. This record stays PROPOSED until the owner approves it.
 
 ### Artifact commitments
 
