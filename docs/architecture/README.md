@@ -165,10 +165,13 @@ and future architecture contracts.
 - [ADR-025](../adr/ADR-025-trusted-test-execution-attestation.md) is also
   **proposed**. Trusted test-execution attestation remains reserved/deferred.
 - [ADR-035](../adr/ADR-035-enforcement-authority-and-evidence-classification.md)
-  is **proposed**. It is a target design for keeping blocking authority
-  separate from detection evidence, through an opt-in `mneme.check/v2`.
-  Nothing is implemented. Strict mode still blocks on any trusted `WARN` or
-  `FAIL`, and `mneme.check/v1` is unchanged (#879 stays open).
+  is **accepted as an architectural design contract only**. It is the target
+  design for keeping blocking authority separate from detection evidence,
+  through an opt-in `mneme.check/v2`. Nothing is implemented:
+  - strict mode still blocks on any trusted `WARN` or `FAIL`;
+  - `mneme.check/v1` is unchanged;
+  - #879 stays open;
+  - each implementation stage needs separate authorization.
 
 Do not collapse these states in documentation or implementation. A proposed ADR
 can explain intended direction, but it is not a governing contract until its
@@ -395,7 +398,7 @@ minimum reading set for understanding the current runtime architecture.
 | [ADR-032](../adr/ADR-032-opt-in-product-usage-measurement.md) | Accepted | Opt-in product usage measurement boundary. Not implemented. |
 | [ADR-033](../adr/ADR-033-opt-in-fail-closed-enforcement.md) | Accepted | Opt-in fail-closed handling when enforcement cannot be evaluated (Architecture A, `mneme availability`). Shipped in 0.11.0 for Claude Code direct writes. |
 | [ADR-034](../adr/ADR-034-static-numeric-upper-bound-typed-rule.md) | Accepted | `FORBID_NUMERIC_ABOVE` static numeric upper bound for Python. Whole-file audit shipped in 0.11.0; the new-file `Write` pre-write check ships without an enforcement claim (validation not passed). |
-| [ADR-035](../adr/ADR-035-enforcement-authority-and-evidence-classification.md) | Proposed | Target design: separate blocking authority from detection evidence, with an opt-in `mneme.check/v2`. Not implemented; v1 and strict semantics are unchanged. |
+| [ADR-035](../adr/ADR-035-enforcement-authority-and-evidence-classification.md) | Accepted | Enforcement authority separated from detection evidence, with an opt-in `mneme.check/v2`. Accepted as a design contract only. Not implemented; v1 and strict semantics are unchanged. |
 
 ## Suggested reading paths
 

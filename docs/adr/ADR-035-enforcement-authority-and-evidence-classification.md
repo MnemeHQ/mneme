@@ -1,7 +1,7 @@
 ---
 id: ADR-035
 title: "Enforcement Authority and Evidence Classification"
-status: proposed
+status: accepted
 priority: foundational
 date: 2026-12-18
 scope: enforcement.authority_classification
@@ -9,8 +9,20 @@ scope: enforcement.authority_classification
 
 # ADR-035: Enforcement Authority and Evidence Classification
 
-**Status:** Proposed. This is a design contract for review. It authorizes no
-implementation, migration or behaviour change, and amends no accepted ADR.
+**Status:** **Accepted as an architectural design contract.** Owner
+decision, 2026-12-18: Theo Valmis accepted the reviewer recommendations for
+all eleven owner decisions (O-1 to O-11, §12). This is recorded on PR #880.
+The accepted content is review revision 4 (head `23a50b25`), with only the
+status wording and these rulings changed.
+
+**What acceptance means.** Acceptance establishes the contract that a future
+implementation must satisfy.
+
+- It authorizes no implementation, migration, schema, dataset or behaviour
+  change.
+- It amends no other accepted ADR.
+- It does not resolve #879.
+- Each stage in §13 still needs its own separate authorization.
 **Date:** 2026-12-18
 **Deciders:** Theo Valmis
 **Reviewer:** Sol (Mneme Core reviewer). This revision incorporates the
@@ -101,7 +113,7 @@ not enforcement. ADR-035 proposes the same discipline for runtime blocking.
 | Block on typed rules only, starting now | Removes 7 of the 8 blocking rules in Mneme's own memory and every legacy rule in consumer memories. Much prose has no typed form yet (ADR-026 REQUIRES_MODELLING) |
 | Put advisory findings in `mneme.check/v1` | Every v1 encoding either fails existing coherence checks or makes v1 consumers record a verified PASS for a potential violation (§6) |
 
-## Decision (proposed)
+## Decision
 
 ### 1. Four properties stay separate; blocking authority is a policy over the other three
 
@@ -243,7 +255,7 @@ A trusted-surface refusal (ADR-033 §5) is a **denial cause**, not an
 evaluation-completeness value and not a rule outcome. The host can deny an
 operation once while every independent reason for the denial is preserved.
 
-**Composition rules (normative for the draft):**
+**Composition rules (normative):**
 
 1. **No dimension is derived from another by precedence.** Event-level
    values are summaries over per-finding and per-rule records, which are
@@ -295,7 +307,7 @@ activation contract in §7, have been reviewed (§12, O-4).
 | Other adapters | Trusted `WARN`/`FAIL` in strict → deny | Unchanged on v1. Each adapter migrates to v2 separately |
 | Decision Authority (ADR-023/030/031) | No blocking-authority concept | Owns authority declarations. Lifecycle and precedence unchanged |
 | Decision MCP (ADR-027) | Proposals are never enforceable | May expose effective authority read-only. Proposals and producers cannot set or change it |
-| Audit (ADR-026) | Protected only when deterministic enforcement is installed | Unchanged by this draft. An `ADVISORY`-only typed rule does not establish blocking protection (O-6). The ADR-026 amendment this requires is recorded, not made (§8b) |
+| Audit (ADR-026) | Protected only when deterministic enforcement is installed | Unchanged by this ADR. An `ADVISORY`-only typed rule does not establish blocking protection (O-6). The ADR-026 amendment this requires is recorded, not made (§8b) |
 | Evidence (ADR-029) | Legacy blocks cannot be bound | Only an authorized violation that satisfies every ADR-029 binding dimension counts as relevant enforcement observed. An advisory counts as execution observed plus a recorded finding. Legacy provenance alone does not qualify (§8a) |
 | ConflictDetector | Text-only conflict evaluation | Unchanged |
 | Frozen benchmark | Layer 1 freeze | Unchanged. No fixture changes without the freeze amendment procedure |
@@ -369,7 +381,7 @@ control rather than weaken it.
    not proceed, and the previously authorized policy remains effective
    throughout the policy root.
 3. **Compatibility is required before every governed operation, and
-   failure denies (O-11, reviewer recommendation pending Theo).**
+   failure denies (O-11, owner ruling).**
    - For a policy root with an activated enforcement-policy revision, every
      required enforcement surface must establish compatibility with the
      effective policy before it permits a governed operation.
@@ -563,7 +575,7 @@ replaced retrospectively.
 ### 10. Acceptance criteria for any implementation charter
 
 These criteria bind any implementation that claims to realize this ADR. They
-are proposed for review and are not yet binding.
+are binding on any such implementation charter.
 
 - **AC1 No silent PASS.** Every finding that current `main` emits is, under
   the candidate, either blocked or recorded as an advisory. Each keeps its
@@ -686,13 +698,17 @@ are proposed for review and are not yet binding.
 - Interpreting shell commands beyond ADR-021, or making Stop a pre-write
   barrier.
 
-## 12. Open owner decisions
+## 12. Owner rulings (2026-12-18; binding with this ADR's acceptance)
 
-The "Recommendation" column records the reviewer's recommendations. None of
-these decisions has been accepted by Theo. Each remains open until he
-decides it.
+Theo Valmis accepted the reviewer's recommendation for every decision below.
+Each ruling settles the architectural position only.
 
-| # | Decision | Recommendation (not yet accepted) |
+- O-4, the O-8 lineage-carrier validation and the O-10 compatibility
+  mechanism are **accepted deferrals**. They remain explicit implementation
+  gates for their stages.
+- None of them may be resolved through undocumented implementation decisions.
+
+| # | Decision | Ruling |
 |---|---|---|
 | O-1 | Where blocking authority is declared | Canonical per-rule authority, with any rule-type or repository default explicitly governed |
 | O-2 | How authority attaches to legacy `constraints`/`anti_patterns`, which have no canonical rule identity (ADR-023 §4, ADR-030 §6–7) | Option (c): the governed legacy default until an authorized migration. No manufactured identities. Options (a) declaration at decision-version level and (b) canonical legacy lineage are deferred to a separate lineage investigation (§3.6) |
@@ -713,7 +729,7 @@ are listed below. No implementation stage is authorized by this ADR.
 
 | Stage | Scope |
 |---|---|
-| 0 | Proposed ADR review: resolve the review items and the owner decisions (current stage) |
+| 0 | ADR review and owner rulings: **complete** (accepted 2026-12-18) |
 | 1 | Evaluation protocol: freeze the methodology and run the pilot |
 | 2 | Authority and identity contract: canonical declarations, provenance, trusted boundaries. Starts with mandatory validation of the ADR-030 Tier 2 lineage carrier (O-8) |
 | 3 | v2 representation: schema and negotiation, with v1 parity and no policy change |
@@ -764,7 +780,7 @@ are listed below. No implementation stage is authorized by this ADR.
 
 ## Relationship to existing ADRs
 
-| ADR | Relationship | Amended by this draft? |
+| ADR | Relationship | Amended by this ADR? |
 |---|---|---|
 | ADR-017 | Term count (D3/D4) becomes a recorded detection class, not an authority source. D6's "interim proxy" is honoured, not extended | No |
 | ADR-018 | Introduced-delta definition reused unchanged | No |
