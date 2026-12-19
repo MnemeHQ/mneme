@@ -1,8 +1,8 @@
 # ADR-035 / Stage 1: step 3 case-freeze record
 
-**Status:** PROPOSED. This becomes FROZEN when the owner verifies custody and approves the record. Theo Valmis is the authority.
+**Status:** **FROZEN**. The owner, Theo Valmis, verified custody and approved this record.
 
-**Case-freeze timestamp:** pending (the UTC time of owner approval).
+**Case-freeze timestamp:** `2026-12-19T22:53:30Z`
 
 | Item | Reference |
 |---|---|
