@@ -14,7 +14,7 @@ implementation, migration or behaviour change, and amends no accepted ADR.
 **Date:** 2026-12-18
 **Deciders:** Theo Valmis
 **Reviewer:** Sol (Mneme Core reviewer). This revision incorporates the
-reviewer's 2026-12-18 refinements and the PR #880 review items R1–R6.
+reviewer's 2026-12-18 refinements and the PR #880 review items R1–R9.
 **Related issues:** #879 (P0, remains open), #150
 
 ---
@@ -114,14 +114,24 @@ not enforcement. ADR-035 proposes the same discipline for runtime blocking.
 3. **Detection evidence** becomes an explicit, recorded property of every
    finding (§2).
 4. **Blocking authority** becomes an explicit, declared property (§3). It
-   does not stand alone. A finding may block only when all four of these
+   does not stand alone. A finding may block only when all five of these
    hold:
    - its decision is active under canonical decision authority;
    - its rule is applied (ADR-020 `APPLIED`, or admitted under ADR-017 for a
      legacy rule);
    - the governing authority declaration permits its detection class to
      block;
-   - the violation mode is `strict`.
+   - the violation mode is `strict`;
+   - the finding satisfies the applicable trusted-observation requirements
+     of ADR-033 §2 and ADR-034 §4.
+
+   An untrusted finding cannot establish an authorized violation on its own.
+   How it is handled operationally follows the applicable availability and
+   trusted-surface policy.
+
+   Runtime enforcement trust is distinct from ADR-029 evidence
+   qualification. This condition adds no new ADR-029 requirement for
+   existing legacy enforcement.
 5. **Operational availability** (ADR-033) stays independent. It decides how
    unevaluated or untrusted operations are handled. It never turns a finding
    into a block, and it never turns an absence of findings into a PASS.
@@ -239,7 +249,8 @@ operation once while every independent reason for the denial is preserved.
    values are summaries over per-finding and per-rule records, which are
    always carried in full.
 2. **`AUTHORIZED_VIOLATION`** is recorded only in strict mode, for a finding
-   whose four properties satisfy §1.4. `warn` mode never records it.
+   that satisfies every condition in §1.4, including trusted observation.
+   `warn` mode never records it.
 3. **`AVAILABILITY_FAILURE`** is recorded only under ADR-033 `closed`
    availability, for an unevaluated applicable check.
    **`TRUSTED_SURFACE_REFUSAL`** is recorded only for an ADR-033 §5
@@ -248,11 +259,17 @@ operation once while every independent reason for the denial is preserved.
    recorded.** All causes that apply are kept. None hides another.
 5. **An advisory never suppresses an authorized block, and a block never
    erases advisories or unevaluated rules** (AC8).
-6. **No verified PASS without complete evaluation and no findings.**
-   - `ALLOW` with findings classification `ADVISORY` is not a PASS.
-   - `PARTIAL` + `NONE` + `ALLOW` is also not a verified clean result. Some
-     applicable rules were not evaluated.
-   - A clean or verified result requires `EVALUATED` + `NONE` (AC1, AC6).
+6. **A verified clean result requires all four of the following** (AC1,
+   AC6):
+   - complete evaluation within the declared evaluation scope;
+   - no findings;
+   - a trusted observation;
+   - no applicable denial cause.
+
+   `EVALUATED` + `NONE` is necessary but not sufficient. In particular:
+   - `ALLOW` with findings classification `ADVISORY` is not a PASS;
+   - `PARTIAL` + `NONE` + `ALLOW` is not a verified clean result, because
+     some applicable rules were not evaluated.
 7. **ADR-034 §8 (M-a) is preserved.** A trusted, correctly bound violation
    with `BLOCK` authority stays actionable when other rules are unevaluated.
    An unknown result alone never denies, except under `closed` availability.
@@ -301,16 +318,21 @@ So v1 cannot carry a strict-mode advisory:
 
 **Decision:**
 
-- For v1 requests, v1 output stays byte-identical, including every finding
-  currently emitted as WARN or FAIL.
+- For v1 requests under a policy root with no activated revision, v1 output
+  stays byte-identical. That includes every finding currently emitted as
+  WARN or FAIL. No v1 key is added.
+- Under a policy root with an activated revision that v1 cannot represent,
+  a v1 consumer is never served an older policy. It refuses participation
+  instead (§7a).
 - Only `mneme.check/v2`, requested explicitly, carries classification.
 - No v1 deprecation deadline is set.
 
 ### 7. Schema negotiation is separate from enforcement-policy activation
 
-1. Requesting v2 changes **only the representation**. For the same memory,
-   input and mode, a v2 result reports the same enforcement disposition that v1
-   would imply (AC9).
+1. Requesting v2 changes **only the representation**. It never changes
+   which enforcement policy is effective. Before any activation, a v2 result
+   for the same memory, input and mode reports the same enforcement
+   disposition that v1 implies (AC9).
 2. Changing what blocks requires a separate canonical authority operation
    (§3.3). It never comes from the output format, a consumer upgrade or an
    adapter.
@@ -319,44 +341,63 @@ So v1 cannot carry a strict-mode advisory:
    between the requested and produced versions. Each is handled as an
    untrusted observation under ADR-033 §2.
 
-#### 7a. Activation compatibility across v1 and v2
+#### 7a. Atomic policy-root activation
 
-Before any migration, v1 and v2 imply the same enforcement. After an
-authorized `BLOCK` → `ADVISORY` change, they could diverge. A v1 consumer
-still receives `WARN` and blocks, while a v2 consumer allows. The schema
-version would then be acting as an implicit policy selector, which is
-forbidden. The activation contract is:
+**The problem.** Suppose an authorized `BLOCK` → `ADVISORY` revision lets
+consumers keep enforcing the previous policy whenever they cannot represent
+the new one. One canonical policy root then has two effective enforcement
+policies: a v1 consumer denies while a v2 consumer allows. That is
+surface-specific enforcement arriving through a compatibility fallback.
+Reporting the divergence does not resolve it. Retaining an older policy is
+not inherently safer either, because a later revision may strengthen a
+control rather than weaken it.
 
-1. **No activation on v1-dependent surfaces.** An enforcement-policy change
-   that `mneme.check/v1` cannot represent faithfully must not be activated on
-   an enforcement surface that depends on v1. Before activation, the affected
-   surfaces must be identified and shown to be compatible.
-2. **Unsupported consumers never weaken.** A consumer that cannot represent
-   the activated policy must either keep the previously authorized policy or
-   refuse the activation. For v1, keeping the previous policy means the
-   finding is still emitted as `WARN`/`FAIL`, and strict v1 still blocks. A
-   consumer must never silently select a weaker policy.
-3. **Schema negotiation never activates or rolls back a policy.** Activation
-   and rollback are canonical authority operations, recorded with their scope.
-4. **Activation scope is decided explicitly, not during implementation.**
-   - Draft position (O-9): activation is **per policy root**. That is the
-     repository boundary that ADR-020 §5 already derives for canonical
-     memory, recorded as a canonical authority event.
-   - The event names the minimum consumer contract it requires.
-   - Surface-specific activation is not proposed, because it would let two
-     surfaces in one repository enforce the same canonical decision
-     differently.
-5. **The divergence is visible.** While a policy root has an activated
-   change that some consumers cannot represent, every result says so.
-   - v1 may carry an informational additive key. The key never changes the
-     v1 verdict, exit code or coherence.
-   - v2 records the activation state.
-   - This makes the remaining divergence, which errs on the safe side, an
-     observable condition, not a hidden one.
+**The contract:**
 
-How Mneme learns which consumers serve a policy root is unresolved (O-10).
-Until it is resolved, activation cannot satisfy item 1 and is not proposed
-for implementation.
+1. **Atomic activation.** An enforcement-policy revision is activated
+   atomically within its approved policy root. Within one policy root there
+   is exactly one effective enforcement policy at a time.
+2. **Compatibility before activation.** Before activation, every required
+   enforcement surface of the policy root must be established as compatible
+   with the revision. If compatibility cannot be established, activation does
+   not proceed, and the previously authorized policy remains effective
+   throughout the policy root.
+3. **No independent fallback after activation.**
+   - A consumer that cannot establish compatibility with the effective policy
+     must not independently select a previous policy.
+   - It must refuse participation in enforcement under that policy root.
+   - Its refusal is an operational condition under ADR-033 (`UNEVALUATED`,
+     with a distinct incompatible-consumer reason). It is never a verdict,
+     never a PASS and never a violation.
+4. **No implicit activation or rollback.** None of the following can activate
+   or roll back an enforcement policy:
+   - schema negotiation;
+   - consumer upgrades or downgrades;
+   - adapter configuration.
+
+   Rollback is a separate canonical authority operation.
+5. **Scope (O-9).** Activation is **per policy root**, the boundary ADR-020 §5
+   already derives for canonical memory. It is recorded as a canonical
+   authority event, subject to validation against ADR-020. Surface-specific
+   activation is rejected.
+6. **Consumer compatibility is a mandatory prerequisite (O-10).** Activation
+   requires a mechanism for establishing three things:
+   - consumer coverage of the policy root;
+   - each consumer's compatibility;
+   - consistency of the effective policy.
+
+   ADR-035 sets this as a binding invariant without designing the mechanism.
+   Until a mechanism is approved, no activation can proceed.
+7. **Atomicity is a governance outcome, not a transaction protocol.** It
+   describes the required outcome, not a distributed transaction mechanism.
+
+**Residual risk, recorded rather than hidden.** Under ADR-033's default `open`
+availability posture, a consumer that refuses participation (item 3) fails
+open for that operation. Item 6 is what limits that exposure: every required
+surface is compatible before activation, so a refusal can come only from a
+regression or from a surface outside the established coverage. Item 3 makes
+any such refusal visible. Whether incompatible-consumer refusal needs a
+stricter default than ADR-033 `open` is an open owner decision (O-11).
 
 ### 8. Legacy migration is out of scope
 
@@ -447,15 +488,23 @@ disagreements, ambiguous cases and authority provenance are preserved.
   - Critical cases must not be pooled across substantially different
     enforcement mechanisms to reach the sample size.
 
-**L1a and L1b are reported separately, never merged.** A typed literal can
-match its authored predicate correctly even when a reviewer judges that
-occurrence harmless in context.
+**L1a and L1b stay separate labels, never merged.** A matcher can execute
+its documented predicate perfectly and still be unreliable at detecting
+genuine engineering violations. The original #879 case shows this. "Match
+any significant word" ran correctly on a one-line note about a trashed post.
+There was no engineering violation, and the outcome was a false block. A
+perfect predicate-conformance score would not have revealed the defect. Three
+measurements are therefore kept distinct:
 
-- Matcher correctness is scored against L1a.
-- Fitness of the contract to the decision's intent is scored against L1b.
+| Measurement | Question | Acceptance |
+|---|---|---|
+| **Predicate conformance** | Does the implementation execute its documented matching contract? | Deterministic contract tests; L1a reported separately |
+| **Detection validity** | Does a finding correspond to a genuine engineering violation? | Against **L1b**: precision ≥ 0.80, recall ≥ 0.75 (thresholds unchanged) |
+| **Enforcement correctness** | Does the resulting action respect canonical authority? | Authority and critical-control criteria (AC3, AC4) |
 
-Conflating the two would hide exactly the distinction this ADR exists to
-draw.
+The Gate A thresholds apply to detection validity against L1b. They are never
+transferred to the easier predicate-conformance target, and the original
+Gate A evaluation target is not replaced.
 
 **Sources and isolation.**
 
@@ -472,15 +521,19 @@ draw.
 
 | Metric | Definition |
 |---|---|
-| Detection precision / recall | Against L1a, with L1b reported alongside. **Thresholds unchanged: precision ≥ 0.80, recall ≥ 0.75** |
-| False-block rate | blocked ∧ `NO_VIOLATION` ÷ blocked, reported against L1a and L1b separately; also per 1,000 benign changes (consumer corpus) |
-| Missed-block rate | `VIOLATION` ∧ `BLOCK_AUTHORIZED` ∧ not blocked ÷ (`VIOLATION` ∧ `BLOCK_AUTHORIZED`) |
-| Advisory coverage | `VIOLATION` surfaced as a block or an advisory ÷ `VIOLATION` |
-| Critical violation coverage | `CRITICAL` ∧ `VIOLATION` blocked ÷ `CRITICAL` ∧ `VIOLATION` |
+| Detection precision / recall | Against L1b (intent). **Thresholds unchanged: precision ≥ 0.80, recall ≥ 0.75** |
+| Predicate conformance | Against L1a, from deterministic contract tests; reported separately, never scored against the Gate A thresholds |
+| False enforcement block | `AUTHORIZED_VIOLATION` denial without a corresponding L1b `VIOLATION` ÷ `AUTHORIZED_VIOLATION` denials; also per 1,000 benign changes (consumer corpus) |
+| Unauthorized allowance | `CRITICAL` ∧ `BLOCK_AUTHORIZED` ∧ L1b `VIOLATION` where the host allows the operation |
+| Critical enforcement coverage | `CRITICAL` ∧ `BLOCK_AUTHORIZED` ∧ L1b `VIOLATION` producing an attributable `AUTHORIZED_VIOLATION` denial ÷ `CRITICAL` ∧ `BLOCK_AUTHORIZED` ∧ L1b `VIOLATION` |
+| Finding coverage | L1b `VIOLATION` surfaced through either an advisory or a blocking finding ÷ L1b `VIOLATION` |
+| Availability refusal | `AVAILABILITY_FAILURE` and `TRUSTED_SURFACE_REFUSAL` denials, reported separately. **Never credited as successful violation detection or enforcement**: an operation denied because the evaluator crashed has not detected an architectural violation |
 
-In the missed-block, advisory-coverage and critical rows, `VIOLATION` refers
-to L1b (intent), with the L1a variant reported alongside. Cases, labels, the
-scorer and any new thresholds are hashed and frozen before scoring. Existing thresholds are not replaced retrospectively.
+Critical enforcement coverage counts only `BLOCK_AUTHORIZED` violations. An
+`ADVISORY_ONLY` critical rule is therefore never counted as a missed block.
+It appears in finding coverage instead. Cases, labels, the scorer and any new
+thresholds are hashed and frozen before scoring. Existing thresholds are not
+replaced retrospectively.
 
 ### 10. Acceptance criteria for any implementation charter
 
@@ -491,33 +544,48 @@ are proposed for review and are not yet binding.
   the candidate, either blocked or recorded as an advisory. Each keeps its
   individual identity in the payload and the evidence record: decision, rule
   or legacy field, trigger and detection class. Aggregate counts are not
-  enough. A `PARTIAL` evaluation with no findings is never reported as a
-  verified PASS. This is proven by a deterministic differential test, not by
-  sampling.
+  enough. No result is reported as a verified PASS unless it meets all four
+  conditions in §4.6:
+  - complete scoped evaluation;
+  - no findings;
+  - a trusted observation;
+  - no denial cause.
+
+  In particular, a `PARTIAL` evaluation with no findings is never a verified
+  PASS. AC1 is proven by a deterministic differential test, not by sampling.
 - **AC2 v1 parity.**
-  - **Before any activation:** for every v1 consumer, the following are
-    unchanged on the frozen benchmark and on an ADR-033 fixture matrix:
+  - **Under a policy root with no activated revision:** for every v1
+    consumer, the following are unchanged on the frozen benchmark and on an
+    ADR-033 fixture matrix, and no v1 key is added:
     - payloads (byte-identical);
     - exit codes;
     - blocking decisions;
     - availability behaviour;
     - evidence semantics.
-  - **After an authorized activation:** v1 consumers keep the previously
-    authorized policy (§7a.2). Any v1 difference is limited to the
-    informational activation key, which never changes verdict, exit code or
-    coherence.
-- **AC3 Authority provenance.** No block happens without an effective
-  authority traceable to an active canonical decision. Tests show that
-  authority cannot be created, escalated or downgraded from any
-  agent-editable, producer, proposal, CLI, environment, adapter or schema
-  surface.
-- **AC4 Critical coverage.** There are zero observed unauthorized allowances
-  of `CRITICAL` ∧ `BLOCK_AUTHORIZED` violations. The exact upper bound is
-  reported at the owner-approved sample size.
+  - **Under an activated revision that v1 cannot represent:** a v1 consumer
+    is never served a previous policy. It refuses participation (§7a.3).
+- **AC3 Authority provenance.**
+  - No block happens without an effective authority traceable to an active
+    canonical decision.
+  - No `AUTHORIZED_VIOLATION` is recorded without a trusted observation
+    (§1.4).
+  - Tests show that authority cannot be created, escalated or downgraded
+    from any agent-editable, producer, proposal, CLI, environment, adapter or
+    schema surface.
+- **AC4 Critical coverage.**
+  - Zero observed unauthorized allowances, measured over `CRITICAL` ∧
+    `BLOCK_AUTHORIZED` ∧ L1b `VIOLATION` cases.
+  - Coverage is credited only for attributable `AUTHORIZED_VIOLATION`
+    denials. Availability refusals never count.
+  - The exact upper bound is reported at the owner-approved sample size,
+    with independent cases (§9).
 - **AC5 Default blocking eligibility and authority.**
   - A detection stratum is eligible for consideration as a default blocking
-    mechanism only if it meets the frozen independent precision and recall
-    thresholds and every applicable critical-coverage requirement.
+    mechanism only if both of the following hold:
+    - it meets the frozen precision and recall thresholds for **detection
+      validity against independent L1b labels**;
+    - it meets every applicable critical-coverage requirement.
+  - Predicate conformance (L1a) never establishes eligibility.
   - Passing these thresholds does not itself authorize blocking.
   - Failing them does not automatically downgrade existing blocking
     controls.
@@ -540,8 +608,8 @@ are proposed for review and are not yet binding.
   - a version mismatch;
   - a consumer that cannot represent an activated policy.
 
-  Such a consumer keeps the previously authorized policy or refuses
-  (§7a.2).
+  Such a consumer never independently selects a previous policy. It refuses
+  participation, which is visible as `UNEVALUATED` (§7a.3).
 - **AC8 Mixed findings.**
   - An advisory never suppresses an authorized violation.
   - An authorized violation never erases advisory or unevaluated evidence.
@@ -550,8 +618,12 @@ are proposed for review and are not yet binding.
   - No existing blocking control is downgraded merely by upgrading Mneme,
     changing or upgrading an adapter, or selecting a new output schema.
   - Schema negotiation and policy activation are separate operations.
-  - No activation proceeds on a surface that depends on v1 and cannot
-    represent the change (§7a.1).
+  - Activation is atomic per policy root (§7a.1).
+  - It proceeds only when every required enforcement surface is established
+    as compatible (§7a.2).
+  - Otherwise the previous policy stays effective throughout the root.
+  - After activation, no consumer independently falls back to a previous
+    policy (§7a.3).
 - **AC10 Historical authority reproducibility.**
   - An enforcement evidence record identifies the following, or explicitly
     states that each one is absent:
@@ -579,18 +651,23 @@ are proposed for review and are not yet binding.
 
 ## 12. Open owner decisions
 
-| # | Decision | Draft position |
+The "Recommendation" column records the reviewer's recommendations. None of
+these decisions has been accepted by Theo. Each remains open until he
+decides it.
+
+| # | Decision | Recommendation (not yet accepted) |
 |---|---|---|
-| O-1 | Where blocking authority is declared | Canonical per-rule, with any rule-type or repository default explicitly governed |
-| O-2 | How authority attaches to legacy `constraints`/`anti_patterns`, which have no canonical rule identity (ADR-023 §4, ADR-030 §6–7) | **Recommended (c):** the governed legacy default until an authorized migration. No manufactured identities. Options (a) declaration at decision-version level and (b) canonical legacy lineage are deferred to a separate lineage investigation (§3.6) |
+| O-1 | Where blocking authority is declared | Canonical per-rule authority, with any rule-type or repository default explicitly governed |
+| O-2 | How authority attaches to legacy `constraints`/`anti_patterns`, which have no canonical rule identity (ADR-023 §4, ADR-030 §6–7) | Option (c): the governed legacy default until an authorized migration. No manufactured identities. Options (a) declaration at decision-version level and (b) canonical legacy lineage are deferred to a separate lineage investigation (§3.6) |
 | O-3 | Default for legacy rules under v2 | Preserve today's blocking until an authorized migration |
-| O-4 | v2 field names, enums and exit codes | Deferred until the §4 composition and the §7a activation contract are resolved; v1 frozen |
+| O-4 | v2 field names, enums and exit codes | Defer to Stage 3, after the §4 composition and the §7a activation contract; v1 frozen |
 | O-5 | v1 deprecation | No deadline |
-| O-6 | Whether a typed rule declared `ADVISORY` counts as Protected in Audit (ADR-026) | **Recommended:** advisory-only rules do not establish blocking protection. A future ADR-026 amendment is recorded, and Audit does not change now (§8b) |
-| O-7 | The required assurance bound for critical controls | **Recommended:** 1% one-sided upper bound at 95% confidence, requiring 299 independent critical violation cases with zero missed blocks. Needs Theo's explicit approval (§9) |
-| O-8 | Whether enforcement authority is part of `rule_id` (ADR-030 §7) | **Recommended:** no. Detection-rule identity stays stable, and each authority revision is separately attributable. Reuse of the ADR-030 Tier 2 binding lineage must be validated before any new identifier is proposed (§3.7) |
-| O-9 | Activation scope | Draft position: per policy root (ADR-020 §5), recorded as a canonical authority event naming the minimum consumer contract. Surface-specific activation is not proposed (§7a.4) |
-| O-10 | How Mneme establishes which consumers serve a policy root, so that §7a.1 can be checked | Open. Until it is resolved, no activation is proposed for implementation |
+| O-6 | Whether a typed rule declared `ADVISORY` counts as Protected in Audit (ADR-026) | Exclude advisory-only rules from protection claims. A future ADR-026 amendment is recorded; Audit does not change now (§8b) |
+| O-7 | The required assurance bound for critical controls | 1% one-sided upper bound at 95% confidence as a research target: 299 independent critical cases with zero missed blocks (§9) |
+| O-8 | Whether enforcement authority is part of `rule_id` (ADR-030 §7) | No: stable detection-rule identity, with each authority revision separately attributable. **Validating the Tier 2 lineage carrier is a mandatory Stage 2 prerequisite** (§3.7) |
+| O-9 | Activation scope | Per policy root (ADR-020 §5), atomic, subject to validation against ADR-020 (§7a) |
+| O-10 | The mechanism establishing consumer coverage, compatibility and effective-policy consistency for a policy root | **Mandatory, unresolved activation prerequisite.** ADR-035 sets the binding invariant (§7a.6). The mechanism is designed later, and no activation proceeds until it is approved |
+| O-11 | Whether a consumer's incompatible-consumer refusal (§7a.3) needs a stricter default than ADR-033 `open` | Open. New in revision 3, so the reviewer has not yet assessed it |
 
 ## 13. Proposed sequencing (not authorized)
 
@@ -599,9 +676,9 @@ are listed below. No implementation stage is authorized by this ADR.
 
 | Stage | Scope |
 |---|---|
-| 0 | Proposed ADR review: resolve R1–R6 and the owner decisions (current stage) |
+| 0 | Proposed ADR review: resolve the review items and the owner decisions (current stage) |
 | 1 | Evaluation protocol: freeze the methodology and run the pilot |
-| 2 | Authority and identity contract: canonical declarations, provenance, trusted boundaries |
+| 2 | Authority and identity contract: canonical declarations, provenance, trusted boundaries. Starts with mandatory validation of the ADR-030 Tier 2 lineage carrier (O-8) |
 | 3 | v2 representation: schema and negotiation, with v1 parity and no policy change |
 | 4 | Enforcement-policy activation: explicit migration and consumer compatibility (§7a) |
 | 5 | #879 corrective migration: owner-authorized resolution and live validation |
@@ -614,8 +691,24 @@ are listed below. No implementation stage is authorized by this ADR.
   to block. This is distinct from the decision's authority and from the
   strength of the evidence.
 - #879 gets an architectural path that does not depend on lexical heuristics
-  passing thresholds they have already failed twice. The P0 stays open until
-  an approved implementation and migration close it.
+  passing thresholds they have already failed twice.
+- **The architecture alone does not resolve #879.** Under O-2(c), legacy
+  prose constraints keep the governed legacy blocking default. ADR-035
+  therefore does not authorize changing the #879 constraint to advisory.
+  Resolution needs an owner-authorized migration, for example to a suitable
+  typed rule or another separately approved canonical modelling mechanism,
+  followed by live validation.
+
+  | Milestone | Resolves #879? |
+  |---|---|
+  | ADR-035 accepted | No |
+  | v2 representation implemented | No |
+  | Authority declarations implemented | No |
+  | Policy activation implemented | No |
+  | Appropriate canonical migration and live validation | Potentially |
+
+  The P0 is not to be reported as resolved merely because the supporting
+  architecture exists.
 - Legacy blocking gains explicit detection and effective-authority
   provenance. This improves traceability. It does not establish canonical
   rule identity, and it does not by itself satisfy ADR-029 binding
