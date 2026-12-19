@@ -108,7 +108,7 @@ No pilot case has been authored. No pilot input has reached the matcher. No held
 
 The sealed material is held in owner custody, outside the repository, following the M4 method:
 
-- a deterministic tar with a sealed `FILES.sha256` (122 entries). Rebuilding it gives identical bytes;
+- a deterministic tar with a sealed `FILES.sha256` listing 121 files (the tar holds 122 files: those 121 plus `FILES.sha256` itself). Rebuilding it gives identical bytes;
 - encryption to the owner's OpenPGP key (primary `88CE4C9F66A5F3CA7F1C0A484839E24F94E4F796`).
 
 | Commitment | SHA-256 |
