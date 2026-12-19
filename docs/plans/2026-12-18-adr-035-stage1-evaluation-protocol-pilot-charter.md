@@ -10,9 +10,9 @@ accepted the reviewer-approved revision 2 (head `cd8e23d8`) together with:
 
 This is recorded on PR #881.
 
-**Erratum 1 (2026-12-19, proposed):** the invocation and controlled-disclosure
-corrections in §14b, raised at the step 2 pre-authoring review. Not yet
-accepted.
+**Erratum 1 (2026-12-19, ACCEPTED):** the invocation and controlled-disclosure
+corrections in §14b, raised at the step 2 pre-authoring review, accepted by
+owner decision on 2026-12-19.
 
 Acceptance freezes the pilot methodology and authorizes nothing else. Every
 §10 step still needs its own explicit owner authorization, starting with the
@@ -587,7 +587,7 @@ review (§10, step 5). Each must be shown to be met before its step proceeds.
   may be correlated, so the intervals are never read as population-level
   assurance.
 
-## 14b. Erratum 1 (proposed 2026-12-19)
+## 14b. Erratum 1 (accepted 2026-12-19)
 
 *Raised at the §10 step 2 pre-authoring review. It corrects the pilot
 procedure only. It does not amend ADR-034 or ADR-035, change the pin, the
@@ -650,3 +650,7 @@ carriers, critical seeding).
   invocation) and the disclosure ruling on open question OQ-13 need charter
   corrections, proposed as Erratum 1 (§14b). The other blockers are artifact
   corrections and do not change this charter.
+- **Step 2 v1 re-review and owner acceptance (2026-12-19).** The reviewer
+  recommended accepting Erratum 1. Theo Valmis accepted it. Remaining step 2
+  items are artifact corrections only. No §10 step beyond step 2 is
+  authorized.
