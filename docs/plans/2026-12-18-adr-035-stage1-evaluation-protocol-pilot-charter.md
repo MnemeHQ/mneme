@@ -14,6 +14,9 @@ This is recorded on PR #881.
 corrections in §14b, raised at the step 2 pre-authoring review, accepted by
 owner decision on 2026-12-19.
 
+**Erratum 2 (2026-12-19, proposed):** the replacement owner custody key in
+§14c. Not yet accepted.
+
 Acceptance freezes the pilot methodology and authorizes nothing else. Every
 §10 step still needs its own explicit owner authorization, starting with the
 implementation pin.
@@ -456,7 +459,8 @@ methodology finding. Re-runs on revealed cases are diagnostic only.
 **Custody** follows the M4 method:
 
 - a deterministic tar with a sealed `FILES.sha256`;
-- encryption to the owner's OpenPGP key, as recorded in the M4 charter;
+- encryption to the owner's OpenPGP key: for this pilot, the replacement
+  custody key in §14c (Erratum 2), not the key recorded in the M4 charter;
 - owner verification of the ciphertext and archive integrity.
 
 Cases and labels are sealed **separately**. Labellers never see matcher
@@ -623,6 +627,46 @@ carriers, critical seeding).
   not before the harness freeze. §11's reference to "the public spec" is read
   subject to this erratum.
 
+## 14c. Erratum 2 (proposed 2026-12-19)
+
+*Raised during the §10 step 2 owner custody verification. It changes Stage 1
+custody only. It does not amend ADR-034, ADR-035 or the M4 charter; it does
+not change the pin, the 120-case budget, any gate, threshold or research
+artifact; and it authorizes no §10 step.*
+
+**Reason.** The step 2 sealed tar was encrypted, per §11, to the owner key
+recorded in the M4 charter (primary
+`88CE4C9F66A5F3CA7F1C0A484839E24F94E4F796`, encryption subkey
+`C4370AB8829450C5`). The owner's private key for it is **temporarily
+unavailable** on the owner's machine as of 2026-12-19. It is not lost,
+compromised or revoked. The ciphertext hash was owner-verified; decryption was
+not possible.
+
+**E2-a. Replacement custody key.** For ADR-035 Stage 1 custody, the owner key
+is the replacement key generated locally by the owner on 2026-12-19:
+
+| Key | Fingerprint |
+|---|---|
+| Primary (sign, certify) | `603F8BD48E636AAD49DFA7F784F2C474CDDC5B99` |
+| Encryption subkey (cv25519) | `F193B27585EB9454AEF3E6B821B22F6BE11F6E39` |
+
+The owner holds the only private key, has an offline backup and a revocation
+certificate, and demonstrated before use that the backup restores and decrypts.
+The orchestrator holds only the public key, in a separate public-key-only
+keyring, and encrypts to the encryption subkey exactly.
+
+**E2-b. Original commitments preserved.** The original ciphertext and its
+commitment, the plaintext tar commitment (published before any re-encryption)
+and the original key reference are retained indefinitely. The same tar,
+byte-for-byte, is re-encrypted to the replacement key, and that ciphertext's
+SHA-256 is committed before the owner verifies it. Verification must
+reproduce the original tar and inner-manifest commitments.
+
+**E2-c. Scope.** This erratum does not revoke the original key, alter any M4
+or G2-1 commitment, authorize access to held-out evidence, or authorize
+step 3. Later Stage 1 archives (cases, labels) are encrypted to the
+replacement key unless a later erratum says otherwise.
+
 ## 15. Review history
 
 - **Draft (2026-12-18).** Submitted for review.
@@ -654,3 +698,7 @@ carriers, critical seeding).
   recommended accepting Erratum 1. Theo Valmis accepted it. Remaining step 2
   items are artifact corrections only. No §10 step beyond step 2 is
   authorized.
+- **Step 2 custody recovery (2026-12-19).** The owner could not decrypt the
+  sealed archive because the original key was temporarily unavailable. The
+  reviewer approved a replacement-key recovery plan, which requires Erratum 2
+  (§14c) to be accepted before re-encryption.
