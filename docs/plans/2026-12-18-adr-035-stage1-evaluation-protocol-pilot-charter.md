@@ -601,10 +601,10 @@ numeric case would have been refused by argument parsing. The row now passes
 superseded row is a procedural defect, never experimental evidence. This does
 not widen G1's scope or authorize any G2 enforcement claim.
 
-**E1-b. Explicit retrieval size.** Every invocation passes `--top 3`. This
-equals the pinned default (`DEFAULT_MAX_DECISIONS = 3`), so observed
-behaviour does not change. It is stated so that the frozen invocation does not
-depend on a default.
+**E1-b. Explicit retrieval size.** Every invocation passes `--top 3`, as
+ADR-035 §9 specifies (`top=3`). This also equals the pinned default
+(`DEFAULT_MAX_DECISIONS = 3`), so observed behaviour does not change. It is
+stated so that the frozen invocation does not depend on a default.
 
 **E1-c. Controlled disclosure of the rule-family specification.** The
 specification contains author-only planning data (intended classes, family
