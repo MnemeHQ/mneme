@@ -1,8 +1,8 @@
 # ADR-035 / Stage 1: step 2 pre-authoring freeze record
 
-**Status:** PROPOSED. This becomes FROZEN, for pre-authoring only, when the owner approves it. Theo Valmis is the authority.
+**Status:** **FROZEN**, for pre-authoring only. Approved by the owner, Theo Valmis.
 
-**Approval timestamp:** pending (the UTC time of owner approval).
+**Approval timestamp (freeze time):** `2026-12-19T20:39:16Z`
 
 | Item | Reference |
 |---|---|
@@ -136,7 +136,7 @@ The sealed material is held in owner custody, outside the repository, following 
 5. Verify all 121 inner files, and confirm that the tar holds exactly 122 files.
 6. Record the result, the UTC timestamp and the verification environment (a local machine is preferred).
 
-Owner verification is complete. This record stays PROPOSED until the owner approves it.
+Owner verification is complete, and the owner approved this record at `2026-12-19T20:39:16Z`.
 
 ### Artifact commitments
 
