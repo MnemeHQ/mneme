@@ -6,7 +6,7 @@
 
 | Item | Reference |
 |---|---|
-| Charter | [`2026-12-18-adr-035-stage1-evaluation-protocol-pilot-charter.md`](../plans/2026-12-18-adr-035-stage1-evaluation-protocol-pilot-charter.md) (#881), including Erratum 1 (#883, merge `2d510522`) |
+| Charter | [`2026-12-18-adr-035-stage1-evaluation-protocol-pilot-charter.md`](../plans/2026-12-18-adr-035-stage1-evaluation-protocol-pilot-charter.md) (#881), including Erratum 1 (#883, merge `2d510522`) and Erratum 2 (#885, merge `d3159b52`) |
 | Implementation pin | `bfdcfadd89d7b5ca5e30338e13e0dc3bfd63152d`, pin record #882 ([record](2026-12-18-adr-035-stage1-implementation-pin.md)) |
 | Artifact revision | v1.1, with the F11-01 mechanical correction (v1.1.1) |
 | Related | #879 (P0, remains open), #150 |
@@ -109,23 +109,31 @@ No pilot case has been authored. No pilot input has reached the matcher. No held
 The sealed material is held in owner custody, outside the repository, following the M4 method:
 
 - a deterministic tar with a sealed `FILES.sha256` listing 121 files (the tar holds 122 files: those 121 plus `FILES.sha256` itself). Rebuilding it gives identical bytes;
-- encryption to the owner's OpenPGP key (primary `88CE4C9F66A5F3CA7F1C0A484839E24F94E4F796`).
+- encryption to the owner's OpenPGP key: originally the M4-recorded key (primary `88CE4C9F66A5F3CA7F1C0A484839E24F94E4F796`, subkey `C4370AB8829450C5`), and since Erratum 2 also the replacement Stage 1 custody key (see "Custody recovery" below).
 
 | Commitment | SHA-256 |
 |---|---|
 | Sealed tar | `ccc2426c01768eea018daf3bfac7d18de2efa41a09e6fdf4d83716a74e11a004` |
-| Ciphertext (`.tar.gpg`) | `e56297b5061bc2dd5f83a3248c4e49041ea21b81dc70da24d4fa46c175ef2b9b` |
+| Original ciphertext (`.tar.gpg`), to subkey `C4370AB8829450C5` | `e56297b5061bc2dd5f83a3248c4e49041ea21b81dc70da24d4fa46c175ef2b9b` |
+| Replacement ciphertext (`.v2.tar.gpg`), to subkey `F193B27585EB9454AEF3E6B821B22F6BE11F6E39` | `b1bd8d03453279904dceb83e855602fbf28fea21c9ce41ce28a6fb896590f085` |
 | `FILES.sha256` | `1f3a264551e283d26fd08df972412784711e6cd2268619cee0667a7535a00cdb` |
 | Artifact `SHA256SUMS` (113 entries) | `0752397fdf43e4be587f3b6fa5c9adbd54e5211a44d40cd6b2c5c7e30f763c83` |
 | Owner ruling record | `057689ba135981cdd916cad4542e94e25fd165b35f7cc82d558c7bb44d44a6c8` |
 
-**Owner verification:** pending. The owner carries out these steps in order:
+### Custody recovery (Erratum 2)
 
-1. Verify the ciphertext SHA-256 against the commitment above.
-2. Decrypt it with the designated owner key.
-3. Verify the decrypted tar's SHA-256.
-4. Verify the enclosed `FILES.sha256` against its commitment.
-5. Verify every inner file, and confirm that the archive inventory is complete.
+- **Original key status:** the owner verified the original ciphertext's SHA-256 (step 1 passed), but could not decrypt it. The private key for the M4-recorded key is **temporarily unavailable** to the owner as of 2026-12-19; it is not lost, compromised or revoked. Owner decryption of the original ciphertext has not been performed. The original ciphertext and its commitment are retained indefinitely.
+- **Integrity of the evidence:** at recovery time, the orchestrator re-verified all three local copies of the plaintext tar against the commitment above, and all 121 inner files against `FILES.sha256`. That plaintext-tar commitment was published in this record (commit `3324fe21`) **before** any re-encryption.
+- **Replacement key:** the owner generated it locally on 2026-12-19, with primary `603F8BD48E636AAD49DFA7F784F2C474CDDC5B99` and encryption subkey `F193B27585EB9454AEF3E6B821B22F6BE11F6E39`. The owner holds the only private key, with an offline backup and a revocation certificate. Before use, the owner showed that the backup restores and decrypts a synthetic file. The orchestrator holds the public key only, in a separate public-key-only keyring, and both fingerprints were confirmed with the owner.
+- **Re-encryption:** after Erratum 2 was merged (`d3159b52`), the identical tar was encrypted to the replacement encryption subkey exactly. The packet is addressed to key ID `21B22F6BE11F6E39`. Its SHA-256 is committed above, before owner verification.
+
+**Owner verification of the replacement ciphertext:** pending. The owner carries out these steps in order:
+
+1. Verify the replacement ciphertext's SHA-256 against the commitment above.
+2. Decrypt it with the replacement owner key.
+3. Verify that the decrypted tar's SHA-256 equals `ccc2426c…a004`.
+4. Verify the enclosed `FILES.sha256` against `1f3a2645…0cdb`.
+5. Verify all 121 inner files, and confirm that the tar holds exactly 122 files.
 6. Record the result, the UTC timestamp and the verification environment (a local machine is preferred).
 
 This record stays PROPOSED until both owner verification and owner approval are complete.
