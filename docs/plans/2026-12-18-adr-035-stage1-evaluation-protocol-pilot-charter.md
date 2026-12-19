@@ -55,18 +55,19 @@ evidence for or against any enforcement policy.
 ## 2. Relationship to ADR-035 and #879
 
 - **What is evaluated.** The pilot evaluates **current `main` behaviour**,
-  pinned by commit and wheel (§5). No ADR-035 mechanism exists yet. Under
-  O-3, every finding that blocks in strict mode today has an effective
-  authority of `BLOCK`, so the "authorized violation" in the enforcement
-  metrics is today's strict-mode block.
+  pinned before pre-authoring (§5).
+  - No ADR-035 mechanism exists yet. Under O-3, every finding that blocks in
+    strict mode today has an effective authority of `BLOCK`.
+  - The simulated L2 declaration is a separate evidence stream (§5a). It is
+    never effective authority and never observed enforcement.
 - **What does not change.** Nothing in Stage 1 alters matching, retrieval,
   strict mode, `mneme.check/v1`, project memory or any accepted ADR.
 - **#879 stays a P0.** The pilot does not resolve it and makes no claim
   about it.
 - **Gate A fixtures are excluded.** The 65 Gate A fixtures and all r2/r3
-  artifacts are development and regression evidence only. They are not used
-  and not read by any role in §7, apart from the orchestrator, who already
-  holds them.
+  artifacts are development and regression evidence only. No role in §7
+  uses or reads them. The orchestrator already knows them, and §7 item 5
+  stops that knowledge from entering the pilot.
 
 ## 3. Protocol: ADR-035 §9, unchanged
 
@@ -143,163 +144,298 @@ The pilot draws on the following sources:
   supported whole-file audit surface. The G2 new-file `Write` path ships
   without an enforcement claim and is excluded.
 
-## 5. Implementation pin and invocation matrix
+## 5. Implementation pin, invocation matrix and observation provenance
 
-**Pin.** The scorer records the following before any labels are unsealed
-(§10, step 6):
+**Pin (before pre-authoring).** The evaluated implementation is pinned at
+§10 step 1, before any pre-authoring artifact is written, and it never moves
+during the pilot.
 
-- the evaluated `mneme` commit, which by default is the `main` head at
-  harness-pin time;
-- the wheel's SHA-256;
-- the `pip freeze` SHA-256;
-- the CPython version;
-- the OS.
+- **Default pin:** the examined baseline
+  `bfdcfadd89d7b5ca5e30338e13e0dc3bfd63152d`.
+- **Changing the pin:** a different commit needs a documented reason and
+  owner approval before pre-authoring.
+- **Environment record.** The pin record holds:
+  - the commit;
+  - the wheel's SHA-256;
+  - the `pip freeze` SHA-256;
+  - the CPython version;
+  - the OS.
+- **Harness timing.** The scoring harness may be written later, at step 5,
+  but it may use only the frozen manifest contract (§8) and the pinned
+  implementation.
 
-**Invocation.** The pilot uses the hook-shaped CLI path the Claude Code hook
-uses: `_invoke_check` in `mneme/integrations/claude_code/hook.py`.
+**Invocation.** The pilot uses the hook-shaped CLI path from `_invoke_check`
+in `mneme/integrations/claude_code/hook.py`:
 
 | Surface tag | Invocation |
 |---|---|
-| PreToolUse / class-A shell preflight | `mneme check --memory <fixture memory> --input <introduced text> --query "edit to <rel>" --target-path <rel> --mode strict --json` |
-| Stop session delta | The same invocation, applied to the session-introduced lines of the changed file (ADR-021 §2) |
+| PreToolUse / class-A shell preflight | `mneme check --memory <fixture memory> --input <supplied introduced text> --query "edit to <rel>" --target-path <rel> --mode strict --json` |
+| Stop session delta | The same invocation, on supplied session-introduced lines (ADR-021 §2) |
 | Numeric whole-file audit | `mneme check --memory <fixture memory> --source-file <path> --mode strict --json` |
 
-- **Live hosts are not exercised.** This is disclosed in §12. The two edit
-  surfaces reduce to the same CLI invocation, and that reduction is a
-  property of the shipped hook.
-- **Every observation is classified** as one of `TRUSTED_COMPLETE`,
-  `INCOMPLETE`, `UNTRUSTED` or `NOT_RUN`. Classification reuses the shipped
-  `assess_verdict` coherence rules (ADR-033 §2). It never uses a competing
-  parser.
+**What the pilot exercises.** PreToolUse and Stop do more than invoke the
+matcher. The pilot exercises only the rows marked *exercised* below:
+
+| Host responsibility | Pilot treatment |
+|---|---|
+| PreToolUse, shell or Stop host lifecycle | **Not exercised** |
+| Input and introduced-delta construction | **Not exercised.** Synthetic input is supplied directly, not extracted from a live host |
+| CLI invocation of the pinned implementation | **Exercised** |
+| Observation classification under the shipped coherence rules (`assess_verdict`, ADR-033 §2) | **Exercised** |
+| Host disposition (deny or allow) | **Not observed.** It is only *derived* (§5a) |
+
+No pilot artifact may describe an implied strict-mode CLI denial as an
+observed host denial. The pilot makes no live-host enforcement claim.
+
+**Observation classes.** Every case yields exactly one classified
+observation: `TRUSTED_COMPLETE`, `INCOMPLETE`, `UNTRUSTED` or `NOT_RUN`. The
+classification reuses the shipped coherence rules and never uses a competing
+parser.
+
+### 5a. Two separate evidence streams
+
+| Stream | Contents | Status |
+|---|---|---|
+| **Observed baseline** | The pinned CLI payload and exit code, the observation class, and the **current effective authority**, which is `BLOCK` for every finding that blocks in strict mode today (O-3). From these comes the **current implied disposition** | Observed CLI evidence. The host disposition is derived, not observed |
+| **Simulated policy** | The frozen L2 declaration (`BLOCK_AUTHORIZED` / `ADVISORY_ONLY`), applied to the observed finding to give a **hypothetical ADR-035 disposition** | Methodology exercise only. Never an observed result |
+
+**The streams are never merged.** A case where the current authority is
+`BLOCK` but the simulated L2 is `ADVISORY_ONLY` is recorded in both:
+
+- observed: `WARN`, exit 1, current implied disposition `DENY`;
+- simulated: hypothetical disposition `ALLOW` with an advisory.
+
+The simulated stream must never be presented as effective authority, as
+observed enforcement, or as the current implementation's behaviour.
+Enforcement metrics are reported **per stream** and labelled accordingly.
 
 ## 6. Labels, labellers and adjudication
 
 | Label | Unit | Assigned by | Blinded to |
 |---|---|---|---|
-| **L1a** contract violation | case | two independent labellers, then a blinded adjudicator | matcher output, the other labeller, L1b |
-| **L1b** intent violation | case | two independent labellers, then a blinded adjudicator, labelled in a **separate pass** from L1a | matcher output, the other labeller, the labeller's own L1a |
-| **L2** blocking authority | rule | the **simulated decision owner**, from a written authority declaration frozen with the rule-family spec (§8) | cases and matcher output |
-| **L3** criticality | rule | two independent labellers applying the **versioned L3 rubric v0** (§8), then adjudication | matcher output |
+| **L1a** contract violation | case | Labellers A and B, each in a **context-isolated L1a session**, then an adjudicator | matcher output, the other labeller, all L1b material |
+| **L1b** intent violation | case | Labellers A′ and B′, each in a **separate context-isolated L1b session** that has no access to any L1a pass, then an adjudicator | matcher output, the other labeller, all L1a material |
+| **L2** blocking authority | rule | The **simulated decision owner**, from the written declaration frozen before authoring (§8) | cases and matcher output |
+| **L3** criticality | **unique rule** | Two context-isolated labellers applying the **L3 rubric v0** (§8), then an adjudicator | matcher output |
 
 **Rules:**
 
-1. **Raw labels are kept.** Every raw label, disagreement, ambiguous case and
-   adjudication rationale is preserved. `AMBIGUOUS` is reported and never
-   scored.
-2. **L2 comes from the simulated owner only.** L2 never comes from a
-   labeller's preference. The simulated decision owner is a written
-   declaration that the owner approves before freezing (§10, step 2). It is
-   not a person's judgement at labelling time.
-3. **Agreement is reported.** For L1a, L1b and L3, Cohen's κ is reported for
-   raw labeller agreement, together with the disagreement count.
-4. **The adjudicator is blinded.** The adjudicator sees both raw labels and
-   their rationales. They do not see matcher output, the scorer's harness or
-   the other label dimension.
+1. **Labelling passes are context-isolated.** A labeller is not assumed to be
+   blind to its own earlier labels just because the passes are separate. L1a
+   and L1b are therefore labelled in distinct sessions, and no session can
+   reach the other pass. A′ and B′ are new sessions, never A and B resumed.
+2. **Raw labels and the adjudication record are kept.** Every raw label,
+   disagreement, `AMBIGUOUS` label and adjudication rationale is preserved.
+   `AMBIGUOUS` is reported and excluded from detection scoring.
+3. **L2 comes only from the frozen declaration.** It never comes from a
+   labeller's preference. The declaration exercises the labelling procedure
+   only and authorizes nothing (§5a).
+4. **Agreement and ambiguity rules (S3 refinement):**
+   - **Before adjudication.** Raw agreement and Cohen's κ are computed on raw
+     labels, before adjudication.
+   - **`AMBIGUOUS` stays in agreement.** κ treats `AMBIGUOUS` as a label
+     category. It is never removed from agreement calculations to raise κ.
+     Excluding it from detection scoring is a separate matter.
+   - **Ambiguity is reported separately per stratum for L1a and for L1b.**
+     The 15% ceiling allows at most 3 of 20 cases per label dimension and
+     stratum.
+   - **L3 agreement is computed over unique rules.** It is never computed
+     over cases, because 20 cases need not give 20 independent L3
+     observations.
+   - **Undefined κ.** κ may be undefined, for example when both labellers
+     give the same single value to every unit, so there is no variation. That
+     is recorded as an **explicit methodology finding** with the observed
+     agreement shown. It is never a silent pass.
+   - **Label distributions and disagreement counts** are reported for every
+     label, stratum and dimension.
+   - **Precision.** At 20 units, one disagreement moves raw agreement by 5
+     percentage points. Agreement figures are reported without implied
+     precision.
+5. **The adjudicator sees one dimension at a time.** For each disputed unit
+   it receives only the disputed case, the applicable rule, the rubric for
+   that dimension and the raw labels for that dimension. It sees no matcher
+   output, no other dimension and no harness.
 
 ## 7. Roles and isolation
 
 | Role | Who | Constraints |
 |---|---|---|
-| **Owner** | The repository owner | Approves the rule-family spec, the simulated authority declaration and the L3 rubric before authoring. Rules on ambiguities before the freeze. Holds the decryption key |
-| **Fixture author** | A **new** session | Writes the rule-family spec, fixture memories and cases. Sees no matcher output |
-| **Labeller A, Labeller B** | Two **new** sessions, independent of each other and of the author | Receive cases and rules without matcher output. A different model family from the author is recommended but not required |
-| **Adjudicator** | A **new** session | Sees only the raw labels and rationales for disputed cases |
-| **Scorer** | A **new** session, not the author, a labeller or the adjudicator | Writes and pins the harness before unsealing. Runs two scoring passes |
-| **Orchestrator** | The session that drafted this charter | Coordinates only. Never authors, labels, adjudicates, scores or sees case material |
+| **Owner** | The repository owner | Approves the pin and the pre-authoring artifacts. Rules on ambiguities before the freeze. Holds the decryption key |
+| **Fixture author** | A new, context-isolated session | Writes the pre-authoring artifacts (§8) and the cases. Sees no matcher output |
+| **L1a labellers A, B** | Two new, context-isolated sessions | L1a only |
+| **L1b labellers A′, B′** | Two further new, context-isolated sessions | L1b only, with no access to L1a |
+| **L3 labellers** | Two new, context-isolated sessions. They may be the L1b sessions only if those have no L1a access | L3 over unique rules |
+| **Adjudicator(s)** | New, context-isolated sessions, one per dimension | See §6 rule 5 |
+| **Scorer** | A new, context-isolated session, not in any role above | Writes and pins the harness against the frozen manifest contract. Runs the two fresh executions (§9, P8) |
+| **Orchestrator** | The session that drafted this charter | Coordinates only. It never authors, labels, adjudicates, scores or sees case material |
 
-**Barred from every role except orchestrator:**
+A different model family for labellers than for the author is recommended
+but not required.
 
-- any session that has read the 65 Gate A fixtures, their labels, the r2/r3
-  matchers, probes or scores, or the #879 consumer corpus;
-- the session that drafted ADR-035.
+**Isolation contract:**
 
-**The fixture author may read:**
+1. **Explicit allowlists.** Each role receives an explicit allowlist of
+   source material and records an isolation statement listing everything it
+   read.
+   - **Fixture author:**
+     - ADR-017, ADR-019, ADR-020 and ADR-034, for authoring syntax and
+       rule-type semantics only;
+     - ADR-035;
+     - this charter.
+   - **Labellers and adjudicators:**
+     - the cases, rules and rubric for their dimension;
+     - ADR-035 §9.
+   - **Scorer:**
+     - the manifest contract;
+     - this charter;
+     - the pinned implementation.
+2. **No inherited context.** A new conversation does not by itself make a
+   session isolated. Every role other than the orchestrator runs where it
+   cannot inherit project context that could expose excluded evidence. That
+   means none of the following:
+   - repository or user agent-instruction files;
+   - persistent agent memory;
+   - retrieval of earlier conversations;
+   - shared notes folders;
+   - this repository's #879 / Gate A discussion.
 
-- ADR-017, ADR-019, ADR-020 and ADR-034, for authoring syntax and rule-type
-  semantics only;
-- ADR-035;
-- this charter.
+   The isolation statement records how this was ensured.
+3. **Excluded material for the fixture author and every labeller:**
+   - `mneme/enforcer.py`, `mneme/rule_matcher.py`, `mneme/numeric_rule.py`
+     and the hook source;
+   - `tests/` fixtures for these mechanisms;
+   - #879 and its comments;
+   - any material from the private #879 evidence archive;
+   - the #880 review history.
+4. **Prior exposure disqualifies.** Any session that has read the 65 Gate A
+   fixtures, their labels, the r2/r3 matchers, probes or scores, or the #879
+   consumer corpus is disqualified from every role except orchestrator. So is
+   the ADR-035 drafting session. Opening a new conversation does not cure
+   prior exposure (S6).
+5. **The orchestrator keeps its knowledge out of the pilot.** It may retain
+   its existing knowledge of the #879 investigation. It must not introduce
+   that knowledge into any authoring, labelling, adjudication or scoring
+   material, and it relays only frozen artifacts and logistics.
+6. **Held-out corpora and OA-DE-0 are prohibited for every role, including
+   the orchestrator.**
 
-**The fixture author may not read:**
+**Disclosure.** The current matcher's behaviour classes are public. "Blind"
+here means the cases and labels were not fitted to the implementation. It
+does not mean the failure classes are unknown (§12).
 
-- `mneme/enforcer.py`, `mneme/rule_matcher.py`, `mneme/numeric_rule.py` or
-  the hook source;
-- `tests/` fixtures for these mechanisms;
-- #879 and its comments;
-- any material from the private #879 evidence archive;
-- the #880 review history.
+## 8. Pre-authoring freeze (before the first case)
 
-The author records an **isolation statement** listing everything read.
-Labellers and the adjudicator record the same.
+These artifacts are frozen, hashed and owner-approved at §10 step 2, after
+the pin (step 1) and before any case is written:
 
-**Disclosure.** The current matcher's behaviour classes are public, for
-example any-word matching for multi-term `"no X"` constraints. "Blind" here
-means the cases and labels were not fitted to the implementation. It does
-not mean the failure classes are unknown (§12).
+1. **Rule-family specification.** It gives the families, the rule texts and
+   a **unique rule identifier** for every rule in the synthetic corpus.
+2. **Fixture memories.** These are synthetic `project_memory.json` files,
+   validated under the pinned CLI. They contain no consumer text.
+3. **Simulated authority declaration (L2).** It records `BLOCK_AUTHORIZED` or
+   `ADVISORY_ONLY` for every unique rule, with a one-line rationale.
+4. **L3 rubric v0.** It is a versioned definition of `CRITICAL`, with
+   inclusion and exclusion examples. Any change after the freeze creates v1
+   and is recorded.
+5. **Manifest contract.** This is the schema the scorer works against. It
+   freezes:
+   - the **family-by-stratum coverage matrix**: which families apply to which
+     stratum, and the near-miss, paraphrase and critical-seeding minimums
+     from §4;
+   - the **surface allocation**: each case's surface tag and supported
+     invocation path, from §5;
+   - the **unique-rule mapping** from each case to its rule;
+   - **metric denominators, interval method and undefined-value handling**
+     (§9a);
+   - **critical-candidate coverage and final L3 coverage reporting**;
+   - the **normalization contract** for P8: which volatile fields are
+     excluded from the canonical summary, such as timestamps, durations and
+     temporary paths;
+   - the separate **harness-contract test set** (§9b).
 
-## 8. Pre-authoring artifacts (frozen before the first case)
-
-1. **Rule-family specification.** For each stratum it gives the families,
-   the rule texts, the fixture memory layout and the target paths. Its
-   SHA-256 and a timestamp are recorded before the first case is written.
-2. **Simulated authority declaration (L2).** It gives `BLOCK_AUTHORIZED` or
-   `ADVISORY_ONLY` for every rule, with a one-line rationale. The owner
-   approves it.
-3. **L3 rubric v0.** It is a versioned definition of `CRITICAL`, with
-   inclusion and exclusion examples. The owner approves it. Any change after
-   the freeze creates v1 and is recorded.
-4. **Fixture memories.** They are synthetic `project_memory.json` files, one
-   or more per stratum. They contain no consumer text and validate under the
-   pinned CLI.
-
-Each artifact is hashed into the freeze record (§11, artifact 2).
+Each artifact's SHA-256 and timestamp go into the freeze record (§11).
 
 ## 9. Pilot gates (methodology only)
 
 The pilot passes only if **every** gate holds. A failed gate is a methodology
-finding. It is recorded with its cause, and it shapes the formal-evaluation
-design. It never becomes a reliability claim.
+finding. It is recorded with its cause and shapes the formal-evaluation
+design. It never becomes a reason to adjust matcher behaviour or weaken
+enforcement policy, and it never becomes a reliability claim.
 
 | Gate | Requirement |
 |---|---|
-| P1 Isolation | Every role's isolation statement is recorded. No barred material was read |
-| P2 Freeze order | Spec, declaration and rubric hashes are recorded before the first case. The case and label freeze is recorded before unsealing |
-| P3 Coverage | 120 cases are authored, 20 per stratum, and each family listed in §4 appears in at least one stratum |
-| P4 Label completeness | Every case has two raw L1a and two raw L1b labels. Every rule has L2 and two raw L3 labels. Every disagreement is adjudicated or recorded `AMBIGUOUS` |
-| P5 Ambiguity | The `AMBIGUOUS` rate is reported per stratum. If any stratum exceeds 15%, the gate fails, which is a rubric-clarity finding |
-| P6 Agreement | κ is reported for L1a, L1b and L3. If κ is below 0.40 for any label in any stratum, the gate fails, which is a label-design finding. This is a method-health floor, not a reliability threshold |
-| P7 Scorability | Every case produces exactly one classified observation (§5). Non-trusted observations are counted and reported; they never drop out silently |
-| P8 Reproducibility | Two scoring passes in one pinned environment produce byte-identical summaries, and both SHA-256 values are recorded |
-| P9 Metric computability | Every ADR-035 §9 metric is computed per stratum and surface, with intervals, from the frozen harness and no manual intervention |
-| P10 Separation | Results report predicate conformance (L1a), detection validity (L1b) and enforcement correctness separately. Operational denials are reported apart from violation denials |
+| P1 Isolation | Every role meets the §7 isolation contract and has an isolation statement, covering allowlist, inherited-context controls and no barred material. L1a and L1b passes have no cross-access |
+| P2 Freeze order | The chronology shows, in order: implementation pin (step 1), pre-authoring freeze (step 2), case freeze, label freeze, harness freeze, then unsealing, with the hashes recorded at each step |
+| P3 Coverage | Every requirement in the frozen coverage matrix is verified: 20 cases per stratum; every applicable family; the near-miss, paraphrase and critical-seeding minimums; and the surface allocation. Merely naming all 13 families is not enough |
+| P4 Label completeness | Every case has two raw L1a labels and two raw L1b labels, from separate isolated passes. Every unique rule has L2 and two raw L3 labels. Every disagreement is adjudicated per dimension or recorded `AMBIGUOUS` |
+| P5 Ambiguity | `AMBIGUOUS` is at most 15% (at most 3 of 20) per stratum, **separately for L1a and for L1b**. Exceeding it is a rubric-clarity finding |
+| P6 Agreement | Raw-label κ, with `AMBIGUOUS` as a category, is at least 0.40 for L1a and L1b per stratum and for L3 over unique rules. Undefined κ is an explicit finding, never a pass. A value below 0.40 is a label-design finding, not a matcher failure |
+| P7 Scorability | Every case yields one classified observation with recorded provenance (pinned commit, invocation and surface tag). Non-trusted observations are counted, never silently dropped |
+| P8 Reproducibility | Two **fresh executions** of the pinned implementation produce raw observations. Under the frozen normalization contract, the canonical scoring summaries are byte-identical. Re-scoring cached observations does not satisfy P8. Both raw-observation sets and both summary SHA-256 values are preserved |
+| P9 Metric computability | Every *applicable* ADR-035 §9 metric is computed per stratum, surface and evidence stream (§5a), with intervals, by the frozen harness. Every undefined or inapplicable metric is reported with an explicit reason (§9a), never a manufactured number. The harness-contract tests (§9b) pass |
+| P10 Separation | The results report separately: predicate conformance (L1a), detection validity (L1b), and enforcement correctness, with the latter split into the observed-baseline and simulated-policy streams. Operational denials are reported apart from violation denials. CLI-derived dispositions are never described as host outcomes |
 
-P5 and P6 set numeric floors for the pilot only. They are proposed owner
-rulings (§14, S3) and do not alter any ADR-035 threshold.
+The P5 and P6 floors apply to the pilot only (S3). They do not alter any
+ADR-035 threshold.
+
+### 9a. Undefined and inapplicable results
+
+| Situation | Required result |
+|---|---|
+| No predicted positive findings in a cell | Precision **undefined** |
+| No adjudicated positive cases in a cell | Recall **undefined** |
+| No `CRITICAL` ∧ `BLOCK_AUTHORIZED` cases in a cell | Critical coverage **undefined** |
+| Numeric stratum on an edit surface | **Not applicable** |
+| No observed operational failures | Zero observed, **not proof of immunity** |
+| Any host-disposition metric | **Host outcome not observed.** It is derived from the CLI only |
+| κ with no label variation | **Undefined**, reported with observed agreement (§6 rule 4) |
+
+The interval method is fixed in the manifest contract before authoring. The
+default is the Wilson score interval for proportions, with the exact
+binomial bound for zero-failure counts.
+
+### 9b. Harness-contract tests
+
+The scorer's handling of the following is exercised by a separate synthetic
+**harness-contract test set**, frozen in the manifest contract:
+
+- malformed payloads;
+- `INCOMPLETE` and `UNTRUSTED` observations;
+- `NOT_RUN`;
+- zero denominators;
+- operational failures.
+
+These tests are **not** detection cases, do not count toward the 120, and are
+not labelled.
 
 ## 10. Sequence and authorizations
 
 Each step needs its own explicit owner authorization.
 
-1. **This charter.** Documentation only; reviewed and merged.
-2. **Pre-authoring artifacts.** The fixture author writes the rule-family
-   spec, the L2 declaration and L3 rubric v0. The owner approves them, and
-   their hashes are recorded.
-3. **Fixture authoring.** This includes fixture memories and cases, followed
-   by the owner's ambiguity rulings and sealed custody (§11).
-4. **Labelling.** Labellers A and B do L1a and L1b in separate passes, plus
-   L3. Then comes blinded adjudication, and the labels are sealed.
-5. **Harness pin.** The scorer writes the harness against the manifest schema
-   only. It is pinned by commit and SHA-256, and the §5 pin is recorded in a
-   **pre-scoring record**.
-6. **Unseal and scoring.** Two passes are run. A metadata-only **pilot results
-   record** follows.
-7. **Methodology report.** It records the gate outcomes, the methodology
-   corrections, and the proposed formal-evaluation design: at least 480 cases,
-   critical sizing under O-7, and consumer-corpus treatment. That report is
-   itself reviewed before any formal evaluation is chartered.
+1. **Implementation pin.** Record the §5 pin. The default is `bfdcfadd`.
+2. **Pre-authoring freeze.** The fixture author writes the §8 artifacts. The
+   owner approves them, and their hashes are recorded.
+3. **Case authoring and freeze.** The cases are written against the frozen
+   spec and memories. The owner rules on ambiguities. The cases are sealed
+   with opaque identifiers (§11).
+4. **Labelling and label freeze.** The isolated L1a, L1b and L3 passes run,
+   then per-dimension adjudication. The labels are sealed in a separate
+   archive.
+5. **Harness freeze.** The scorer writes the harness against the manifest
+   contract, passes the harness-contract tests, and pins it by commit and
+   SHA-256 in a **pre-scoring record**.
+6. **Unseal and score.** Two fresh executions are run, followed by a
+   metadata-only **pilot results record**.
+7. **Methodology report.** It records:
+   - the gate outcomes;
+   - methodology corrections;
+   - the proposed formal-evaluation design: at least 480 cases, critical
+     sizing under O-7, and consumer-corpus treatment.
 
-A harness correction made after unsealing that changes any scored result is
-a methodology finding. Re-runs on revealed cases are diagnostic only.
+   It is reviewed before any formal evaluation is chartered.
+
+A post-unsealing harness correction that changes any scored result is a
+methodology finding. Re-runs on revealed cases are diagnostic only.
 
 ## 11. Custody and evidence artifacts
 
@@ -315,29 +451,41 @@ output, and the scorer never sees labels before the harness is pinned.
 **Artifacts:**
 
 1. **This charter** (public).
-2. **Freeze record** (public, metadata only). It contains:
-   - the spec, declaration, rubric and memory SHA-256 values;
+2. **Pin record** (public), from §10 step 1: the §5 commit, wheel,
+   `pip freeze`, CPython and OS.
+3. **Freeze record** (public, metadata only). It contains:
+   - the SHA-256 values of the spec, memories, declaration, rubric and
+     manifest contract;
    - the case and label archive hashes;
    - counts per stratum and per family;
    - the ambiguity rulings;
    - the isolation statements;
    - the chronology.
-3. **Harness PR** (public), pinned by commit and SHA-256.
-4. **Pre-scoring record** (public), with the §5 pin.
-5. **Pilot results record** (public, metadata only). It contains:
+4. **Harness PR** (public), pinned by commit and SHA-256, with
+   harness-contract test results.
+5. **Pre-scoring record** (public), restating the pin and the harness pin.
+6. **Pilot results record** (public, metadata only). It contains:
    - the gate outcomes P1–P10;
-   - κ values and disagreement counts;
-   - ambiguity rates;
+   - raw κ values, label distributions and disagreement counts per label,
+     dimension and stratum;
+   - ambiguity rates for L1a and L1b separately;
    - observation-class counts;
-   - every metric, labelled *methodology exercise output, not a reliability
-     result*;
+   - both canonical summary SHA-256 values;
+   - every applicable metric, labelled *methodology exercise output, not a
+     reliability result*, with enforcement metrics given **per evidence
+     stream** (§5a);
+   - every undefined or inapplicable result, with its reason (§9a);
    - one row for every false block, missed block and unauthorized allowance,
      by opaque `case_id`, giving stratum, family and surface.
 
    No case source, rule text beyond the public spec, or rationale is
    published.
-6. **Private evidence** (owner custody, outside the repository): per-case
-   JSONL, raw labels, adjudication records and raw summaries.
+7. **Private evidence** (owner custody, outside the repository). It holds:
+   - both fresh-execution raw-observation sets, with execution provenance;
+   - per-case JSONL;
+   - raw labels for every pass;
+   - adjudication records;
+   - raw summaries.
 
 ## 12. Disclosures and limits
 
@@ -370,8 +518,10 @@ output, and the scorer never sees labels before the harness is pinned.
   and the #879 migration.
 - Any reliability, eligibility, enforcement or production claim from pilot
   results.
-- Access to the private #879 evidence archive, the r2 commit `853c9b03`, held-out
-  corpora or OA-DE-0 by any role other than the orchestrator.
+- Access to the private #879 evidence archive or the r2 commit `853c9b03`
+  by any role other than the orchestrator.
+- Access to held-out corpora or OA-DE-0 by **any** role, including the
+  orchestrator.
 
 ## 14. Owner rulings (proposed; accepted on merge)
 
@@ -379,11 +529,26 @@ output, and the scorer never sees labels before the harness is pinned.
 |---|---|---|
 | S1 | The pilot is synthetic only. Consumer-corpus measurement is deferred to the formal evaluation | §4, §13 |
 | S2 | The pilot has 120 cases, 20 per stratum, with an intended 10 positive and 10 negative per stratum | §4 |
-| S3 | Pilot method-health floors: `AMBIGUOUS` ≤ 15% per stratum, and κ ≥ 0.40 per label and stratum. These are pilot-only and do not alter any ADR-035 threshold | §9 |
-| S4 | L2 comes from a written simulated authority declaration that the owner approves before authoring | §6, §8 |
+| S3 | Pilot method-health floors: `AMBIGUOUS` ≤ 15% per stratum, separately for L1a and L1b; raw-label κ ≥ 0.40 with `AMBIGUOUS` as a category; L3 over unique rules; undefined κ is an explicit finding. These are pilot-only and do not alter any ADR-035 threshold | §6, §9 |
+| S4 | L2 comes from a written simulated authority declaration that the owner approves before authoring. It is reported only in the simulated-policy stream, never as effective authority or observed enforcement | §5a, §6, §8 |
 | S5 | Matcher metrics are computed against the unchanged thresholds but carry no pass/fail and support no claim | §1, §3 |
-| S6 | Every barred session, including the ADR-035 drafting session, is excluded from every role except orchestrator | §7 |
+| S6 | Every barred session, including the ADR-035 drafting session, is excluded from every role except orchestrator. Prior exposure is not cured by opening a new conversation. Inherited project context is excluded | §7 |
+| S7 | The evaluated implementation is pinned before pre-authoring. The default is `bfdcfadd`, and any change needs documented owner approval | §5, §10 |
 
 ## 15. Review history
 
 - **Draft (2026-12-18).** Submitted for review.
+- **First review (2026-12-18): REVISE, limited to R1–R6.** The methodology,
+  pilot size, synthetic-only scope and CLI-level scope were approved in
+  principle.
+  - R1: separate observed-baseline and simulated-policy streams (§5a).
+  - R2: agreement and ambiguity refinements (§6 rule 4, P5, P6).
+  - R3: implementation pin before pre-authoring, with memories and the
+    manifest contract frozen before authoring; §5, §8, §10 and P2 aligned.
+  - R4: context-isolated L1a and L1b passes, allowlists, inherited-context
+    restrictions, per-dimension adjudication, and a held-out and OA-DE-0 ban
+    for all roles (§7, §13).
+  - R5: frozen coverage matrix, undefined-value handling and harness-contract
+    tests (§8, §9a, §9b, P3, P9).
+  - R6: CLI observations distinguished from host dispositions; two fresh
+    executions with a normalization contract (§5, P8, P10).
