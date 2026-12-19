@@ -14,8 +14,8 @@ This is recorded on PR #881.
 corrections in §14b, raised at the step 2 pre-authoring review, accepted by
 owner decision on 2026-12-19.
 
-**Erratum 2 (2026-12-19, proposed):** the replacement owner custody key in
-§14c. Not yet accepted.
+**Erratum 2 (2026-12-19, ACCEPTED):** the replacement owner custody key in
+§14c, accepted by owner decision on 2026-12-19.
 
 Acceptance freezes the pilot methodology and authorizes nothing else. Every
 §10 step still needs its own explicit owner authorization, starting with the
@@ -627,7 +627,7 @@ carriers, critical seeding).
   not before the harness freeze. §11's reference to "the public spec" is read
   subject to this erratum.
 
-## 14c. Erratum 2 (proposed 2026-12-19)
+## 14c. Erratum 2 (accepted 2026-12-19)
 
 *Raised during the §10 step 2 owner custody verification. It changes Stage 1
 custody only. It does not amend ADR-034, ADR-035 or the M4 charter; it does
@@ -701,4 +701,5 @@ replacement key unless a later erratum says otherwise.
 - **Step 2 custody recovery (2026-12-19).** The owner could not decrypt the
   sealed archive because the original key was temporarily unavailable. The
   reviewer approved a replacement-key recovery plan, which requires Erratum 2
-  (§14c) to be accepted before re-encryption.
+  (§14c) to be accepted before re-encryption. Theo Valmis accepted Erratum 2
+  on 2026-12-19.
