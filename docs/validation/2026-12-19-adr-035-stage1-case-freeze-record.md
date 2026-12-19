@@ -119,7 +119,7 @@ It is encrypted to the Erratum 2 owner key, to the encryption subkey `F193B27585
 
 The pre-correction candidate commitments (manifest `56acc0fe…`, `FILES.sha256` `4fff6ba5…`) are **superseded**. They are not the case-archive commitments.
 
-**Owner verification:** pending. The owner carries out these steps in order:
+**Owner verification:** **VERIFIED** by the owner at `2026-12-19T22:46:27Z` on a local machine (Windows 11, Git Bash MINGW64). All six steps passed. The steps were:
 
 1. Verify the ciphertext SHA-256.
 2. Decrypt it with the Erratum 2 key.
