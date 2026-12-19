@@ -10,6 +10,10 @@ accepted the reviewer-approved revision 2 (head `cd8e23d8`) together with:
 
 This is recorded on PR #881.
 
+**Erratum 1 (2026-12-19, proposed):** the invocation and controlled-disclosure
+corrections in §14b, raised at the step 2 pre-authoring review. Not yet
+accepted.
+
 Acceptance freezes the pilot methodology and authorizes nothing else. Every
 §10 step still needs its own explicit owner authorization, starting with the
 implementation pin.
@@ -177,9 +181,11 @@ in `mneme/integrations/claude_code/hook.py`:
 
 | Surface tag | Invocation |
 |---|---|
-| PreToolUse / class-A shell preflight | `mneme check --memory <fixture memory> --input <supplied introduced text> --query "edit to <rel>" --target-path <rel> --mode strict --json` |
+| PreToolUse / class-A shell preflight | `mneme check --memory <fixture memory> --input <supplied introduced text> --query "edit to <rel>" --target-path <rel> --top 3 --mode strict --json` |
 | Stop session delta | The same invocation, on supplied session-introduced lines (ADR-021 §2) |
-| Numeric whole-file audit | `mneme check --memory <fixture memory> --source-file <path> --mode strict --json` |
+| Numeric whole-file audit | `mneme check --memory <fixture memory> --source-file <path> --query "edit to <rel>" --top 3 --mode strict --json`, where `<rel>` is the audited file's run-root-relative path. No `--target-path` (the pinned CLI rejects it with `--source-file`) |
+
+*Amended by Erratum 1 (§14b E1-a, E1-b).*
 
 **What the pilot exercises.** PreToolUse and Stop do more than invoke the
 matcher. The pilot exercises only the rows marked *exercised* below:
@@ -581,6 +587,42 @@ review (§10, step 5). Each must be shown to be met before its step proceeds.
   may be correlated, so the intervals are never read as population-level
   assurance.
 
+## 14b. Erratum 1 (proposed 2026-12-19)
+
+*Raised at the §10 step 2 pre-authoring review. It corrects the pilot
+procedure only. It does not amend ADR-034 or ADR-035, change the pin, the
+120-case budget, any gate or any threshold, or authorize any §10 step.*
+
+**E1-a. Numeric audit invocation.** At the pin, `mneme check` requires
+`--query`, and `--source-file` cannot be combined with `--input` or
+`--target-path`. The original §5 numeric row omitted `--query`, so every
+numeric case would have been refused by argument parsing. The row now passes
+`--query "edit to <rel>"` and omits `--target-path`. A refusal caused by the
+superseded row is a procedural defect, never experimental evidence. This does
+not widen G1's scope or authorize any G2 enforcement claim.
+
+**E1-b. Explicit retrieval size.** Every invocation passes `--top 3`. This
+equals the pinned default (`DEFAULT_MAX_DECISIONS = 3`), so observed
+behaviour does not change. It is stated so that the frozen invocation does not
+depend on a default.
+
+**E1-c. Controlled disclosure of the rule-family specification.** The
+specification contains author-only planning data (intended classes, family
+carriers, critical seeding).
+
+- Until the label freeze it reaches no labeller or adjudicator. Until the
+  harness freeze it reaches no scorer.
+- Before the harness freeze, the scorer works only from the manifest
+  contract, the frozen input interfaces and schemas (rule-to-memory mapping,
+  L2 declaration) and synthetic harness-contract substitutes containing no
+  pilot rules, cases or labels (§14a C3). The real frozen inputs are released
+  with the cases and labels after the harness pin, as recorded in the
+  pre-scoring record.
+- The public freeze record carries hashes and permitted metadata only. The
+  specification's text is published only with explicit owner approval, and
+  not before the harness freeze. §11's reference to "the public spec" is read
+  subject to this erratum.
+
 ## 15. Review history
 
 - **Draft (2026-12-18).** Submitted for review.
@@ -603,3 +645,8 @@ review (§10, step 5). Each must be shown to be met before its step proceeds.
   freeze and harness review (§14a).
 - **Owner acceptance (2026-12-18).** S1–S7, P1–P10 and C1–C3 were accepted.
   No §10 step is authorized by this acceptance.
+- **Step 2 pre-authoring review (2026-12-19): REVISE, freeze on hold.** The
+  review found blockers B1–B8 in the v0 pre-authoring artifacts. B1 (numeric
+  invocation) and the disclosure ruling on open question OQ-13 need charter
+  corrections, proposed as Erratum 1 (§14b). The other blockers are artifact
+  corrections and do not change this charter.
