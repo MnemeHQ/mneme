@@ -1,6 +1,6 @@
 # ADR-035 / Stage 1: step 4 label-freeze record
 
-**Status:** **DRAFT, awaiting owner custody verification and approval.** The label-archive ciphertext commitment below is published in this draft **before** the owner verifies it (charter §11, Erratum 2).
+**Status:** **Custody VERIFIED by the owner; awaiting owner approval.** The label-archive ciphertext commitment below was published before the owner verified it (charter §11, Erratum 2).
 
 | Item | Reference |
 |---|---|
@@ -215,7 +215,7 @@ The archive is encrypted from a public-key-only keyring to the Erratum 2 encrypt
 | Deterministic label tar | `4c19602bf55670384492f6af791b4ad5b29dd1a687cb21707e7ff2e96970213f` |
 | **Encrypted label archive (`.tar.gpg`)** | **`be60525f6c236503e65d4c29ca0dc4a5798750ee4b30121237a54038295eceed`** |
 
-**Owner verification:** **PENDING.** It runs the same six steps as at step 3:
+**Owner verification:** **VERIFIED** by the owner at `2026-12-20T02:11:30Z` on a local machine (Windows 11, Git Bash MINGW64, GnuPG 2.4.5). All six steps passed, run after the ciphertext commitment above was published:
 
 1. ciphertext hash;
 2. decryption with the Erratum 2 key;
@@ -223,6 +223,8 @@ The archive is encrypted from a public-key-only keyring to the Erratum 2 encrypt
 4. `FILES.sha256`;
 5. all listed files and the exact count of 202;
 6. UTC timestamp and environment.
+
+Verification record SHA-256: `88df00036141d13eb7943532edba4002b925c616f20bd54d7c1f3b7d4f3de978`.
 
 ## Chronology (UTC, 2026-12-20)
 
@@ -239,7 +241,8 @@ The archive is encrypted from a public-key-only keyring to the Erratum 2 encrypt
 | 01:57:45 | Adjudication authorized by the owner; adjudication packets built; leak check PASS |
 | 01:57:47–01:58:57 | Two adjudication sessions |
 | 01:59:00 | Final labels assembled and validated |
-| 02:00:01 | Label archive sealed and encrypted |
+| 02:00:01 | Label archive sealed and encrypted; ciphertext commitment published in the draft record |
+| 02:11:30 | Owner custody verification: all six steps PASS |
 
 ## Disclosures
 
