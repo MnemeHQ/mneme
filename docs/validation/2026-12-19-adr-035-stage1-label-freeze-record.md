@@ -1,6 +1,10 @@
 # ADR-035 / Stage 1: step 4 label-freeze record
 
-**Status:** **Custody VERIFIED by the owner; awaiting owner approval.** The label-archive ciphertext commitment below was published before the owner verified it (charter §11, Erratum 2).
+**Status:** **FROZEN**. The owner, Theo Valmis, verified custody and approved this record.
+
+**Label-freeze timestamp (owner approval):** `2026-12-20T02:15:35Z`
+
+The label-archive ciphertext commitment below was published before the owner verified it (charter §11, Erratum 2).
 
 | Item | Reference |
 |---|---|
@@ -243,6 +247,7 @@ Verification record SHA-256: `88df00036141d13eb7943532edba4002b925c616f20bd54d7c
 | 01:59:00 | Final labels assembled and validated |
 | 02:00:01 | Label archive sealed and encrypted; ciphertext commitment published in the draft record |
 | 02:11:30 | Owner custody verification: all six steps PASS |
+| 02:15:35 | Owner approved this record; labels FROZEN |
 
 ## Disclosures
 
@@ -273,5 +278,5 @@ The label archive is released to the scorer only after the harness freeze, as re
 
 ## Authorization boundary
 
-Step 4 is complete when the owner has verified the label-archive ciphertext and approved this record. **Step 5 remains unauthorized.**
+Step 4 is complete: the owner verified the label-archive ciphertext and approved this record at `2026-12-20T02:15:35Z`. **Step 5 remains unauthorized.**
 
