@@ -1,5 +1,25 @@
 # Changelog
 
+## v0.12.1 — 2026-12-21
+
+**Temporary mitigation: multi-word "no X" constraints no longer block (#890).**
+A "no X" constraint matches on any single significant word of X, so strict
+mode blocked benign files (#879, still open). Release notes:
+`docs/releases/v0.12.1.md`.
+
+- **Behavior change.** In `mneme check`, a match from a "no X" constraint with
+  two or more significant words is reported as an advisory and does not block.
+  **Genuine violations of these constraints stop blocking too.** Single-word
+  constraints, typed rules and anti-patterns are unchanged.
+- **Opt-out.** `MNEME_INTERIM_879=off` keeps the 0.12.0 blocking behavior.
+- **Expiry.** The exception (ADR-035-IE-879) applies through 2027-02-28 UTC.
+  Installed versions go back to blocking from 2027-03-01 without an upgrade.
+- **JSON.** `mneme.check/v1` gains an optional `advisories` list. A `PASS`
+  verdict with advisories is a reported match, not "nothing matched". Output
+  without an advisory is unchanged.
+- **Visibility.** The command line and the Claude Code hooks show advisories.
+  Other integrations may not display them in this release.
+
 ## v0.12.0 — 2026-12-17
 
 **Corrective release for a false-PASS enforcement defect, plus unreleased

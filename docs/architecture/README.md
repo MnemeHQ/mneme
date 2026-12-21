@@ -168,8 +168,14 @@ and future architecture contracts.
   is **accepted as an architectural design contract only**. It is the target
   design for keeping blocking authority separate from detection evidence,
   through an opt-in `mneme.check/v2`. Nothing is implemented:
-  - strict mode still blocks on any trusted `WARN` or `FAIL`;
-  - `mneme.check/v1` is unchanged;
+  - strict mode still blocks on any trusted `WARN` or `FAIL` that
+    `mneme check` reports as a violation;
+  - under the owner-approved interim exception ADR-035-IE-879 (#890, shipped
+    in `mneme-hq==0.12.1`), `mneme check` reports a multi-term `"no X"`
+    constraint match as a non-blocking advisory through 2027-02-28 UTC. The
+    exception expires at runtime, and `MNEME_INTERIM_879=off` disables it;
+  - `mneme.check/v1` gains only the optional `advisories` list from that
+    exception;
   - #879 stays open;
   - each implementation stage needs separate authorization.
 
