@@ -118,6 +118,7 @@ GATE_CORE_PATHS: tuple[str, ...] = (
     "tests/test_memory_store_decisions.py",
     "tests/test_check_modes.py",
     "tests/test_check_json.py",
+    "tests/test_interim_879.py",
     "tests/test_numeric_upper_bound_g1.py",
     "tests/test_numeric_upper_bound_g2_prewrite.py",
     "tests/test_numeric_call_scope_resolution.py",
