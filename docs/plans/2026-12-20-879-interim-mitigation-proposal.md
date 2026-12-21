@@ -1,6 +1,9 @@
 # #879 interim mitigation: multi-term "no X" constraints become advisory in strict mode
 
-- **Status:** Proposed. Not approved. No code change is authorized by this document.
+- **Status:** Approved and implemented on PR #890. Sol: APPROVE WITH CONDITIONS
+  (2026-12-20); the owner approved the exception on 2026-12-20 with expiry 2027-02-28
+  ("yes approve with 2027-02-28 expiry"). Section 7 maps each of Sol's conditions to
+  where it is met. Merge, tag and release each still need separate owner approval.
 - **Date:** 2026-12-20
 - **Issue:** MnemeHQ/mneme#879 (P0). Parent: #150.
 - **Governance:** requires the owner exception recorded in
@@ -75,8 +78,14 @@ that: `_payload_inconsistency` explicitly permits unknown extra keys within v1.
 from any other rule still produces FAIL and exit 2. No new match, term or rule is
 introduced.
 
-**What it can cost:** true violations of multi-term prose constraints stop blocking in
-strict mode. They are still reported, as advisories, on stderr and in JSON.
+**What it costs (authority trade-off):** genuine violations of multi-term prose
+constraints also stop blocking in strict mode, on every CLI surface that consumes
+`mneme check` (Claude Code PreToolUse and Stop, CI gates, the other shipped
+integrations). The exception cannot tell them from false positives. This is a temporary
+enforcement exception, not a matcher fix and not a revision of any consumer's canonical
+decisions: nothing that matches changes, and no decision is rewritten. Every removed
+block is still reported as an advisory, in JSON and through the hook's existing
+non-blocking feedback paths (section 5).
 
 **Bound on that cost, from public material only:**
 
@@ -85,12 +94,13 @@ strict mode. They are still reported, as advisories, on stderr and in JSON.
 | Mneme Core canonical memory (`.mneme/project_memory.json`, 2,061 files measured in #879) | 0 | None. The Core trusted CI gate's behaviour is unchanged. |
 | `examples/project_memory.json` | 2 (`no external database`, `no learned weights`), plus migrated `"No ..."` anti-pattern contents | These become advisory at the CLI. `check_prompt`-level tests are unaffected. |
 | CI1 contract fixture (`tests/fixtures/ci1_contract/warn_verdict/v1`) | 0. Its WARN case is `no postgres` (single-term) | Unchanged; the golden payloads stay byte-identical. |
-| Consumer repository measured in #879 (not named) | 7 | 321 of 1,237 files (25.9%) currently WARN under hook-shaped queries. This is the upper bound on blocks removed in that corpus. None of the 321 has been classified, so the true-violation share among them is unknown. |
+| Consumer repository measured in #879 (not named) | 7 | 362 hits in 321 of 1,237 files (25.9%) currently WARN under hook-shaped queries. All of them stop blocking; this is the upper bound on blocks removed in that corpus. A stratified sample of 109 of the 362 hits was reviewed on #879: 0 genuine, 107 false positive, 2 ambiguous (95% upper bound on the genuine rate about 6%). The remaining 253 hits are unclassified. |
 
-No public, labelled data measures the recall loss. The honest statement is: the
-exception removes at most the blocks that come from multi-term constraints, the
-measured instance of that population is dominated by an any-word matcher already shown
-to fire on words such as `was`, and every removed block remains visible as an advisory.
+No public, labelled data measures the recall loss over the whole population. The
+honest statement is: the exception removes every block that comes from a multi-term
+constraint; in the one measured corpus the reviewed sample found no genuine violation,
+but the unclassified remainder could still contain some; and every removed block
+remains visible as an advisory.
 
 **Scope of the surface:** the change affects every `mneme check` caller in strict mode,
 not only the Stop hook. That is intentional: the hook verifies that the payload verdict
@@ -129,9 +139,9 @@ of that position, limited to the interim period.
 
 | File | Change |
 |---|---|
-| `mneme/interim_exceptions.py` (new) | `INTERIM_879_ID = "ADR-035-IE-879"`, `INTERIM_879_EXPIRES = date(...)`, `is_multi_term_constraint(v) -> bool` (the section 1 predicate, reusing `enforcer._rule_terms`), and `apply_interim_879(result) -> tuple[EnforcementResult, list[Violation]]`, which returns a new result with re-derived verdict plus the advisories. Reads the opt-out environment variable. |
-| `mneme/cli.py` | `_cmd_check` calls `apply_interim_879` once, after the final `check_prompt` call and before output. `_check_payload` adds `advisories` **only when non-empty**. Human output prints one line per advisory. |
-| `mneme/integrations/claude_code/hook.py` | Prints each advisory from a trusted payload to stderr as a non-blocking note. No change to `_BLOCKING_VERDICTS` or `_payload_inconsistency`. |
+| `mneme/interim_exceptions.py` (new) | `INTERIM_879_ID = "ADR-035-IE-879"`, `INTERIM_879_EXPIRES = date(2027, 2, 28)`, `interim_879_active()` (runtime expiry on the UTC date, injectable clock, opt-out variable), `is_multi_term_constraint(v) -> bool` (the section 1 predicate, reusing `enforcer._rule_terms`), and `apply_interim_879(result) -> tuple[EnforcementResult, list[Violation]]`, which returns a copy with re-derived verdict plus the advisories. |
+| `mneme/cli.py` | `_cmd_check` calls `apply_interim_879` once, after the final `check_prompt` call and before output. `_check_payload` adds `advisories` **only when non-empty**. Human output prints an `ADVISORY` block per match and names the advisories in the result line. |
+| `mneme/integrations/claude_code/hook.py` | Renders advisories from a trusted payload through the existing non-blocking paths only (section 5, Observability). `format_reason` lists them in block and defer reasons. No change to `_BLOCKING_VERDICTS`, `_payload_inconsistency`, availability or numeric handling. A hook evidence record gains `checker.advisories` (a count) only when one is present. |
 | `CHANGELOG` / `docs/releases/v0.12.1.md` | Describe the exception, its ID, expiry and opt-out. |
 
 ### `mneme.check/v1` JSON impact (backward compatible)
@@ -148,10 +158,25 @@ of that position, limited to the interim period.
 
 ### Observability
 
-Every downgrade is visible: stderr (human output and hook notes) reads
-`ADVISORY under interim exception ADR-035-IE-879 (expires <date>): "no X" constraint
-'<rule>' matched '<trigger>'; downgraded from WARN, not blocking.`
-JSON consumers get the `advisories` record above.
+Every downgrade is visible, and only through existing channels; no new continuation
+mechanism is added.
+
+- **JSON:** the `advisories` record above, including
+  `"interim_exception_expires": "2027-02-28"`.
+- **Human CLI output (stdout):** `ADVISORY [<id>] constraint "<rule>" -- trigger:
+  <trigger>`, the decision text, then `ADVISORY under interim exception ADR-035-IE-879
+  (expires 2027-02-28): ... downgraded from WARN, not blocking. This is a reported
+  match, not a pass.` The result line reads `Result: PASS (N advisory match(es) under
+  interim exception ADR-035-IE-879; not blocking)`.
+- **Claude Code PreToolUse:** stderr from an exit-0 hook is invisible to the agent, so
+  on a proceeding event the advisory is added to the existing single
+  `additionalContext` proceed object (ADR-033 C2b). The Bash preflight writes the same
+  object. On a block (stderr, exit 2) or a warn-mode defer, it is part of the reason.
+- **Claude Code Stop:** with no blocking offender, the advisory goes out through the
+  existing `_emit_stop_note` path, inside the #870 continuation budget: never a
+  continuation on `stop_hook_active`, on a repeat or with the budget exhausted, and
+  `systemMessage` instead. It shares the one note with unevaluated-change notes. On a
+  block, it is listed in the block reason.
 
 ### Tests to add
 
@@ -175,8 +200,17 @@ JSON consumers get the `advisories` record above.
 8. **Hook end to end.** Stop gate with test 1's file does not block and prints the
    advisory note; with test 2's file it blocks.
 9. **Opt-out.** With `MNEME_INTERIM_879=off`, test 1 returns WARN, exit 1, no advisories.
-10. **Expiry guard.** A test that fails once `date.today() > INTERIM_879_EXPIRES`,
-    forcing an explicit owner renewal or removal rather than silent persistence.
+10. **Runtime expiry.** With an injected clock: in force on 2026-12-20 and on
+    2027-02-28, legacy blocking on 2027-03-01 and later, in the CLI and through both
+    hooks. A test that only failed after the date could not protect installed
+    versions, so the expiry is a runtime check (Sol condition 1).
+11. **Incomplete evaluation.** A multi-term WARN next to an unevaluated numeric rule
+    still exits 2 with `evaluation_complete: false` at the CLI; at the hook the result
+    fails open visibly with the advisory instead of the former M-a block, and a
+    literal violation in the same situation still blocks.
+12. **Hook channels.** PreToolUse (edit, warn-mode defer, Bash preflight) and Stop
+    (`additionalContext` on first note, `systemMessage` on `stop_hook_active` and on a
+    repeat, advisories in a block reason).
 
 ### Release path
 
@@ -196,3 +230,14 @@ runs only on Theo's explicit go-ahead.
   text, typed rules, the #870 continuation budget, or the ADR-035 Stage 1 pilot.
 - No migration or rewrite of any consumer's canonical memory.
 - This document does not implement, release or merge anything.
+
+## 7. Sol's conditions (review of 2026-12-20) and where each is met
+
+| # | Condition | Where it is met |
+|---|---|---|
+| 1 | Enforce expiry at runtime; test the boundary and the opt-out | `interim_879_active()` checks the UTC date on every run; legacy blocking resumes from 2027-03-01 with no release. `MNEME_INTERIM_879=off` restores it early. Tests: `tests/test_interim_879.py` (boundary, opt-out values, CLI) and `tests/integrations/claude_code/test_interim_879_hook.py` (both hooks). |
+| 2 | Advisories genuinely visible; existing non-blocking feedback only; #870 budget kept | Section 5, Observability. PreToolUse uses the existing `additionalContext` proceed object; Stop uses `_emit_stop_note` and its budget. No new continuation mechanism. |
+| 3 | Preserve enforcement invariants; test mixed, incomplete, both modes, PreToolUse, Stop, `stop_hook_active` | Invariants in the exception note; tests 2, 4, 11 and 12 above; availability and numeric code paths unchanged. |
+| 4 | State the authority trade-off; correct the corpus statement | Section 2 ("What it costs") and the corpus table; exception note sections "What this exception is, and what it is not", "The authority trade-off" and "Corpus bound". |
+| 5 | Evaluation integrity | Section 6 and the exception note's "Evaluation integrity": the pilot, evidence, benchmark and protection reports are untouched; an advisory is never presented as "no match" (JSON key, human text, hook text, evidence count). |
+| 6 | Owner and release gates | Owner approval recorded in the exception note. Merge, tag and publication are separate approvals. #879 stays open. |

@@ -88,6 +88,12 @@ from mneme.enforcer import (
     check_prompt,
     generate_protection_report,
 )
+from mneme.interim_exceptions import (
+    INTERIM_879_EXPIRES,
+    INTERIM_879_ID,
+    advisory_note,
+    apply_interim_879,
+)
 from mneme.memory_store import MemoryStore
 
 if TYPE_CHECKING:
@@ -378,6 +384,7 @@ def _check_payload(
     result: EnforcementResult,
     freshness: list[FreshnessIssue],
     mode: str,
+    advisories: list | None = None,
 ) -> dict:
     """Build the ``--json`` verdict payload.
 
@@ -393,6 +400,10 @@ def _check_payload(
     record on each applied ``FORBID_NUMERIC_ABOVE`` trace, the numeric
     violation details, and a top-level ``subject`` record. Payloads with no
     numeric rule stay byte-identical.
+
+    Interim exception ADR-035-IE-879 adds an optional top-level
+    ``advisories`` list, present only when a match was downgraded. Payloads
+    without one stay byte-identical.
     """
     payload: dict = {
         "schema": CHECK_JSON_SCHEMA,
@@ -409,6 +420,8 @@ def _check_payload(
             for i in freshness
         ],
     }
+    if advisories:
+        payload["advisories"] = [_advisory_record(v) for v in advisories]
     subject = result.subject
     if subject is not None and (
         subject.input_kind == INPUT_KIND_COMPLETE_SOURCE
@@ -460,6 +473,40 @@ def _violation_record(v) -> dict:
     if v.details is not None:
         record["numeric"] = v.details
     return record
+
+
+def _advisory_record(v) -> dict:
+    """A downgraded match: the violation record plus the exception binding.
+
+    ``severity`` keeps the original ``WARN`` so the record states what the
+    enforcer reported; ``downgraded_from_blocking`` states what changed.
+    """
+    record = _violation_record(v)
+    record.update({
+        "interim_exception": INTERIM_879_ID,
+        "interim_exception_expires": INTERIM_879_EXPIRES.isoformat(),
+        "downgraded_from_blocking": True,
+    })
+    return record
+
+
+def _print_advisories(advisories: list) -> None:
+    for v in advisories:
+        print(
+            f"ADVISORY [{v.decision_id}] {v.kind} \"{v.rule}\" -- trigger: {v.trigger}"
+        )
+        print(f"      {v.decision_text}")
+        print(f"      {advisory_note(v)}")
+    print()
+
+
+def _result_line(verdict: str, advisories: list) -> str:
+    if not advisories:
+        return f"Result: {verdict}"
+    return (
+        f"Result: {verdict} ({len(advisories)} advisory match(es) under "
+        f"interim exception {INTERIM_879_ID}; not blocking)"
+    )
 
 
 def _subject_record(subject: SourceSubject) -> dict:
@@ -790,6 +837,11 @@ def _cmd_check(args: argparse.Namespace) -> int:
                 f"path {subject.governed_path!r}"
             )
 
+    # ADR-035-IE-879: post-processing only, after the final check_prompt
+    # call. Covered multi-term "no X" WARNs become advisories; every other
+    # violation, the applicability trace and completeness are unchanged.
+    result, advisories = apply_interim_879(result)
+
     # DG1F-C1a: informational stderr-only side channel; never feed this
     # resolution to DecisionRetriever, check_prompt, stdout or JSON.
     preview_labels = getattr(args, "applicability_preview", None)
@@ -812,7 +864,7 @@ def _cmd_check(args: argparse.Namespace) -> int:
         # Machine-readable mode: the payload must be the only thing on stdout,
         # so the human-readable violation and freshness blocks are suppressed.
         diagnostics = _collect_adr_diagnostics(memory_path=args.memory, adr_dir=args.adr_dir)
-        print(json.dumps(_check_payload(result, diagnostics, args.mode)))
+        print(json.dumps(_check_payload(result, diagnostics, args.mode, advisories)))
         if not result.evaluation_complete:
             return 2
         return _EXIT_CODES_BY_MODE[args.mode][result.verdict]
@@ -844,6 +896,9 @@ def _cmd_check(args: argparse.Namespace) -> int:
                 selector = f" via {v.selector}" if v.selector else ""
                 print(f"      path: {v.input_path}{selector}")
         print()
+
+    if advisories:
+        _print_advisories(advisories)
 
     matcher_traces = [
         item for item in result.applicability if item.matcher_status is not None
@@ -898,11 +953,11 @@ def _cmd_check(args: argparse.Namespace) -> int:
     if not result.evaluation_complete:
         if result.has_numeric_rules and result.verdict == Severity.FAIL:
             # M-a: a proved violation stays visible next to incompleteness.
-            print("Result: FAIL (evaluation incomplete)")
+            print(_result_line("FAIL (evaluation incomplete)", advisories))
             return 2
-        print("Result: INCOMPLETE")
+        print(_result_line("INCOMPLETE", advisories))
         return 2
-    print(f"Result: {result.verdict.value}")
+    print(_result_line(result.verdict.value, advisories))
     return _EXIT_CODES_BY_MODE[args.mode][result.verdict]
 
 

@@ -778,8 +778,54 @@ def _is_stale_runtime(child_stderr: str) -> bool:
     )
 
 
+def _advisory_entries(payload: Dict[str, Any]) -> list:
+    """The payload's ADR-035-IE-879 advisories that can be rendered."""
+    raw = payload.get("advisories")
+    if not isinstance(raw, list):
+        return []
+    return [
+        a for a in raw
+        if isinstance(a, dict) and _nonempty_str(a.get("rule"))
+        and _nonempty_str(a.get("trigger"))
+    ]
+
+
+def format_advisories(payload: Dict[str, Any]) -> str:
+    """Render interim-exception advisories, or ``""`` when there are none.
+
+    An advisory is a reported match that does not block (ADR-035-IE-879). The
+    text says so explicitly, so it can never read as "nothing matched".
+    """
+    entries = _advisory_entries(payload)
+    if not entries:
+        return ""
+    first = entries[0]
+    exception = first.get("interim_exception") or "ADR-035-IE-879"
+    expires = first.get("interim_exception_expires") or "unknown"
+    lines = [
+        f"mneme: {len(entries)} ADVISORY match(es) under interim exception "
+        f"{exception} (expires {expires}). Multi-term \"no X\" constraint "
+        "matched; downgraded from WARN, not blocking. This is a reported "
+        "match, not a pass; review it."
+    ]
+    for a in entries:
+        lines.append(
+            f"  [{a.get('decision_id')}] ADVISORY \"{a.get('rule')}\" - "
+            f"trigger: {a.get('trigger')}"
+        )
+        if isinstance(a.get("decision_text"), str) and a["decision_text"]:
+            lines.append(f"      {a['decision_text']}")
+    return "\n".join(lines)
+
+
 def format_reason(payload: Dict[str, Any]) -> str:
-    """Render a payload's violations as human-readable enforcement feedback."""
+    """Render a payload's violations, then any advisories, as feedback."""
+    text = _format_violations(payload)
+    advisories = format_advisories(payload)
+    return f"{text}\n{advisories}" if advisories else text
+
+
+def _format_violations(payload: Dict[str, Any]) -> str:
     violations = payload.get("violations") or []
     if not violations:
         return f"mneme: {payload.get('verdict')} (no violations reported)"
@@ -1221,6 +1267,7 @@ def build_evidence_record(
             {"rule_id": v.get("rule_id"), "rule_type": v.get("rule_type")}
             for v in payload.get("violations") or []
         ]
+    checker = _checker_record(assessment, payload, subject)
     return {
         "schema": _EVIDENCE_SCHEMA,
         "surface": _EVIDENCE_SURFACE,
@@ -1233,20 +1280,33 @@ def build_evidence_record(
             "identifiers": dict(identifiers),
         },
         "carrier_sha256": routed.carrier_sha256,
-        "checker": {
-            "trusted": payload is not None,
-            "problem": assessment.problem if assessment is not None else "check not run",
-            "subject": subject,
-            # ADR-034 §7b.3: completeness is reported apart from relevance.
-            "evaluation_complete": (
-                payload.get("evaluation_complete", True) if payload is not None else None
-            ),
-        },
+        "checker": checker,
         "rules": rules,
         "violations": violations,
         "hook_outcome": hook_outcome,
         "disposition": {"mode": routed.mode or None, "cause": routed.cause or None},
     }
+
+
+def _checker_record(
+    assessment: Optional[VerdictAssessment],
+    payload: Optional[Dict[str, Any]],
+    subject: Optional[Dict[str, Any]],
+) -> Dict[str, Any]:
+    checker = {
+        "trusted": payload is not None,
+        "problem": assessment.problem if assessment is not None else "check not run",
+        "subject": subject,
+        # ADR-034 §7b.3: completeness is reported apart from relevance.
+        "evaluation_complete": (
+            payload.get("evaluation_complete", True) if payload is not None else None
+        ),
+    }
+    if payload is not None and _advisory_entries(payload):
+        # ADR-035-IE-879: a "no_violation" disposition with advisories is a
+        # reported, non-blocking match, never "nothing matched". Additive.
+        checker["advisories"] = len(_advisory_entries(payload))
+    return checker
 
 
 def _decided_numeric_rule(rule: Any, subject: Dict[str, Any], digest: str) -> bool:
@@ -1561,10 +1621,12 @@ def _run_check(
         else:
             print(format_applicability_reason(payload), file=stderr)
         if not mixed_violation_actionable(payload):
+            _proceed_with_advisories(payload, note, stdout)
             return caused("fail_open", 0)
         # M-a (ADR-034 §8): a trusted violation stays actionable even when
         # numeric rules are unevaluated on this delta.
     if verdict == "PASS":
+        _proceed_with_advisories(payload, note, stdout)
         return caused("no_violation", 0)
 
     reason = format_reason(payload)
@@ -1585,6 +1647,28 @@ def _run_check(
         print(reason, file=stderr)
         return caused(_verdict_cause(payload), 2)
     return caused("no_violation", 0)
+
+
+def _proceed_with_advisories(
+    payload: Dict[str, Any],
+    note: Optional[ProceedNote],
+    stdout: TextIO,
+) -> None:
+    """Make ADR-035-IE-879 advisories visible on an exit-0 PreToolUse.
+
+    Claude never sees stderr from an exit-0 hook, so the advisory rides the
+    existing single ``additionalContext`` object: appended to the proceed
+    note when the caller owns one (edit/write events), otherwise written
+    directly (the Bash preflight, which has no note). No new channel.
+    """
+    text = format_advisories(payload)
+    if not text:
+        return
+    if note is not None:
+        note.text = f"{note.text}\n{text}" if note.text else text
+        return
+    json.dump(_context_object("PreToolUse", text), stdout)
+    stdout.write("\n")
 
 
 # ── ADR-021: Bash pre-execution gate ─────────────────────────────────────────
@@ -1838,7 +1922,44 @@ def _evaluate_renamed(
 
     filtered = dict(payload_new)
     filtered["violations"] = changed
+    # Legacy rules never block across a move; neither do their advisories.
+    filtered.pop("advisories", None)
     return format_reason(filtered), incomplete_note
+
+
+def _stop_payload_outcome(
+    rel: str,
+    payload: Dict[str, Any],
+    stderr: TextIO,
+) -> tuple[Optional[str], list]:
+    """``(block reason or None, advisory blocks)`` for one trusted payload.
+
+    An incomplete evaluation reports its diagnostic and blocks only when a
+    trusted violation stays actionable (ADR-034 M-a). A non-offending
+    artifact contributes its ADR-035-IE-879 advisories instead; an
+    offender's reason already carries them via ``format_reason``.
+    """
+    actionable = True
+    if payload.get("evaluation_complete") is False:
+        print(format_applicability_reason(payload), file=stderr)
+        actionable = mixed_violation_actionable(payload)
+    if actionable and payload["verdict"] in _BLOCKING_VERDICTS:
+        return format_reason(payload), []
+    text = format_advisories(payload)
+    return None, ([f"[{rel}]\n{text}"] if text else [])
+
+
+def _stop_pass_message(notes: list, advisory_block: str) -> str:
+    """The one non-blocking Stop note: unevaluated changes, then advisories."""
+    messages = []
+    if notes:
+        messages.append(
+            "mneme session-delta gate completed with unevaluated "
+            "changes: " + " ".join(notes)
+        )
+    if advisory_block:
+        messages.append(advisory_block)
+    return "\n".join(messages)
 
 
 def stop_event(
@@ -1962,6 +2083,9 @@ def stop_event(
 
     untrusted = 0
     incomplete = 0
+    # ADR-035-IE-879: advisories of artifacts that are not offenders (an
+    # offender's block reason already carries its own via format_reason).
+    advisory_parts: list[str] = []
     for rel, body in candidates:
         proc = _invoke_check(memory, rel, str(root / rel), body, stderr=stderr)
         if proc is None:
@@ -1983,11 +2107,10 @@ def stop_event(
             continue
         if payload.get("evaluation_complete") is False:
             incomplete += 1
-            print(format_applicability_reason(payload), file=stderr)
-            if not mixed_violation_actionable(payload):
-                continue
-        if payload["verdict"] in _BLOCKING_VERDICTS:
-            offenders.append((rel, format_reason(payload)))
+        reason, advisories = _stop_payload_outcome(rel, payload, stderr)
+        if reason:
+            offenders.append((rel, reason))
+        advisory_parts.extend(advisories)
 
     # Exact-content moves are evaluated against BOTH paths: byte identity is
     # not policy identity (ADR-020). A violation only blocks when its typed
@@ -2026,16 +2149,13 @@ def stop_event(
         )
     for note in notes:
         print(f"mneme-hook: {note}", file=stderr)
+    advisory_block = "\n".join(advisory_parts)
 
     if not offenders:
-        if notes:
-            _emit_stop_note(
-                stdout,
-                "mneme session-delta gate completed with unevaluated "
-                "changes: " + " ".join(notes),
-                envelope,
-                root,
-            )
+        # One Stop note at most, through the #870 continuation budget.
+        message = _stop_pass_message(notes, advisory_block)
+        if message:
+            _emit_stop_note(stdout, message, envelope, root)
         return 0
 
     shown = offenders[:_MAX_BLOCKED_ARTIFACTS]
@@ -2048,6 +2168,8 @@ def stop_event(
         parts.append(reason)
     if len(offenders) > len(shown):
         parts.append(f"(+{len(offenders) - len(shown)} more)")
+    if advisory_block:
+        parts.append(advisory_block)
     reason_text = "\n".join(parts)
 
     if mode == "warn":
