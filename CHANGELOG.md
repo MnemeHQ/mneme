@@ -11,6 +11,10 @@ mode blocked benign files (#879, still open). Release notes:
   two or more significant words is reported as an advisory and does not block.
   **Genuine violations of these constraints stop blocking too.** Single-word
   constraints, typed rules and anti-patterns are unchanged.
+- **Multi-word dependency names are included.** `FORBID_DEPENDENCY: left-pad`
+  is imported as the constraint "no left-pad", so a match no longer blocks. A
+  one-word name such as `requests` still does. Use `FORBID_LITERAL` with the
+  exact import text to block a multi-word package.
 - **Opt-out.** `MNEME_INTERIM_879=off` keeps the 0.12.0 blocking behavior.
 - **Expiry.** The exception (ADR-035-IE-879) applies through 2027-02-28 UTC.
   Installed versions go back to blocking from 2027-03-01 without an upgrade.
