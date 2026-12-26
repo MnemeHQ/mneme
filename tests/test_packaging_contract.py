@@ -82,6 +82,13 @@ def test_runtime_version_matches_declared_version():
     )
 
 
+def test_manifest_prunes_tests_from_sdist():
+    # setuptools adds tests/test*.py to the sdist by default. This source-level
+    # check runs in CI, where there is no dist/ for the artifact check below.
+    lines = (PACKAGE_ROOT / "MANIFEST.in").read_text(encoding="utf-8").splitlines()
+    assert "prune tests" in [line.strip() for line in lines]
+
+
 # ── Layer 2: built-artifact contract ─────────────────────────────────────────
 #
 # Skipped unless a matching build is present under dist/ (release flow):
@@ -143,6 +150,14 @@ def test_sdist_pkg_info_declares_name_and_version():
         meta = _parse_metadata(extracted.read().decode("utf-8"))
     assert meta.get("Name") == PACKAGE_NAME, f"sdist Name = {meta.get('Name')!r}"
     assert meta.get("Version") == version, f"sdist Version = {meta.get('Version')!r}"
+
+
+def test_sdist_ships_no_test_files():
+    version = _declared_version()
+    sdist = _sole_artifact(f"mneme_hq-{version}.tar.gz")
+    with tarfile.open(sdist, "r:gz") as tf:
+        shipped = [n for n in tf.getnames() if n.split("/")[1:2] == ["tests"]]
+    assert not shipped, f"{sdist.name} ships test files: {shipped[:5]}"
 
 
 def test_wheel_entry_points_are_exactly_the_declared_console_scripts():
