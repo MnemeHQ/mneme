@@ -1,0 +1,2 @@
+# Keep the test suite out of the sdist; setuptools adds tests/test*.py by default.
+prune tests
