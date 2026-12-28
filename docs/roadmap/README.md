@@ -1,6 +1,6 @@
 # Mneme — Current Roadmap
 
-> **Current roadmap — October 2026.**
+> **Current roadmap — December 2026.** Status as of 2026-12-28; latest release `mneme-hq==0.12.1`.
 >
 > The original [April 2026 adoption and enhancement roadmap](./2026-04-24-adoption-and-enhancement-roadmap.md) is retained as historical context. It describes the path from an early working implementation to a usable developer tool. Mneme has moved beyond that stage: the core enforcement mechanism and several native agent integrations now ship. This file is the current operational roadmap.
 
@@ -13,6 +13,21 @@ The central question is no longer whether Mneme can implement architectural enfo
 The roadmap therefore prioritizes evidence, pilots, and interoperability over adding integrations for their own sake.
 
 ## NOW — prove the wedge
+
+### P0 — Resolve the `"no X"` false-blocking defect ([#879](https://github.com/MnemeHQ/mneme/issues/879))
+
+A multi-word `"no X"` constraint matches on any single significant word, so strict mode blocked benign files. Two replacement lexical matchers failed independent validation, and the investigation found an architectural cause: nothing records whether a finding is allowed to block. Accepted [ADR-035](../adr/ADR-035-enforcement-authority-and-evidence-classification.md) is the design contract for fixing that.
+
+**Shipped in 0.12.1, as a stop-gap.** Matches from multi-word constraints are advisory in `mneme check`. Genuine violations of those constraints stop blocking too. The [interim exception](../plans/2026-12-20-adr-035-interim-exception-879.md) applies through **2027-02-28 UTC**; from 2027-03-01 installed versions block again without an upgrade.
+
+| ADR-035 stage | Scope | Status |
+|---|---|---|
+| 0 | ADR review and owner rulings | Complete |
+| 1 | Evaluation protocol and pilot | Harness frozen 2026-12-20 ([record](../validation/2026-12-20-adr-035-stage1-pre-scoring-record.md)); no pilot results record on `main` |
+| 2–4 | Authority and identity contract, v2 representation, policy activation | Not authorized |
+| 5 | #879 corrective migration and live validation | Not authorized |
+
+#879 stays open. ADR-035, and building its representation, do not resolve it on their own.
 
 ### P0 — Design partners and real-repository pilots
 
@@ -63,26 +78,18 @@ A process or ADR-acknowledgment marker may be useful workflow evidence, but must
 
 **Exit evidence:** a repeatable trace showing permitted work succeeds, a documented-but-noncompliant change is caught at each *supported* control point, and a complete record of unevaluated or unsupported surfaces. Reuse the production governance trace (#282), DG1 tracker (#497) and separate CI1 enforcement-assurance tracker (#540). Do not claim universal mutation coverage or directly compare an external product without a reproduced baseline.
 
-#### Bounded Verification slice (P0, OSS; proposed, reconciled to v0.11.0)
+#### Bounded Verification slice (P0, OSS; four steps recorded)
 
-**Purpose:** Verify, rather than merely capture, the decision-linked evidence from pre-mutation enforcement and CI. Establish which claims the evidence supports under the existing four-layer validation programme, across both Enforcement checkpoints. Reuse ADR-029's six binding dimensions and D1/DG1 canonical decision-version and rule identity; this is **not** a new evidence subsystem, policy engine, or workstream. Pre-mutation and CI evaluate different subjects at different checkpoints and their verdicts must not be conflated.
+**Purpose:** Verify, rather than merely capture, the decision-linked evidence from pre-mutation enforcement and CI, using ADR-029's six binding dimensions and D1/DG1 decision-version and rule identity.
 
-**Baseline (done):** the read-only ADR-029 evidence completeness audit against v0.11.0 ([record](../validation/adr029-evidence-completeness-audit-2026-11-08.md), [#761](https://github.com/MnemeHQ/mneme/pull/761)) maps the CLI `mneme.check/v1` payload, the Claude Code hook evidence record and the CI trusted-gate report to ADR-029's six bindings. Its results set this slice's scope:
+**Recorded:** the [completeness audit](../validation/adr029-evidence-completeness-audit-2026-11-08.md), [Agent SDK and LangChain mapping](../validation/verification-agent-sdk-langchain-mapping-2026-11-09.md), [negative controls](../validation/verification-step2-negative-controls-2026-11-09.md), [frozen two-checkpoint fixture](../validation/verification-step3-e2e-fixture-2026-11-09.md) and [independent review](../validation/verification-step4-independent-review-2026-11-09.md). The review recommends **closing the slice with conditions**, which any citation of it must carry:
 
-- **Relevant enforcement observed** is reachable on one v0.11.0 path only: the pre-write hook, a `FORBID_NUMERIC_ABOVE` rule, a new-file `Write` and a pinned host (`relevant_enforcement_per_rule`). Every literal-rule observation, on every surface, is execution observed.
-- **Configuration is bound per rule** by the content-derived `rule_id` and `decision_version_id` (owner ruling 2026-11-08). A digest of the whole decision memory is not required, and its absence outside CI is a documented limitation, not a blocker. A version-specific claim must match the full `(decision_id, decision_version_id, rule_id)` identity, with `decision_id` taken from the `rule_id` prefix. A standalone relevance boolean never establishes it.
-- **The CI trusted gate does not run v0.11.0:** its evaluator is pinned to the CI1-approved build of `0b74d410`.
+1. Relevant enforcement observed is claimed only on the pre-write numeric-rule path, and only when the consumer compares the full identity tuple, subject digest and `mneme_version`. Literal-rule evidence stays at execution observed.
+2. CI checkpoint evidence comes from the pinned `0b74d410` evaluator, not from a release. `verify-report` does not re-check the report's memory or subject fields.
+3. Observations O-1 and O-3 remain open.
+4. Nothing here is a live-host, GitHub Actions or attestation claim.
 
-**Remaining scope (planning estimate: 2–3.5 engineering days):**
-
-1. **Residual mapping (0.5 day):** map the Agent SDK and LangChain gate traces, which the audit did not cover, to the same six bindings. Record missing or untrusted fields; do not infer their values.
-2. **Negative controls on v0.11.0 (0.5–1 day, no runtime change):** missing decision identity (section-less memory, `--adr-dir`), mismatched `decision_version_id` or `rule_id`, an `EXCLUDED` rule, `evaluation_complete: false`, and a stale subject digest on the hook numeric path. Each must stay at or below execution observed. Waiver evidence waits for DG1B2 semantics.
-3. **Frozen validation fixture (1–1.5 days):** one reviewed decision and typed rule; one supported proposed file mutation and one independent CI evaluation of the resulting revision. Test allow, deny with observed non-mutation, incomplete evaluation, missing decision/rule identity and stale subject or rule version. **State which evaluator build each checkpoint runs**; a CI checkpoint on the pinned `0b74d410` build is not v0.11.0 evidence. Record the distinct attempted-action digest and CI-evaluated revision, supported coverage, functional completion and negative space. A gate returning `deny` without proving non-mutation is not proof of prevention.
-4. **Independent review (0.5 day):** replay artifacts, check hashes and provenance, run existing test gates and document which of ADR-029's bindings are actually established.
-
-**Not in this slice:** literal-rule relevance. It needs the bindings literal rules lack today: control/provenance and subject in the CLI payload for literal-only checks, a per-rule allow record, and a literal applicability record on the hook. Enforcing the full-identity comparison inside `relevant_enforcement_per_rule`, and re-pinning the CI evaluator, are also out. Each is a runtime or CI change that needs its own reviewed charter.
-
-**Exit evidence:** a reproducible report showing which authoritative decision/rule revision governed each checkpoint, its exact evaluated subject, applicable rule, verified verdict and control outcome, plus explicit unproven bindings. Do not claim a unified enforcement event or end-to-end protection where the traces cannot establish it. Reuse CI1.4 in [#540](https://github.com/MnemeHQ/mneme/issues/540), the [#282](https://github.com/MnemeHQ/mneme/issues/282) governance trace and the custom-tool coverage assessment [#577](https://github.com/MnemeHQ/mneme/pull/577); do not duplicate their implementation. Decision governance (ADR-031) determines which decisions are authoritative; this slice only verifies and records what ran under them.
+**Not in this slice:** literal-rule relevance, enforcing the identity comparison inside `relevant_enforcement_per_rule`, and re-pinning the CI evaluator. Each needs its own reviewed charter.
 
 **Ownership and boundaries:** fully **public OSS Core**: evidence semantics, identity/provenance binding, completeness assessment and reproducible validation. Organization-wide evidence collection, cross-system reconciliation, retained fleet history and fleet analytics remain enterprise decision operations. No Core runtime, CLI, DecisionRetriever, ConflictDetector, frozen benchmark or enforcement-behavior changes are authorized by this roadmap entry. If the mapping exposes a missing runtime field or requires an API change, stop and seek a separate reviewed charter and Layer 1 freeze amendment as applicable.
 
@@ -112,11 +119,17 @@ See accepted [ADR-023](../adr/ADR-023-canonical-decision-index-and-runtime-proje
 
 ### P1 — DG1: Decision governance semantics (post-D1)
 
-DG1 is now partly implemented. DG1A, DG1C, DG1E, DG1D, DG1P and DG1B1 have landed: the governance contract is accepted, the effective-decision resolver matches v1 projection, canonical evidence identity is threaded through enforcement traces, snapshot-to-snapshot governance change is available, ADR `date` no longer carries precedence authority, and canonical decision applicability now resolves deterministically under `mneme.decision-index/v2`.
+**DG1-S, the semantic foundation, is closed** ([ADR-031 §11a](../adr/ADR-031-decision-governance-semantics.md), [closeout evidence #838](https://github.com/MnemeHQ/mneme/pull/838)). DG1 and DG1G stay open ([#497](https://github.com/MnemeHQ/mneme/issues/497)).
 
-The governing architecture remains accepted [ADR-031](../adr/ADR-031-decision-governance-semantics.md). Decision applicability (DG1B1) landed under its [merged charter](../plans/2026-10-08-dg1b1-decision-applicability-charter.md) and [Layer 1 freeze amendment](../architecture/layer1-freeze-e73ff7d.md): optional exact project-local `required_labels` persist under `mneme.decision-index/v2`, an explicit v1 → v2 migration preserves global eligibility, and the shared resolver gains a `not_applicable` cause. Waivers (DG1B2) remain evidence- and target-binding-gated.
+**Released:**
 
-DG1F runtime convergence is under way, in separately chartered increments. **Shipped in 0.11.0:** the report-only applicability preview (DG1F-C1a). **Merged on `main`, not yet released:** lifecycle-authority consolidation (DG1F-C2, #770: one lifecycle rule shared by projection, the resolver and the Audit, protection and evidence checks, plus a three-state governance context) and resolver-result consumption by `mneme audit`, setup readiness and `protect list` (DG1F-C3a, #777). Frozen runtime outputs and enforcement inputs are unchanged by both; C2 does change public library behavior (`GovernanceContext()` now means labels not supplied; see `CHANGELOG.md`). Still open: `audit_with_github_claim` (feasibility assessed, deferred until a consumer needs it), `protect status/validate/activate`, evidence APIs, every enforcement input, explanation output, enforcement-changing applicability (C1b), and then DG1G adversarial closeout. No runtime consumer changes which decisions it enforces until a chartered, freeze-amended increment says so.
+- the governance contract, effective-decision resolver, change resolution and canonical evidence identity;
+- decision applicability under `mneme.decision-index/v2` with an explicit v1 → v2 migration (DG1B1);
+- the report-only applicability preview (C1a, 0.11.0);
+- one lifecycle-authority rule (C2) and resolver-result consumption by `mneme audit`, setup readiness and `protect list` (C3a), both in 0.12.0;
+- canonical waiver records (DG1B2a, 0.12.0). Waivers are **recorded and explained only**: no enforcement path acts on them.
+
+**Open:** waiver-aware enforcement (DG1B2b) and enforcement-changing applicability (C1b), both deferred until there is a trusted context source; `audit_with_github_claim`; `protect status/validate/activate`; evidence APIs; enforcement inputs; explanation output; the deferred precedence reason; and dependencies G1–G3, owned by CI1 (#540) and T-08. No runtime consumer changes which decisions it enforces until a chartered, freeze-amended increment says so.
 
 DG1 defines a public, versioned semantic contract for:
 
@@ -210,16 +223,11 @@ Automated discovery and continuous synchronization of organizational sources (fo
 
 Do not assume another review/context platform's Confluence, Jira, Slack, Notion, or monitoring connections are a reusable Mneme ingestion API unless an explicit supported data contract is validated.
 
-### P1 — Decision MCP consumer + proposal-ingestion surface
+### Decision MCP consumer + proposal-ingestion surface (shipped; consumer validation open)
 
-After D0 projection parity is proven, define a narrow Decision MCP surface that supports both:
+The local Decision MCP server (`mneme decision-mcp`) ships six tools over the canonical Decision Index: four reads and two non-authoritative proposal methods. It requires canonical memory and is not its own decision store or enforcement engine.
 
-1. external consumers retrieving authoritative Mneme decisions; and
-2. external producers submitting candidate architectural decisions as **non-authoritative proposals**.
-
-The MCP sits over the canonical Decision Index; it must not become its own decision store or enforcement engine.
-
-P0 operations are scoped as:
+The six tools are:
 
 ```text
 decision.propose
@@ -250,15 +258,15 @@ Rule + applicability
 Enforcement / evidence
 ```
 
-Proposal state is separate from canonical decision lifecycle. P0 supports `proposed -> accepted` or `proposed -> rejected`, but acceptance is a Mneme-owned authority action and is not exposed as a generic producer mutation.
+Proposal state is separate from canonical decision lifecycle. It supports `proposed -> accepted` or `proposed -> rejected`, but acceptance is a Mneme-owned authority action and is not exposed as a generic producer mutation.
 
 Proposal ingestion must be idempotent by stable producer/source/version identity. Preserve decision context available **at creation time** (known rationale, rejected alternatives, reversibility/exit cost, intended scope and provenance), alongside evidence reconstructed later. Both are non-authoritative until the explicit human-reviewed Mneme authority transition. Capture is not autonomous promotion or a second authoritative store. Semantic similarity may flag likely duplicates for review but must not auto-merge canonical decisions.
 
-Use `sagarika29/ai-system-architect` as the first producer-workflow compatibility test after the generic contract exists. Do not add Sagarika-specific logic to the Decision Index/MCP core.
+Use `sagarika29/ai-system-architect` as the first producer-workflow compatibility test. Do not add Sagarika-specific logic to the Decision Index/MCP core.
 
 This surface remains distinct from the generic hosted MCP / HTTP control plane listed under Deferred. A local OSS implementation may expose proposal ingestion and retrieval over the Decision Index kernel; cross-repository federation of known decisions is DG2 (public OSS). Organization-wide persistence, source discovery and reconciliation, RBAC/SSO, multi-tenant governance, and hosted control-plane behavior remain outside the core.
 
-See proposed [ADR-027](../adr/ADR-027-decision-mcp-proposal-ingestion-and-authority-boundary.md) and issue #362.
+See accepted [ADR-027](../adr/ADR-027-decision-mcp-proposal-ingestion-and-authority-boundary.md) and issue #362.
 
 ### P1 (parallel) — Code Mode orchestration and software-factory interoperability (CM-01)
 
@@ -270,6 +278,8 @@ Maintain **Code Mode as a parallel, optional Decision MCP consumer integration**
 - **P0-01:** genuine MCP cancellation defect reproduced; original **FAIL** preserved with independently verified evidence, merged in [PR #633](https://github.com/MnemeHQ/mneme/pull/633) (`adf50933`).
 - **P0-01-F1:** isolated per-call cancellation correction **PASS** (20/20 checks in each of two local runs); independent evidence verification **VERIFIED** (32 static and 5 reproduction checks, zero discrepancies). F1 evidence is merged in [PR #642](https://github.com/MnemeHQ/mneme/pull/642) at `f8591102` and remains independently **VERIFIED**. Its 50 ms cleanup grace is a tested-environment result, not a cross-platform guarantee. The original P0 FAIL remains unchanged. **S1-A2 stays blocked** until separately authorized.
 - **CM-01-B0-M:** model-free mechanical benchmark **PASS** (39/39 checks in each original run), merged in [PR #650](https://github.com/MnemeHQ/mneme/pull/650) at `34d75bec`. The original evidence manifest `94dd0ee381fba2e9775634e0fc8f005dfeb59c9b874fd022227c6fcb92ed17ac` is preserved and supplemental raw-transport verification is **VERIFIED** (98/98). B0-M is mechanical only: model turns, tokens, model-visible context and efficiency remain **not measured**. **B0-A is not authorized.**
+
+- **B0-A design (2026-10-25):** the design documents are merged as proposals, not frozen preregistration. **D1-C is blocked**, and no model call, evaluator or host implementation is authorized.
 
 **Sequential gates (authorize one at a time):**
 
@@ -284,7 +294,7 @@ Maintain **Code Mode as a parallel, optional Decision MCP consumer integration**
 
 ### P1 — Reference review consumer validation
 
-Validate one external review system against the Decision MCP surface after the surface exists. CodeRabbit is a strong candidate because its current product supports custom MCP context during code review.
+Validate one external review system against the shipped Decision MCP surface. CodeRabbit is a strong candidate because its current product supports custom MCP context during code review.
 
 The experiment should test whether the consumer can retrieve applicable Mneme decisions and use them as authoritative review context while Mneme continues to own deterministic pre-action enforcement.
 
@@ -297,6 +307,10 @@ Do not add CodeRabbit-specific logic to the Decision Index or enforcement core.
 Improve the existing Audit, enforcement evidence and readiness reporting without duplicating the Core evaluator. A blocked change should identify the actual violated decision/rule and offer a compliant path or an authorized, scoped waiver route—not an untracked bypass. Expose coverage and **negative space**: applicable decisions evaluated and not evaluated, failed and passed checks, supported pre-mutation versus CI-only detection, benign false blocks, waiver validity, stale policy and unsupported operations. Process-marker compliance and retrieval success are distinct from semantic conformance.
 
 Use version-pinned decisions and rule/evaluator contracts across supported surfaces. Maintain a tested compatibility matrix, explicit timeout/failure behavior and rollback guidance; do not silently alter active enforcement via tool updates. This work refines the existing four layers (especially Enforcement, at both its pre-mutation and CI checkpoints, and Verification) and builds on CI1 (#540), rather than adding a new layer.
+
+### CI1 — trusted decision-enforcement merge gate (status)
+
+The trusted gate is a required check on Core's `main` as bounded dogfooding, with a pinned evaluator that is older than the current release ([gate documentation](../integrations/github-actions-c4-gate.md)). The [trust-boundary assessment](../validation/ci1-trust-boundary-gate0-assessment-2026-11-21.md) records **no Gate 0 PASS**; an evaluator dependency pin update is open ([#877](https://github.com/MnemeHQ/mneme/issues/877)). Tracker: [#540](https://github.com/MnemeHQ/mneme/issues/540).
 
 ### P1 — Migration-aware Architecture Audit
 
@@ -375,7 +389,18 @@ The roadmap assumes the following foundation is already delivered:
 - experimental Hermes integration;
 - evidence-only Claude Managed Agents validation;
 - EventCatalog retrieval-only ADR ingestion and effectiveness validation;
-- Architecture Audit Workspace vertical slice.
+- Architecture Audit Workspace vertical slice;
+- local Decision MCP server with six tools;
+- canonical Decision Index persistence, version identity and rule lineage (0.10.0);
+- `FORBID_NUMERIC_ABOVE` numeric rule and opt-in fail-closed availability for Claude Code direct writes (0.11.0);
+- memory precedence that `MNEME_MEMORY` cannot override once a memory is discovered (0.12.0).
+
+**Landed but not promoted to support:**
+
+- OpenCode adapter, Experimental (0.12.0);
+- Open Architecture publication contract, library only (0.12.0);
+- offline PR architecture feedback renderer and comment planner (repository only);
+- INF-E1 Phase 0 offline infrastructure-plan evaluator (repository only).
 
 For current support claims, always use [the canonical integration support matrix](../integrations/README.md), not this roadmap.
 
@@ -393,6 +418,8 @@ For current support claims, always use [the canonical integration support matrix
 - [Current phase](../architecture/current-phase.md)
 - [ADR-023: Canonical Decision Index and Runtime Projection Boundary](../adr/ADR-023-canonical-decision-index-and-runtime-projection-boundary.md)
 - [ADR-027: Decision MCP Proposal Ingestion and Authority Boundary](../adr/ADR-027-decision-mcp-proposal-ingestion-and-authority-boundary.md)
+- [ADR-031: Decision Governance Semantics](../adr/ADR-031-decision-governance-semantics.md)
+- [ADR-035: Enforcement Authority and Evidence Classification](../adr/ADR-035-enforcement-authority-and-evidence-classification.md)
 - [Canonical integration support matrix](../integrations/README.md)
 - [Historical April 2026 roadmap](./2026-04-24-adoption-and-enhancement-roadmap.md)
 - [Changelog](../../CHANGELOG.md)
