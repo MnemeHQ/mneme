@@ -23,13 +23,13 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Literal
 
-from mneme.adr_schema import ADR
+from mneme.adr_schema import ADR, ADRParseError, ADRValidationError
 from mneme.adr_compiler import (
     adrs_to_decisions,
     resolve_precedence_partial,
     validate_corpus,
 )
-from mneme.adr_parser import parse_adr_directory
+from mneme.adr_parser import ADRParseFailure, scan_adr_directory
 from mneme.schemas import Decision, Rule
 
 # Note: mneme.adr_freshness is imported lazily inside ``apply_import`` to
@@ -140,6 +140,9 @@ class ImportReport:
     ``skipped_scopes`` maps each scope excluded by an unresolvable
     active-active tie to the sorted ids that tied there. No ADR from a
     skipped scope appears in ``active_nodes`` or ``decisions``.
+
+    Any ``parse_failures`` make the entire report preview-only, even when
+    the remaining ADRs validate and conflicts are approved.
     """
 
     active_nodes: list[DecisionNode]
@@ -149,6 +152,7 @@ class ImportReport:
     adr_sources_by_id: dict[str, str] = field(default_factory=dict)
     skipped_scopes: dict[str, list[str]] = field(default_factory=dict)
     parsed_adrs: list[ADR] = field(default_factory=list)
+    parse_failures: tuple[ADRParseFailure, ...] = ()
 
 
 def _has_mechanically_enforceable_rule(decision: Decision) -> bool:
@@ -170,11 +174,21 @@ def compile_for_import(adr_dir: str | Path) -> ImportReport:
     ``--approve-conflicts``. Precedence is resolved per scope: every ADR in
     an ambiguous scope is excluded from the active set, and every other
     scope still resolves normally. ``apply_import`` refuses to write the
-    partial set unless conflicts are approved. Schema validation errors
-    still raise (a malformed corpus is not importable in any mode).
+    partial set unless conflicts are approved. Unparseable files allow
+    preview only when the remaining corpus is nonempty and validates.
     """
-    adrs = parse_adr_directory(adr_dir)
-    validate_corpus(adrs)  # still raises; the corpus must be schema-valid
+    scan = scan_adr_directory(adr_dir)
+    if scan.failures and not scan.parsed:
+        raise ADRParseError("\n".join(f.message for f in scan.failures))
+
+    adrs = scan.parsed
+    try:
+        validate_corpus(adrs)
+    except ADRValidationError as exc:
+        if not scan.failures:
+            raise
+        # A broken file can also leave a dangling supersedes reference.
+        raise ADRValidationError([f.message for f in scan.failures] + exc.errors) from exc
 
     all_nodes = project_decision_graph(adrs)
 
@@ -224,6 +238,7 @@ def compile_for_import(adr_dir: str | Path) -> ImportReport:
         adr_sources_by_id=adr_sources_by_id,
         skipped_scopes=skipped_scopes,
         parsed_adrs=adrs,
+        parse_failures=scan.failures,
     )
 
 
@@ -403,6 +418,12 @@ def format_preview(
     lines.append("=" * 60)
     lines.append("")
 
+    if report.parse_failures:
+        lines.append("Partial preview: fix all parse errors before applying.")
+        for failure in report.parse_failures:
+            lines.append(f"  - {failure.message}")
+        lines.append("")
+
     # Section: active set
     lines.append(f"Active set ({len(report.active_nodes)} ADRs):")
     if not report.active_nodes:
@@ -517,6 +538,11 @@ def apply_import(
     The validator is injected by the caller so this authority module does
     not depend on the protection/enforcement layer.
     """
+    if report.parse_failures:
+        raise RuntimeError(
+            "ADR import refused: fix all parse errors before applying."
+        )
+
     from mneme.adr_freshness import relative_source_path
     from mneme.decision_index_persistence import (
         DecisionIndexPersistenceError,

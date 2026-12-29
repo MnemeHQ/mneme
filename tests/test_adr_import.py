@@ -698,6 +698,27 @@ def _one_conflict_one_clean(tmp_path: Path) -> Path:
     return adr_dir
 
 
+def test_partial_report_cannot_be_applied_even_with_overrides(tmp_path):
+    from mneme.adr_import import apply_import, compile_for_import, format_preview
+
+    adr_dir = _one_conflict_one_clean(tmp_path)
+    bad = adr_dir / "ADR-305.md"
+    bad.write_text("broken", encoding="utf-8")
+    target = tmp_path / "memory.json"
+    _seed_empty_memory(target)
+    before = target.read_bytes()
+
+    report = compile_for_import(adr_dir)
+    assert [failure.path for failure in report.parse_failures] == [bad]
+    assert [d.id for d in report.decisions] == ["ADR-310"]
+    assert report.skipped_scopes == {"api": ["ADR-301", "ADR-302"]}
+    assert "ADR-305.md" in format_preview(report, collisions=[])
+
+    with pytest.raises(RuntimeError, match="parse errors"):
+        apply_import(report, target, allow_update=True, approve_conflicts=True)
+    assert target.read_bytes() == before
+
+
 def test_compile_for_import_keeps_clean_scopes_when_one_scope_conflicts(tmp_path):
     from mneme.adr_import import compile_for_import
 

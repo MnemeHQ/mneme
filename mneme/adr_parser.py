@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import hashlib
 import io
+from dataclasses import dataclass
 from pathlib import Path
 
 import yaml
@@ -21,6 +22,22 @@ from mneme.adr_schema import ADR, ADRParseError
 
 
 _FRONTMATTER_DELIM = "---"
+
+
+@dataclass(frozen=True)
+class ADRParseFailure:
+    """One file that could not be read or parsed."""
+
+    path: Path
+    message: str
+
+
+@dataclass(frozen=True)
+class ADRScanResult:
+    """ADRs sorted by ID and failures by filename, before validation."""
+
+    parsed: list[ADR]
+    failures: tuple[ADRParseFailure, ...]
 
 
 def parse_adr_file(path: str | Path) -> ADR:
@@ -52,6 +69,23 @@ def parse_adr_file(path: str | Path) -> ADR:
     return adr
 
 
+def scan_adr_directory(directory: str | Path, *, fail_fast: bool = False) -> ADRScanResult:
+    """Collect per-file failures or re-raise the first for strict callers."""
+    parsed: list[ADR] = []
+    failures: list[ADRParseFailure] = []
+    for path in sorted(Path(directory).glob("ADR-*.md")):
+        try:
+            parsed.append(parse_adr_file(path))
+        except (ADRParseError, OSError, ValueError) as exc:
+            # ValueError covers UTF-8 decoding and invalid YAML timestamps.
+            if fail_fast:
+                raise
+            message = str(exc) if isinstance(exc, ADRParseError) else f"{path}: {exc}"
+            failures.append(ADRParseFailure(path, message))
+    parsed.sort(key=lambda adr: adr.id)
+    return ADRScanResult(parsed, tuple(failures))
+
+
 def parse_adr_directory(directory: str | Path) -> list[ADR]:
     """Parse every ``ADR-*.md`` file in ``directory`` and return a sorted list.
 
@@ -69,9 +103,7 @@ def parse_adr_directory(directory: str | Path) -> list[ADR]:
     Returns:
         A list of ``ADR`` records, sorted by ``id``.
     """
-    directory = Path(directory)
-    adrs = [parse_adr_file(p) for p in sorted(directory.glob("ADR-*.md"))]
-    return sorted(adrs, key=lambda a: a.id)
+    return scan_adr_directory(directory, fail_fast=True).parsed
 
 
 # ── Internals ─────────────────────────────────────────────────────────────────
