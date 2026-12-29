@@ -129,6 +129,33 @@ def test_adr_import_parse_error_is_clean_and_non_mutating(tmp_path, capsys, appl
     assert target.read_bytes() == before
 
 
+@pytest.fixture
+def mixed_import(tmp_path):
+    adr_dir = shutil.copytree(FIXTURES / "adrs_import_basic", tmp_path / "adrs")
+    shutil.copytree(FIXTURES / "adrs_import_with_conflicts", adr_dir, dirs_exist_ok=True)
+    (adr_dir / "ADR-000.md").write_text("no frontmatter", encoding="utf-8")
+    (adr_dir / "ADR-999.md").write_text("---\nid: [\n---\n", encoding="utf-8")
+    target = tmp_path / "project_memory.json"
+    shutil.copyfile(FIXTURES / "memory_for_import_collision.json", target)
+    migrate_memory_fixture(target)
+    return adr_dir, target
+
+
+def test_partial_report_cannot_be_applied_even_with_overrides(mixed_import):
+    from mneme.adr_import import apply_import, compile_for_import
+
+    adr_dir, target = mixed_import
+    before = target.read_bytes()
+    report = compile_for_import(adr_dir)
+    assert [f.path.name for f in report.parse_failures] == ["ADR-000.md", "ADR-999.md"]
+    assert [d.id for d in report.decisions] == ["ADR-101", "ADR-102"]
+    assert report.skipped_scopes == {"api": ["ADR-201", "ADR-202"]}
+
+    with pytest.raises(RuntimeError, match="parse errors"):
+        apply_import(report, target, allow_update=True, approve_conflicts=True)
+    assert target.read_bytes() == before
+
+
 @pytest.mark.parametrize(
     ("flags", "expected_rc"),
     [
@@ -138,15 +165,9 @@ def test_adr_import_parse_error_is_clean_and_non_mutating(tmp_path, capsys, appl
     ],
 )
 def test_mixed_import_previews_valid_adrs_and_never_writes(
-    tmp_path, capsys, flags, expected_rc
+    mixed_import, capsys, flags, expected_rc
 ):
-    adr_dir = shutil.copytree(FIXTURES / "adrs_import_basic", tmp_path / "adrs")
-    shutil.copytree(FIXTURES / "adrs_import_with_conflicts", adr_dir, dirs_exist_ok=True)
-    (adr_dir / "ADR-000.md").write_text("no frontmatter", encoding="utf-8")
-    (adr_dir / "ADR-999.md").write_text("---\nid: [\n---\n", encoding="utf-8")
-    target = tmp_path / "project_memory.json"
-    shutil.copyfile(FIXTURES / "memory_for_import_collision.json", target)
-    migrate_memory_fixture(target)
+    adr_dir, target = mixed_import
     before = target.read_bytes()
 
     rc = main(["adr", "import", str(adr_dir), "--memory", str(target), *flags])
