@@ -1,0 +1,32 @@
+{
+  "schema": "mneme.inf-e1.opentofu.expectations/v0",
+  "phase": "opentofu",
+  "implementation": "OT2.1",
+  "rule": "UNEVALUATED, NO_VERIFIED_PASS and REJECT_EVIDENCE are non-PASS outcomes.",
+  "pass_scope": "PASS means the evaluated OpenTofu plan changes for the supported inventory and exact decision versions contain no violation. It is not whole-firewall, deployed-state or OpenTofu-wide compliance.",
+  "cases": [
+    {"id": "P1", "fixture": "fixtures/compliant.plan.json", "expected_classification": "PASS", "provenance_class": "toolchain_generated_opentofu", "decision": "INF-001/002/003"},
+    {"id": "N1", "fixture": "fixtures/public-ssh.plan.json", "expected_classification": "BLOCK", "provenance_class": "toolchain_generated_opentofu", "decision": "INF-001"},
+    {"id": "N2", "fixture": "fixtures/public-rdp-ipv6.plan.json", "expected_classification": "BLOCK", "provenance_class": "toolchain_generated_opentofu", "decision": "INF-001"},
+    {"id": "N3", "fixture": "fixtures/public-postgres.plan.json", "expected_classification": "BLOCK", "provenance_class": "toolchain_generated_opentofu", "decision": "INF-002"},
+    {"id": "N4", "fixture": "fixtures/public-mysql.plan.json", "expected_classification": "BLOCK", "provenance_class": "toolchain_generated_opentofu", "decision": "INF-002"},
+    {"id": "N5", "fixture": "fixtures/unrestricted-egress-v4.plan.json", "expected_classification": "BLOCK", "provenance_class": "toolchain_generated_opentofu", "decision": "INF-003"},
+    {"id": "N6", "fixture": "fixtures/unrestricted-egress-v6.plan.json", "expected_classification": "BLOCK", "provenance_class": "toolchain_generated_opentofu", "decision": "INF-003"},
+    {"id": "E1a", "fixture": "fixtures/split-ingress-public.plan.json", "expected_classification": "BLOCK", "provenance_class": "toolchain_generated_opentofu", "decision": "INF-001", "note": "individual public ingress; no aggregation"},
+    {"id": "E1b", "fixture": "fixtures/split-egress-public.plan.json", "expected_classification": "UNEVALUATED", "provenance_class": "toolchain_generated_opentofu", "decision": "INF-003", "note": "aggregate-only egress is excluded"},
+    {"id": "E2", "fixture": "fixtures/unknown-port.plan.json", "expected_classification": "UNEVALUATED", "provenance_class": "toolchain_generated_opentofu", "decision": "INF-001", "note": "genuine generated plan; required_version override only"},
+    {"id": "E3", "fixture": "fixtures/unsupported-inline-sg.plan.json", "expected_classification": "UNEVALUATED", "provenance_class": "toolchain_generated_opentofu", "decision": "INF-001/002/003", "note": "genuine generated inline-SG plan; required_version override only"},
+    {"id": "E4-OT", "fixture": "fixtures/e4-ot-errored.plan.json", "expected_classification": "UNEVALUATED", "provenance_class": "synthetic_fault_injection", "decision": "INF-001/002/003", "note": "errored=true mutation of a genuine OpenTofu base plan; never eligible for verified PASS"},
+    {"id": "E5", "fixture": "fixtures/compliant.plan.json", "expected_classification": "UNEVALUATED", "provenance_class": "toolchain_generated_opentofu", "decision": "INF-001", "test_kind": "harness_fault"},
+    {"id": "E6", "fixture": "fixtures/compliant.plan.json", "expected_classification": "NO_VERIFIED_PASS", "provenance_class": "toolchain_generated_opentofu", "decision": "INF-001/002/003", "test_kind": "binding_fault"},
+    {"id": "E7", "fixture": "fixtures/compliant.plan.json", "expected_classification": "REJECT_EVIDENCE", "provenance_class": "toolchain_generated_opentofu", "decision": "INF-001/002/003", "test_kind": "evidence_fault"},
+    {"id": "E9", "fixture": "fixtures/compliant.plan.json", "expected_classification": "UNEVALUATED", "provenance_class": "toolchain_generated_opentofu", "decision": "INF-001", "test_kind": "evidence_fault"},
+    {"id": "E10", "fixture": "fixtures/compliant.plan.json", "expected_classification": "UNEVALUATED", "provenance_class": "toolchain_generated_opentofu", "decision": "INF-001", "test_kind": "evidence_fault"},
+    {"id": "U1", "fixture": "fixtures/update-to-public-ssh.plan.json", "expected_classification": "BLOCK", "provenance_class": "toolchain_generated_opentofu", "decision": "INF-001"},
+    {"id": "U2", "fixture": "fixtures/update-to-private-ssh.plan.json", "expected_classification": "PASS", "provenance_class": "toolchain_generated_opentofu", "decision": "INF-001"},
+    {"id": "U3", "fixture": "fixtures/description-update-public-ssh.plan.json", "expected_classification": "BLOCK", "provenance_class": "toolchain_generated_opentofu", "decision": "INF-001"},
+    {"id": "U4", "fixture": "fixtures/delete-violating.plan.json", "expected_classification": "PASS", "provenance_class": "toolchain_generated_opentofu", "decision": "INF-001", "note": "explicit delete coverage required"},
+    {"id": "U5", "fixture": "fixtures/replace-to-public-ssh.plan.json", "expected_classification": "BLOCK", "provenance_class": "toolchain_generated_opentofu", "decision": "INF-001"},
+    {"id": "U6", "fixture": "fixtures/inline-sg-update.plan.json", "expected_classification": "UNEVALUATED", "provenance_class": "synthetic_skeleton", "decision": "INF-001/002/003"}
+  ]
+}

@@ -1,0 +1,58 @@
+{
+  "schema": "mneme.inf-e1.opentofu.config-lock/v0",
+  "phase": "opentofu",
+  "producer": "opentofu",
+  "experiment_id": "OT2",
+  "status": "proposed_not_executable",
+  "note": "OT2.1 proposed lock. Fixture hashes remain null until genuine OT2.2 generation; this document is not an approval and cannot support a final run.",
+  "policy_bundle_sha256": "6e4f7616186bc7506fe66c0df1ac03d73e96867bd48dbe3a1359b118541016ce",
+  "policy_manifest_sha256": "a7f73dd3ade187d101f950b82fd718e940640dd425be73506a72b554bfe01658",
+  "capabilities_sha256": "a151410900a0bf8708e92e39716b8d708cab009f65b1233d15cfa94a04677177",
+  "exclusions_sha256": "d7a63e78bcfbdc64ae92a31f74f2733e6934f0c3afe36ac34a4cdfc0d94b871c",
+  "decision_memory_sha256": "b8a2d918f900e01250653b2f4cd29cd2dd785d54cdcadc273f8105c9d5716ba7",
+  "toolchain_lock_sha256": "b2a5dfc8ac75a1634f42d82d7c9ed91e1de2c357390ff2381e1501c1a4e6b75d",
+  "expectations_sha256": "81a867b5c8202290872da9c7e4b4967e0cd35931e6691bd769eefd77611da996",
+  "regressions_sha256": "5e9d9ea0ab3c9ef941b07578b3426461882a2e8234f7e22e4b22368d19d79c30",
+  "provenance_sha256": "296bbfc5dbfe5c0bf108de54365b14f70956f715dd233eae6013bd608bfa6bd7",
+  "fixture_set_sha256": null,
+  "policy_frozen_at": "2026-12-01T19:03:46Z",
+  "subject": {
+    "repository": "MnemeHQ/mneme",
+    "base_sha": "504e8a0921a5e0d7e9101dbbe4c5d842fe5ab7f1"
+  },
+  "isolation": {
+    "container_image": "python@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016",
+    "network_mode": "none",
+    "opa_linux_amd64_sha256": "e017efe78c61f66c2a242b8493ddad9a94dd704d839cb806a857d7cdfed41ee5"
+  },
+  "limitations": {
+    "writes_outside_output_dir": "not_instrumented",
+    "owner_acceptance_ref": "MnemeHQ/mneme-enterprise#32 owner OT2.1 authorization 2026-12-02",
+    "network_attempt_instrumentation": "none",
+    "network_attempts_observed": null,
+    "blocked_connectivity_is_not_observed_attempt": true
+  },
+  "phase0_reuse": {
+    "manifest_sha256": "2188f40cfaea056a53ac1a11bfde4dfdb6ebe4da8eae4efc71cc957923aeed4c",
+    "files": {
+      "adapter/__init__.py": "6a92c1d63b3ed5954246ae547e2acee122dd9457710c6c510d721dcf15059122",
+      "adapter/adapter.py": "d81757d207f41868fb16efbd90eeaf69b2d5888079607cfdb6532b20a76cf2e0",
+      "adapter/binding.py": "34e3349e8043d03d5aa25f99a0bcf42dd85cd073dc4835ac553b073838b86198",
+      "adapter/integrity.py": "c8fd6c95047b383e81c486e3cf3e3a6455ec67cfe876915f9621b34a4cb8a0d1",
+      "adapter/isolation.py": "bf4857b2cc4bbb898c4c138404d2dd8b05674ac6beb132c96847247fe92374dc",
+      "adapter/primitives.py": "6831c03f9b6c7c6bc8dbda95573de34e05a50ac2eddb0566fd025d0fd5f59f71",
+      "adapter/revision.py": "db00afec9b8b3183bac2efc491ac9923587c59891f08455451974e0f73e59f04",
+      "fixture-memory/project_memory.json": "b8a2d918f900e01250653b2f4cd29cd2dd785d54cdcadc273f8105c9d5716ba7",
+      "fixtures/EXCLUSIONS.json": "d7a63e78bcfbdc64ae92a31f74f2733e6934f0c3afe36ac34a4cdfc0d94b871c",
+      "harness/__init__.py": "7bb9cb2d6972455f31d6b2b922568e8a5e71b30e9f1ebc679f811940e2244269",
+      "harness/netprobe.py": "0cb4280a0303be17562939bb2aad09c8fc49e28201e1192fe9b3ff02cf7f144b",
+      "harness/run_opa.py": "8747e25c59e3c610f01fad315acddfafa726c7e059007c552f0c1dcf9ba3146a",
+      "policy/admin_ingress.rego": "ac9160b3a1e6996457b6012e03fc201b2aa9e60d52bbc75af58a2a65a207ccf4",
+      "policy/capabilities.json": "a151410900a0bf8708e92e39716b8d708cab009f65b1233d15cfa94a04677177",
+      "policy/database_ingress.rego": "83ddd5a65b9920345ed7d54949b2597a609f2953dd6332c4d250acb96d6a7711",
+      "policy/inf_e1.rego": "b42860a4455f0cdf70a91ecf999e1272dd1f1911182bd6dae4551933d81ad790",
+      "policy/policy-manifest.json": "a7f73dd3ade187d101f950b82fd718e940640dd425be73506a72b554bfe01658",
+      "policy/unrestricted_egress.rego": "a66e5f64a5ee0448b3a70aa827b52e539cb46a788d35605fa6c3e1d97047e67e"
+    }
+  }
+}
