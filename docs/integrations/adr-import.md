@@ -179,13 +179,25 @@ mneme adr import docs/adr --memory .mneme/project_memory.json --apply --update-e
 mneme adr import docs/adr --memory .mneme/project_memory.json --apply --approve-conflicts
 ```
 
+### Partial previews
+
+If an ADR file cannot be read or its frontmatter cannot be parsed, the
+preview lists each failed file alongside the active decisions, precedence
+results and memory collisions for the remaining ADRs. These results are
+provisional. Fix all parse errors before applying, even when using
+`--approve-conflicts` or `--update-existing`.
+
+If every file fails to parse or the remaining ADRs fail validation, the
+command reports the errors without a preview. This includes a `supersedes`
+reference to an ADR that could not be parsed.
+
 ### Exit codes
 
 | Code | Meaning |
 |:---:|---|
 | 0 | Clean preview or successful apply |
-| 1 | Dry-run: diagnostics present: retrieval-only ADRs, active-active contradictions, collisions, protection continuity obligations, or supersession enforcement effects (a supersession that retires `protection`/`legacy_unknown` rules). Useful as a CI signal. |
-| 2 | Apply refused (unresolved diagnostics or invalid input path) |
+| 1 | Dry-run with a partial preview or diagnostics such as retrieval-only ADRs, active-active contradictions, collisions, protection continuity obligations, or supersession enforcement effects. |
+| 2 | Invalid input prevented a preview or the command refused to apply changes. |
 
 ---
 

@@ -39,6 +39,41 @@ def test_parse_directory_returns_all_valid_adrs_sorted_by_id():
     assert [a.id for a in adrs] == ["ADR-001", "ADR-002"]
 
 
+def test_scan_collects_failures_and_keeps_parsing_while_strict_parser_stops(tmp_path):
+    from mneme.adr_parser import ADRParseFailure, ADRScanResult, scan_adr_directory
+
+    bad = tmp_path / "ADR-001.md"
+    bad.write_text("no frontmatter", encoding="utf-8")
+    (tmp_path / "ADR-002.md").write_text("---\nid: ADR-002\n---\n", encoding="utf-8")
+    unreadable = tmp_path / "ADR-003.md"
+    unreadable.write_bytes(b"\xff")
+    (tmp_path / "README.md").write_text("ignore", encoding="utf-8")
+
+    with pytest.raises(ADRParseError, match="ADR-001.md"):
+        parse_adr_directory(tmp_path)
+
+    scan = scan_adr_directory(tmp_path)
+    assert isinstance(scan, ADRScanResult)
+    # Missing schema fields are the validator's responsibility.
+    assert [adr.id for adr in scan.parsed] == ["ADR-002"]
+    assert all(isinstance(f, ADRParseFailure) for f in scan.failures)
+    assert [f.path for f in scan.failures] == [bad, unreadable]
+    assert "missing YAML frontmatter" in scan.failures[0].message
+    assert "utf-8" in scan.failures[1].message
+
+
+def test_scan_propagates_unexpected_parser_errors(tmp_path, monkeypatch):
+    from mneme import adr_parser
+
+    def broken_parser(path):
+        raise RuntimeError("parser bug")
+
+    (tmp_path / "ADR-001.md").touch()
+    monkeypatch.setattr(adr_parser, "parse_adr_file", broken_parser)
+    with pytest.raises(RuntimeError, match="parser bug"):
+        adr_parser.scan_adr_directory(tmp_path)
+
+
 def test_missing_frontmatter_raises_parse_error():
     with pytest.raises(ADRParseError, match="frontmatter"):
         parse_adr_file(MALFORMED_DIR / "ADR-100-no-frontmatter.md")

@@ -1510,9 +1510,8 @@ def _cmd_adr_import(args: argparse.Namespace) -> int:
 
     Exit codes:
         0 = success (preview shown in dry-run, or write completed in apply)
-        1 = diagnostics present (retrieval-only ADR, active-active
-            contradiction, or collision) in dry-run mode
-        2 = apply failed (refused due to unresolved diagnostics)
+        1 = dry-run preview with diagnostics, including partial previews
+        2 = invalid input prevented preview or apply was refused
     """
     import sys
     if hasattr(sys.stdout, "reconfigure"):
@@ -1602,7 +1601,7 @@ def _cmd_adr_import(args: argparse.Namespace) -> int:
             print(f"Skipped conflicting scope {scope!r}: {', '.join(ids)}")
         return 0
 
-    has_diags = bool(report.diagnostics) or bool(collisions) or bool(continuity)
+    has_diags = any((report.parse_failures, report.diagnostics, collisions, continuity))
     return 1 if has_diags else 0
 
 
@@ -2801,11 +2800,11 @@ def _build_parser() -> argparse.ArgumentParser:
     grp = p_adr_import.add_mutually_exclusive_group()
     grp.add_argument(
         "--dry-run", action="store_true",
-        help="Print preview without writing (default)",
+        help="Preview without writing, including partial results on parse errors (default)",
     )
     grp.add_argument(
         "--apply", action="store_true",
-        help="Write imported decisions to --memory after preview",
+        help="Write imported decisions to --memory after preview. Parse errors block all writes.",
     )
     p_adr_import.add_argument(
         "--update-existing", action="store_true",

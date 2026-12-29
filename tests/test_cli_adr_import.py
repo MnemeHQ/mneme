@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 from pathlib import Path
 
 import pytest
@@ -125,6 +126,100 @@ def test_adr_import_parse_error_is_clean_and_non_mutating(tmp_path, capsys, appl
     assert "ADR-902.md" in captured.err
     assert "missing YAML frontmatter" in captured.err
     assert "Traceback" not in captured.err
+    assert target.read_bytes() == before
+
+
+@pytest.fixture
+def mixed_import(tmp_path):
+    adr_dir = shutil.copytree(FIXTURES / "adrs_import_basic", tmp_path / "adrs")
+    shutil.copytree(FIXTURES / "adrs_import_with_conflicts", adr_dir, dirs_exist_ok=True)
+    (adr_dir / "ADR-000.md").write_text("no frontmatter", encoding="utf-8")
+    (adr_dir / "ADR-999.md").write_text("---\nid: [\n---\n", encoding="utf-8")
+    target = tmp_path / "project_memory.json"
+    shutil.copyfile(FIXTURES / "memory_for_import_collision.json", target)
+    migrate_memory_fixture(target)
+    return adr_dir, target
+
+
+def test_partial_report_cannot_be_applied_even_with_overrides(mixed_import):
+    from mneme.adr_import import apply_import, compile_for_import
+
+    adr_dir, target = mixed_import
+    before = target.read_bytes()
+    report = compile_for_import(adr_dir)
+    assert [f.path.name for f in report.parse_failures] == ["ADR-000.md", "ADR-999.md"]
+    assert [d.id for d in report.decisions] == ["ADR-101", "ADR-102"]
+    assert report.skipped_scopes == {"api": ["ADR-201", "ADR-202"]}
+
+    with pytest.raises(RuntimeError, match="parse errors"):
+        apply_import(report, target, allow_update=True, approve_conflicts=True)
+    assert target.read_bytes() == before
+
+
+@pytest.mark.parametrize(
+    ("flags", "expected_rc"),
+    [
+        ([], 1),
+        (["--dry-run"], 1),
+        (["--apply", "--approve-conflicts", "--update-existing"], 2),
+    ],
+)
+def test_mixed_import_previews_valid_adrs_and_never_writes(
+    mixed_import, capsys, flags, expected_rc
+):
+    adr_dir, target = mixed_import
+    before = target.read_bytes()
+
+    rc = main(["adr", "import", str(adr_dir), "--memory", str(target), *flags])
+
+    out, err = capsys.readouterr()
+    assert target.read_bytes() == before
+    assert "ADR import preview" in out
+    assert "Partial preview" in out
+    assert "ADR-000.md: missing YAML frontmatter" in out
+    assert "ADR-999.md: malformed YAML" in out
+    assert "[ADR-101] status=active" in out
+    assert "[ADR-103] status=superseded" in out
+    assert "Active-active contradiction at scope 'api' between: ADR-201, ADR-202" in out
+    assert "ADR-101 already exists" in out
+    assert "Wrote " not in out
+    assert rc == expected_rc
+    if "--apply" in flags:
+        assert "ERROR: ADR import refused" in err
+        assert "parse errors" in err
+    else:
+        assert err == ""
+
+
+def test_parse_failure_alone_makes_partial_preview_nonzero(tmp_path, capsys):
+    adr_dir = shutil.copytree(FIXTURES / "adrs_literal", tmp_path / "adrs")
+    (adr_dir / "ADR-999.md").write_text("broken", encoding="utf-8")
+    target = tmp_path / "project_memory.json"
+    _seed_empty_memory(target)
+
+    rc = main(["adr", "import", str(adr_dir), "--memory", str(target)])
+
+    out, err = capsys.readouterr()
+    assert rc == 1
+    assert "ADR-999.md" in out
+    assert "[ADR-201] status=active" in out
+    assert err == ""
+
+
+def test_parse_and_schema_failures_are_both_reported(tmp_path, capsys):
+    (tmp_path / "ADR-001.md").write_text("broken", encoding="utf-8")
+    (tmp_path / "ADR-002.md").write_text("---\nid: ADR-002\n---\n", encoding="utf-8")
+    target = tmp_path / "project_memory.json"
+    _seed_empty_memory(target)
+    before = target.read_bytes()
+
+    rc = main(["adr", "import", str(tmp_path), "--memory", str(target), "--apply"])
+
+    out, err = capsys.readouterr()
+    assert rc == 2
+    assert out == ""
+    assert "ADR-001.md: missing YAML frontmatter" in err
+    assert "ADR-002.md: missing required field 'priority'" in err
     assert target.read_bytes() == before
 
 
