@@ -333,7 +333,7 @@ def classify_result(case, rule, l2, res, subst, validator, canon_argv):
         if isinstance(node, dict) and isinstance(node.get(parts[-1]), str):
             new = subst.text(node[parts[-1]])
             if new != node[parts[-1]]:
-                node[parts[-1]] = new
+                node[parts[-1]] = new.replace("\\", "/")   # substituted metadata value only (Windows separators)
                 c["substitutions_applied"].append({"pointer": ptr, "kind": "RUN_ROOT"})
     c["payload_canonical"] = pc
     # shipped coherence validator (ADR-033 s2); never a competing parser

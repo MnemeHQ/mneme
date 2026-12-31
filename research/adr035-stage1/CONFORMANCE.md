@@ -66,3 +66,15 @@ Run: `python harness/run_hc.py --bundle bundle --mneme $(which mneme) --validato
 * **`NO_ALLOWANCE`** is an advisory allowance status. It means the case is excluded from critical-coverage allowance accounting. It is **not**
   a denial of execution.
 * **The synthetic `PARTIAL` payload (HC-06)** is a constructed test payload. It is not evidence of a naturally occurring CLI result.
+
+## Correction pass 2 (Windows path separators)
+
+| Item | Code | Tests |
+|---|---|---|
+| The two §7.3 metadata pointers (`/subject/source_path`, `/subject/memory_path`) get `\` → `/` only when a run-root substitution was applied to that value | `observe.classify_result`, `PAYLOAD_METADATA_POINTERS` loop | HC-X-12 (Linux-runnable: Windows-style run root `C:\w\run`; both values become `<RUN_ROOT>/...`; an unrelated payload field containing backslashes is unchanged) |
+
+Other canonical values that depend on the OS path separator (reported, not changed; none can fail a harness-contract test on Windows, as far as the tests show):
+
+* Diagnostic texts (stderr lines, spawn error, harness message; `observe.py` `subst.text`): after the run-root prefix is replaced, the remaining separators stay OS-native. This cannot affect P8 when both executions run on the same OS. It could differ between OSes, which P8 does not compare.
+* `stderr_canonical_sha256` and `stdout_canonical_sha256` (`subst.data`): same prefix substitution on raw bytes, remaining separators OS-native. Same P8 conclusion. Their expected values in the tests are not path-bearing.
+* Non-substituted payload fields are left byte-exact on purpose.
