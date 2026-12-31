@@ -1040,6 +1040,23 @@ def x11(E):
 
 
 
+@test("HC-X-12")
+def x12(E):
+    """Correction pass 2: substituted metadata pointers use '/' even with a Windows run root; other fields untouched."""
+    root = "C:\\w\\run"
+    payload = {"subject": {"source_path": root + "\\probe\\limits.py", "memory_path": root + "\\project_memory.json"},
+               "note": "keep C:\\w\\run\\x\\y as is"}
+    out = (json.dumps(payload) + "\n").encode("utf-8")
+    subst = observe.Subst(run_root=root)
+    case = E.case[C_LIT]
+    res = fake(0, out)(["x"], None, 1)
+    c = observe.classify_result(case, E.rules[case["rule_id"]], "BLOCK_AUTHORIZED", res, subst, E.validator, ["x"])
+    s = c["payload_canonical"]["subject"]
+    assert s["source_path"] == "<RUN_ROOT>/probe/limits.py", s
+    assert s["memory_path"] == "<RUN_ROOT>/project_memory.json", s
+    assert c["payload_canonical"]["note"] == payload["note"]
+
+
 def run_all(E, only=None):
     results = []
     for tid, fn in TESTS:
