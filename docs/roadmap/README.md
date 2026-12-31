@@ -1,6 +1,6 @@
 # Mneme — Current Roadmap
 
-> **Current roadmap — December 2026.** Status as of 2026-12-28; latest release `mneme-hq==0.12.1`.
+> **Current roadmap — December 2026.** Status as of 2026-12-30; latest release `mneme-hq==0.12.1`.
 >
 > The original [April 2026 adoption and enhancement roadmap](./2026-04-24-adoption-and-enhancement-roadmap.md) is retained as historical context. It describes the path from an early working implementation to a usable developer tool. Mneme has moved beyond that stage: the core enforcement mechanism and several native agent integrations now ship. This file is the current operational roadmap.
 
@@ -23,11 +23,20 @@ A multi-word `"no X"` constraint matches on any single significant word, so stri
 | ADR-035 stage | Scope | Status |
 |---|---|---|
 | 0 | ADR review and owner rulings | Complete |
-| 1 | Evaluation protocol and pilot | Harness frozen 2026-12-20 ([record](../validation/2026-12-20-adr-035-stage1-pre-scoring-record.md)); no pilot results record on `main` |
+| 1 | Evaluation protocol and pilot | Pilot run and results recorded ([results](../validation/2026-12-31-adr-035-stage1-pilot-results-record.md)); step 7 not authorized |
 | 2–4 | Authority and identity contract, v2 representation, policy activation | Not authorized |
 | 5 | #879 corrective migration and live validation | Not authorized |
 
-#879 stays open. ADR-035, and building its representation, do not resolve it on their own.
+**Accepted approach for the lasting fix.** [ADR-036](../adr/ADR-036-owner-led-constraint-migration.md): each constraint's owner converts it to an exact typed rule, keeps it as guidance or a historical record, or leaves it unchanged. In the original investigation, 285 of 362 matches came from one constraint that records past work and is not a rule.
+
+| Next step | Status |
+|---|---|
+| Read-only report of legacy `"no X"` constraints, with a preview of what a proposed rule would match | Not authorized |
+| Owner migrates the constraint behind #879, followed by live validation | Not started |
+| Progress review, and a decision on one extension to 2027-05-31 | Due 2027-02-01 |
+| `FORBID_PREFIX`: a separate ADR for credentials with a known fixed prefix. It complements a secret scanner and does not replace one | Not drafted |
+
+#879 stays open. ADR-035, ADR-036, and building either one do not resolve it on their own.
 
 ### P0 — Design partners and real-repository pilots
 
@@ -221,6 +230,8 @@ Keep ingestion separate from enforcement semantics: source adapters import decis
 
 Automated discovery and continuous synchronization of organizational sources (for example wikis, ticketing and chat systems) are enterprise decision operations, not core runtime work, and are not tracked on this roadmap.
 
+**Candidate for Decision Reconstruction ([#841](https://github.com/MnemeHQ/mneme/issues/841), not authorized).** Show the reviewer when a found statement reads like a historical record, and suggest how the decision could be checked: an existing rule, a test, a missing rule type, or not at all. Both are suggestions for a person to confirm. Neither grants authority or creates a rule.
+
 Do not assume another review/context platform's Confluence, Jira, Slack, Notion, or monitoring connections are a reusable Mneme ingestion API unless an explicit supported data contract is validated.
 
 ### Decision MCP consumer + proposal-ingestion surface (shipped; consumer validation open)
@@ -308,6 +319,14 @@ Improve the existing Audit, enforcement evidence and readiness reporting without
 
 Use version-pinned decisions and rule/evaluator contracts across supported surfaces. Maintain a tested compatibility matrix, explicit timeout/failure behavior and rollback guidance; do not silently alter active enforcement via tool updates. This work refines the existing four layers (especially Enforcement, at both its pre-mutation and CI checkpoints, and Verification) and builds on CI1 (#540), rather than adding a new layer.
 
+### P1 — Decisions protected by tests (candidate, not authorized)
+
+Many architectural decisions describe behaviour, which a test can check and a text rule cannot. In a one-reader development sort of the 100 public Open Architecture Batch 01 decisions, 58 needed a behaviour test, 15 needed a rule type Mneme does not have, 9 worked at least partly with today's typed rules, and 18 were not code rules. This is a planning signal, not validation evidence.
+
+Today a declared test is shown in the Audit but never counts as protection ([ADR-024](../adr/ADR-024-declared-test-evidence-ingestion.md)). Reaching Protected needs trusted proof that the test ran, which [ADR-025](../adr/ADR-025-trusted-test-execution-attestation.md) describes and defers.
+
+Next question: is reviving ADR-025 worth more than adding rule types? Take it up after #879.
+
 ### CI1 — trusted decision-enforcement merge gate (status)
 
 The trusted gate is a required check on Core's `main` as bounded dogfooding, with a pinned evaluator that is older than the current release ([gate documentation](../integrations/github-actions-c4-gate.md)). The [trust-boundary assessment](../validation/ci1-trust-boundary-gate0-assessment-2026-11-21.md) records **no Gate 0 PASS**; an evaluator dependency pin update is open ([#877](https://github.com/MnemeHQ/mneme/issues/877)). Tracker: [#540](https://github.com/MnemeHQ/mneme/issues/540).
@@ -325,6 +344,19 @@ Run the pinned Deep Agents validation already described in the integration roadm
 Promotion requires evidence; no support claim before the capability gate passes.
 
 ## RESEARCH — evidence before integration
+
+### P2 — Further typed rules
+
+The same sort suggested three candidates: required config values or file formats (9 decisions), import or dependency boundaries (4), and required functions (1). Each needs its own ADR and a real pilot need before work starts.
+
+### P2 — Shared terms for the Audit and Open Architecture profiles
+
+Open Architecture profiles list `controls` that were observed in a project. The Audit sorts decisions into Protected, Mneme-ready, Requires modelling and Guidance. Readers meet both.
+
+- **Consider sharing:** the meaning of Guidance, and a "suggested check" for each decision, labelled as Mneme's suggestion.
+- **Keep out of profiles:** Protected, enforced and coverage claims. The [publication contract](../research/open-architecture/oa-mvp-publication-contract.md) rejects them because an observed control is not proof of enforcement.
+
+This needs an owner-approved contract version. Published profiles do not change until then.
 
 ### P2 — Slack Code and shared multi-agent constraints
 
@@ -420,6 +452,7 @@ For current support claims, always use [the canonical integration support matrix
 - [ADR-027: Decision MCP Proposal Ingestion and Authority Boundary](../adr/ADR-027-decision-mcp-proposal-ingestion-and-authority-boundary.md)
 - [ADR-031: Decision Governance Semantics](../adr/ADR-031-decision-governance-semantics.md)
 - [ADR-035: Enforcement Authority and Evidence Classification](../adr/ADR-035-enforcement-authority-and-evidence-classification.md)
+- [ADR-036: Owner-Led Migration of Legacy "no X" Constraints](../adr/ADR-036-owner-led-constraint-migration.md)
 - [Canonical integration support matrix](../integrations/README.md)
 - [Historical April 2026 roadmap](./2026-04-24-adoption-and-enhancement-roadmap.md)
 - [Changelog](../../CHANGELOG.md)
