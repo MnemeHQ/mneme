@@ -1,7 +1,7 @@
 ---
 id: ADR-036
 title: "Owner-Led Migration of Legacy \"no X\" Constraints"
-status: proposed
+status: accepted
 priority: normal
 date: 2026-12-30
 scope: enforcement.legacy_constraint_migration
@@ -9,8 +9,9 @@ scope: enforcement.legacy_constraint_migration
 
 # ADR-036: Owner-Led Migration of Legacy "no X" Constraints
 
-**Status:** Proposed. Acceptance would settle the approach only. The
-implementation needs its own authorization.
+**Status:** **Accepted.** Owner decision, 2026-12-30: Theo Valmis, recorded
+on PR #900. Acceptance settles the approach only. It authorizes no
+implementation or migration, and it does not resolve #879.
 **Date:** 2026-12-30
 **Deciders:** Theo Valmis
 **Reviewer:** Sol (Mneme Core reviewer) asked for a revision of the first
