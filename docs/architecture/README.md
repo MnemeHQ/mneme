@@ -178,6 +178,11 @@ and future architecture contracts.
     exception;
   - #879 stays open;
   - each implementation stage needs separate authorization.
+- [ADR-036](../adr/ADR-036-owner-led-constraint-migration.md) is **proposed**.
+  It describes how decision owners would migrate legacy multi-term `"no X"`
+  constraints: convert them to an exact typed rule, keep them as guidance or a
+  historical record, or leave them unchanged. Nothing is implemented, and #879
+  stays open.
 
 Do not collapse these states in documentation or implementation. A proposed ADR
 can explain intended direction, but it is not a governing contract until its
