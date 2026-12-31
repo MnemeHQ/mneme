@@ -2,6 +2,8 @@
 
 **Status:** **FROZEN**. The owner, Theo Valmis, approved this record (draft SHA-256 `0a4939b669b2e64e3b3f8ed70b8c7efb0c65f5253824c28e6af4fb08baada925`).
 
+**Amended:** see [Amendment 1](#amendment-1-harness-correction-pass-2-windows-path-separators) at the end, which supersedes the harness pin in §2.
+
 **Harness-freeze timestamp (owner approval):** `2026-12-20T23:52:46Z`
 
 | Item | Reference |
@@ -217,3 +219,99 @@ The sealed inputs listed in manifest contract §10.3 are released only at step 6
 
 Step 5 is complete: the owner approved this record at `2026-12-20T23:52:46Z`. **Step 6 is not authorized by this record.** It needs separate owner authorization and a reviewed plan that begins with the §7 conditions.
 
+
+---
+
+# Amendment 1: harness correction pass 2 (Windows path separators)
+
+**Status:** **FROZEN**. The owner, Theo Valmis, approved this amendment (draft SHA-256 `bbd03e89a77e0f0e5976eea7e9345581a2a7f2a2111e30448664464c5b9180fa`). The harness pinned in A2 is FROZEN and supersedes the harness pin in §2.
+
+**Harness re-freeze timestamp (owner approval recorded):** `2026-12-31T00:56:02Z`
+
+**Authority:** §7 condition 2 (failure path). The text above is unchanged from the frozen record (SHA-256 `f07ab32b6cd20ebbf65f3f649c0a43047b65136ea4d0eef5b70816ce0b3f465e`), apart from the pointer to this amendment under its status line. Where the two differ, this amendment governs.
+
+## A1. Why the harness changed
+
+The step 6 unsealing gate (§7 condition 1) ran in the isolated Windows pin environment on 2026-12-21, from 23:26:44Z to 23:27:10Z. **Result: FAIL, 54/56.** The pinned-package check passed, and so did the process-tree timeout test (HC-X-08).
+
+HC-P8-01 and HC-X-06 failed. On Windows the pinned CLI reports `/subject/source_path` and `/subject/memory_path` with `\` separators. The harness replaced the run-root prefix with `<RUN_ROOT>` but left the remaining separators. Linux does not show this defect.
+
+**Nothing was unsealed, and no pilot input was involved.**
+
+## A2. Corrected harness pin
+
+| Item | Value |
+|---|---|
+| PR / commit | #898 / `c6c56387f952c316620ddc50bf76c29c1e6a74f0` |
+| Harness Git tree | `8abe7812a0712a1d6288494faf3fb59852892e0b` |
+| **Harness tar SHA-256** (same deterministic method as §2) | **`c42fbca9e74f87fa47c9ee4062f292cfd42d6ad009d37be7fd5facf433259a1f`** |
+| `CONFORMANCE.md` | `ee1bb0135c0d9427b22c67e471b1cce2a3c5cc738c511287bc607955da844aa0` |
+| `OQ11-BINDING.md` | `181440ca53e9fde1e332e086e185fd0d1f855b8ef35447354bc1281c9e437808` (unchanged) |
+
+**Superseded harness:** `157c3386aac14a1728363f31ac71b056ae417758dcc03a4d2b59b4ad702a9134`.
+
+The coordinator fetched the commit from GitHub and rebuilt the tar without line-ending conversion: it matches. The implementation pin (§1) is unchanged.
+
+## A3. What the correction does, and its limit
+
+- **`observe.py`, one line:** `\` becomes `/` in a metadata path value, only when a run-root substitution was applied to that value.
+- **`hc_tests.py`:** one new test, HC-X-12. No existing test was changed or removed.
+- The other six harness files are unchanged.
+
+**Limit (binding, reviewer).** The separator normalization applies **only** to the two approved metadata paths, `/subject/source_path` and `/subject/memory_path`. It is **never** applied to behavioural evidence. That includes verdicts, findings, attribution, applicability and coherence results, exit codes, diagnostic texts, stdout and stderr and their digests, and every other payload field. The raw observations are kept unmodified.
+
+**Known and left unchanged:** diagnostic texts and the stdout and stderr digests keep the operating system's own separators after the run-root prefix. This does not affect P8 when both executions run on the same operating system, as step 6 requires.
+
+## A4. Harness-contract results
+
+| Run | Environment | Result |
+|---|---|---|
+| Gate attempt 2 (2026-12-21T23:26:44Z), superseded harness | isolated Windows pin environment | **54/56, FAIL** |
+| Scorer-3b development | scorer container (Linux) | 57/57 |
+| Authoritative offline run (2026-12-30T23:46:01Z) | fresh Linux container, `--network none` | 57/57, exit 0 |
+| Control: new tests with the superseded `observe.py` | same | 56/57; only HC-X-12 fails |
+| Re-run on the PR #898 commit (2026-12-31T00:23:15Z) | same | 57/57, exit 0 |
+
+**Qualification (binding, reviewer).** The Linux results are **supporting evidence only. They are not a pin-environment result.** The corrected harness has not yet run on Windows. In HC-P8-01 and HC-X-06, the assertions after the ones that failed have not yet run there either.
+
+## A5. Scorer sessions
+
+The model (`claude-sonnet-5-5`), images, isolation, brief and bundle were the same as in §4.
+
+| Session | Window (UTC) | Turns | Reported cost | Redacted audit | Notes |
+|---|---|---|---|---|---|
+| scorer-3 | 2026-12-30 23:39:35–23:39:49 | 1 | $0 | **FAIL** (`e17b95ea…8f1f`) | Aborted at launch: invalid API key (401). No tool calls and no model response |
+| scorer-3b | 2026-12-30 23:42:29–23:44:32 | 9 | $0.08 | **FAIL** (`5e54ff5e…4ef4`) | 6 flags, all classified as false positives: 5 path-like strings in code or documentation text, and 1 bundle path mentioned in a document being written. **The owner accepted the explanations; the FAIL verdict is preserved** |
+
+The bundle was unchanged after the session (27/27). Scorer statement `ISOLATION-3.md`: `dbf78eaadef91e0431335c3239b0bef75e38e1d7ac0877217c125b385894fff9`.
+
+Coordinator inspection of the change: PASS.
+
+## A6. Review
+
+**Reviewer verdict: APPROVE WITH CONDITIONS**, relayed by the owner. **The reviewer read the diff and did not execute the tests.**
+
+| Condition | Where it is met |
+|---|---|
+| 1. State the limit of the separator normalization | A3 |
+| 2. Owner accepts the six flag explanations; the audit FAIL is preserved | A5 |
+| 3. Update and re-freeze the gate scripts for the corrected harness hash and 57 tests | Done: `STEP6-MACHINERY.sha256` `44e0c68cbaaad758ae99bd137db605c539891cf3b185891122c798a8e974cedc` |
+| 4. All 57 tests pass in the isolated Windows pin environment before unsealing | **Open** (A7) |
+
+## A7. Binding conditions for step 6, as amended
+
+1. **Unsealing gate.** §7 condition 1 now applies to the harness in A2. **All 57 tests must pass in the isolated Windows pin environment**, including HC-X-08 and HC-X-12, with the pinned-package check passing. Nothing is unsealed before that.
+2. §7 conditions 2 to 5 are unchanged. Any further failure follows the same failure path.
+3. References to 56 tests, or to the superseded harness, in the step 6 plan are read as 57 tests and the harness in A2.
+
+## A8. Correction to the frozen text
+
+§2 and §8 shorten the superseded harness hash to `157c3386…a134`. The correct short form is `157c3386…9134`. The full hash in §2 is correct, so the pin was not affected.
+
+## A9. Disclosures
+
+1. The first gate attempt on 2026-12-21 stopped at a script pre-check before running any test. That was a coordinator script defect, since fixed.
+2. The clean coordination session prepared PR #898 on the owner's instruction. It used a sparse checkout limited to the harness folder and this record.
+3. P1 remains qualified (Erratum 3).
+
+**This amendment authorizes no unsealing.** #879 remains open.
