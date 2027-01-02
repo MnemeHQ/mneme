@@ -1,6 +1,6 @@
 # Mneme — Current Roadmap
 
-> **Current roadmap — December 2026.** Status as of 2026-12-30; latest release `mneme-hq==0.12.1`.
+> **Current roadmap — January 2027.** Status as of 2027-01-01; latest release `mneme-hq==0.13.0`.
 >
 > The original [April 2026 adoption and enhancement roadmap](./2026-04-24-adoption-and-enhancement-roadmap.md) is retained as historical context. It describes the path from an early working implementation to a usable developer tool. Mneme has moved beyond that stage: the core enforcement mechanism and several native agent integrations now ship. This file is the current operational roadmap.
 
@@ -31,8 +31,8 @@ A multi-word `"no X"` constraint matches on any single significant word, so stri
 
 | Next step | Status |
 |---|---|
-| Read-only report of legacy `"no X"` constraints, with a preview of what a proposed rule would match | Not authorized |
-| Owner migrates the constraint behind #879, followed by live validation | Not started |
+| Read-only report of legacy `"no X"` constraints (`mneme protect legacy`), and a preview of an edited decision file (`mneme protect preview`) | Shipped in 0.13.0 |
+| Owner migrates the constraint behind #879, followed by live validation | Done; [results on #879](https://github.com/MnemeHQ/mneme/issues/879#issuecomment-8293794736) |
 | Progress review, and a decision on one extension to 2027-05-31 | Due 2027-02-01 |
 | `FORBID_PREFIX`: a separate ADR for credentials with a known fixed prefix. It complements a secret scanner and does not replace one | Not drafted |
 
