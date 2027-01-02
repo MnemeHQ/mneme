@@ -166,7 +166,7 @@ def test_routed_write_makes_one_proposed_new_file_call(project, calls):
     assert call["carrier"] == call["bytes"] == ABOVE.encode("utf-8")
     argv = call["argv"]
     assert argv[argv.index("--target-path") + 1] == str(project / "src" / "new.py")
-    assert argv[argv.index("--query") + 1] == f"edit to {project / 'src' / 'new.py'}"
+    assert argv[argv.index("--query") + 1] == "edit to src/new.py"
     assert "--input" not in argv
     assert _payload(call)["subject"]["input_kind"] == "proposed_new_source"
     assert not (project / "src" / "new.py").exists()
@@ -369,7 +369,7 @@ def test_routed_subprocess_command_shape(project, monkeypatch):
     assert command[4:6] == ["--memory", str(project / ".mneme" / "project_memory.json")]
     assert command[6] == "--proposed-new-file"
     assert command[8:] == [
-        "--query", f"edit to {project / 'src' / 'new.py'}", "--mode", "strict",
+        "--query", "edit to src/new.py", "--mode", "strict",
         "--json", "--target-path", str(project / "src" / "new.py"),
     ]
     assert captured["bytes"] == ABOVE.encode("utf-8")
