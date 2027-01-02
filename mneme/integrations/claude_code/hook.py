@@ -51,7 +51,7 @@ from mneme.integrations.memory_selection import (
     resolve_memory,
     selection_notice,
 )
-from mneme.path_selectors import policy_root
+from mneme.path_selectors import normalize_input_path, policy_root
 
 
 @dataclass(frozen=True)
@@ -940,6 +940,22 @@ def _resolve_target(event: ToolEvent) -> tuple[str, str]:
     return rel, target_path
 
 
+def _query_label(rel: str, target_path: str, memory: Path) -> str:
+    """The path used in the retrieval query, relative to the policy root (#902).
+
+    Retrieval reads every word of the query, so an absolute path would let
+    folder names above the project decide which rules are checked. This is the
+    same form the Stop check uses. A target outside the policy root, or one
+    that cannot be resolved, keeps the event's own path.
+    """
+    if not target_path or not Path(target_path).is_absolute():
+        return rel
+    try:
+        return normalize_input_path(target_path, memory)
+    except ValueError:
+        return rel
+
+
 def _direct_write_memory_start(event: ToolEvent) -> Path:
     """Where the direct-write gate starts its ``find_memory`` walk (T-08 slice 1).
 
@@ -1577,7 +1593,8 @@ def _run_check(
             routed.cause = cause
         return rc
 
-    proc = _invoke_check(memory, rel, target_path, proposed_content, stderr=stderr, **extra)
+    label = _query_label(rel, target_path, memory)
+    proc = _invoke_check(memory, label, target_path, proposed_content, stderr=stderr, **extra)
     if proc is None:
         if emit_availability(availability, "NOT_RUN", stderr, memory=memory, note=note):
             return caused("availability_refusal", 2)
