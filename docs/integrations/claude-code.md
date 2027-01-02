@@ -125,7 +125,7 @@ colons — the two naming schemes are not interchangeable.)
 
 ## Retrieval: what the hook checks and what it misses
 
-The hook query is `"edit to <file_path>"` — tokens from the target file name determine
+The hook query is `"edit to <file_path>"`, relative to the project — tokens from the target file name determine
 which decisions are retrieved for legacy heuristic checks. Typed
 `FORBID_LITERAL` rules are checked across the corpus independently of retrieval
 score, then filtered by their own path selectors when present. Decisions are

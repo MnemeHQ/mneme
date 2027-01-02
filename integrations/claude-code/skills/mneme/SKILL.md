@@ -38,7 +38,7 @@ This project uses Mneme to enforce architectural decisions.
 
 A `PreToolUse` hook (`mneme-hook`) runs automatically on Edit / Write / MultiEdit.
 It reconstructs the full post-edit file content, then calls `mneme check` with the
-query `"edit to <file_path>"`. Decisions whose scope or text share tokens with the
+query `"edit to <file_path>"` (project-relative). Decisions whose scope or text share tokens with the
 file name are retrieved and checked.
 
 Shell calls (`Bash`) are checked before execution only when they are simple

@@ -164,8 +164,8 @@ blocks completion.
 
 ## Retrieval: what the hook checks and what it misses
 
-The automatic hook query is `"edit to <file_path>"` — tokens from the target
-file name determine which decisions are retrieved. A decision with
+The automatic hook query is `"edit to <file_path>"`, with the path relative to
+the project — its tokens determine which decisions are retrieved. A decision with
 `scope: ["storage", "database"]` reliably matches `storage_layer.py`, but may
 **not** match `models.py`, and generic names like `utils.py` rarely match
 anything.
