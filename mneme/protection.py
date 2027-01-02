@@ -110,9 +110,11 @@ class ProtectionError(Exception):
 # ── Loading ──────────────────────────────────────────────────────────────────
 
 
-def load_decisions(memory_path: str | Path) -> list[Decision]:
+def load_decisions(
+    memory_path: str | Path, stored_at: str | Path | None = None
+) -> list[Decision]:
     """Load and validate project memory, failing safely before any write."""
-    store = MemoryStore(memory_path)
+    store = MemoryStore(memory_path, stored_at)
     try:
         store.load()
     except Exception as exc:
