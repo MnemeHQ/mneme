@@ -163,9 +163,7 @@ Limits:
   classification.
 - It checks each file's whole current content. A real edit is checked only on
   the lines it adds.
-- It uses repository-relative paths, as the Claude Code hooks do. Some other
-  integrations can use absolute paths and match different files
-  ([#902](https://github.com/MnemeHQ/mneme/issues/902)).
+- It uses repository-relative paths, as the integrations do.
 - Binary, unreadable and larger than 256 KiB files are counted as not evaluated.
 - Without `--repo-root` it only lists the constraints. `--json FILE` writes the
   `mneme.legacy_constraints/v1` report.
