@@ -63,7 +63,7 @@ class RepositoryScan:
 def find_legacy_constraints(decisions: list[Decision]) -> list[LegacyConstraint]:
     """Every multi-word ``"no X"`` constraint, in decision order."""
     return [
-        LegacyConstraint(d.id, c.strip(), bool(_HISTORY_RE.search(c)))
+        LegacyConstraint(d.id, c, bool(_HISTORY_RE.search(c)))
         for d in decisions
         for c in d.constraints
         if is_multi_term_no_constraint(c)
@@ -202,7 +202,7 @@ def _status_line() -> str:
 def _item_lines(
     number: int, item: LegacyConstraint, scan: Optional[RepositoryScan]
 ) -> list[str]:
-    lines = [f"[{number}] {item.decision_id}", f"    \"{item.constraint}\""]
+    lines = [f"[{number}] {item.decision_id}", f"    \"{item.constraint.strip()}\""]
     if item.reads_as_history:
         lines.append("    Reads like a historical note. Is it a rule?")
     files = _matched_files(item, scan)
