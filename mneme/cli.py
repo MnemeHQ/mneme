@@ -1086,6 +1086,7 @@ def _cmd_audit(args: argparse.Namespace) -> int:
 
 def _require_memory(
     memory: str,
+    stored_at: str | None = None,
 ) -> tuple[Path, list] | None:
     """Load and validate project memory for a protect subcommand.
 
@@ -1104,7 +1105,7 @@ def _require_memory(
         _error_exit(f"memory file {memory_path} does not exist")
         return None
     try:
-        decisions = load_decisions(memory_path)
+        decisions = load_decisions(memory_path, stored_at)
     except ProtectionError as exc:
         _error_exit(str(exc))
         return None
@@ -1181,10 +1182,18 @@ def _cmd_protect_list(args: argparse.Namespace) -> int:
     return 0
 
 
+def _existing_report(file: str | None) -> int | None:
+    """Refuse a ``--json`` path that exists: it could be a decision file."""
+    if file and Path(file).exists():
+        return _error_exit(f"--json file {file} already exists; choose a new file")
+    return None
+
+
 def _write_json_report(file: str, payload: dict) -> None:
     out = Path(file)
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    with out.open("x", encoding="utf-8") as f:
+        f.write(json.dumps(payload, indent=2) + "\n")
 
 
 def _cmd_protect_legacy(args: argparse.Namespace) -> int:
@@ -1196,7 +1205,7 @@ def _cmd_protect_legacy(args: argparse.Namespace) -> int:
         scan_repository,
     )
     loaded = _require_memory(args.memory)
-    if loaded is None:
+    if loaded is None or _existing_report(args.json):
         return 2
     _memory_path, decisions = loaded
     found = find_legacy_constraints(decisions)
@@ -1221,8 +1230,8 @@ def _cmd_protect_preview(args: argparse.Namespace) -> int:
     from mneme.legacy_constraints import RepositoryScanError
 
     current = _require_memory(args.memory)
-    proposed = _require_memory(args.proposed_memory)
-    if current is None or proposed is None:
+    proposed = _require_memory(args.proposed_memory, stored_at=args.memory)
+    if None in (current, proposed) or _existing_report(args.json):
         return 2
     try:
         preview = compare_decisions(

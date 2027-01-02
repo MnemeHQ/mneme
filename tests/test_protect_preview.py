@@ -111,14 +111,55 @@ def test_rewording_as_guidance_never_matches(repo, tmp_path):
     assert (new["kind"], new["newly_matched"]) == ("guidance", [])
 
 
-def test_changing_only_the_paths_of_a_typed_rule_is_an_edit(repo, tmp_path):
+def test_changing_only_the_paths_replaces_the_rule(repo, tmp_path):
     wide = _edit(creds={"rules": LITERAL})
     _write(repo / ".mneme" / "project_memory.json", wide)
     narrow = copy.deepcopy(wide)
     narrow[0]["rules"] = [dict(LITERAL[0], include_paths=["docs/**"])]
-    rule = _rule(_preview(repo, tmp_path, narrow), "inline-secret")
-    assert (rule["change"], rule["no_longer_matched"]) == (
-        "edited", ["config/live.yaml"])
+    removed, added = _preview(repo, tmp_path, narrow)["rules"]
+    assert (removed["change"], removed["include_paths"],
+            removed["no_longer_matched"]) == (
+        "removed", None, ["config/live.yaml"])
+    assert (added["change"], added["include_paths"], added["newly_matched"]) == (
+        "added", ["docs/**"], [])
+
+
+def test_same_literal_with_two_path_scopes_stays_two_rules(repo, tmp_path):
+    """Only the edited rule is reported; its twin is unchanged."""
+    docs = dict(LITERAL[0], include_paths=["docs/**"])
+    config = dict(LITERAL[0], include_paths=["config/**"])
+    _write(repo / ".mneme" / "project_memory.json",
+           _edit(creds={"rules": [docs]}))
+    (rule,) = _preview(repo, tmp_path, _edit(creds={"rules": [docs, config]}))["rules"]
+    assert (rule["change"], rule["include_paths"], rule["newly_matched"]) == (
+        "added", ["config/**"], ["config/live.yaml"])
+
+
+@pytest.mark.parametrize("current", [BASE, []])
+def test_proposed_rules_keep_their_own_policy_files_exempt(repo, tmp_path, current):
+    """The proposed file is judged as if it already sat at the current path."""
+    _write(repo / ".mneme" / "project_memory.json", current)
+    adr = repo / "docs" / "adr" / "creds-rule.md"
+    adr.parent.mkdir()
+    adr.write_text("Never write inline-secret.\n", encoding="utf-8")
+    sourced = _edit(creds={
+        "rules": LITERAL,
+        "source": {"type": "adr", "path": "../docs/adr/creds-rule.md"}})
+    rules = _preview(repo, tmp_path / "elsewhere", sourced)["rules"]
+    rule = next(r for r in rules if r["rule"] == "inline-secret")
+    assert rule["newly_matched"] == ["config/live.yaml"]
+
+
+@pytest.mark.parametrize("target", ["memory", "proposed"])
+def test_json_never_overwrites_an_input(repo, tmp_path, capsys, target):
+    files = {"memory": repo / ".mneme" / "project_memory.json",
+             "proposed": _write(tmp_path / "new.json", BASE)}
+    before = files[target].read_bytes()
+    assert main(["protect", "preview", "--memory", str(files["memory"]),
+                 "--proposed-memory", str(files["proposed"]),
+                 "--repo-root", str(repo), "--json", str(files[target])]) == 2
+    assert files[target].read_bytes() == before
+    assert "already exists" in capsys.readouterr().err
 
 
 def test_unedited_rule_that_changes_result_is_a_side_effect(repo, tmp_path):
@@ -170,7 +211,7 @@ def _full_check(decisions, repo) -> set:
 
 
 def _previewed(rules, attribute) -> set:
-    return {(*r.key, f) for r in rules for f in getattr(r, attribute) if f in FILES}
+    return {(*r.key[:3], f) for r in rules for f in getattr(r, attribute) if f in FILES}
 
 
 @pytest.mark.parametrize("seed", range(25))
@@ -225,7 +266,8 @@ def test_identical_files_report_no_change(repo, tmp_path, capsys):
     assert main(["protect", "preview",
                  "--memory", str(repo / ".mneme" / "project_memory.json"),
                  "--proposed-memory", str(new), "--repo-root", str(repo)]) == 0
-    assert "No rule changes" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "No rule changes" in out and "Files evaluated: 5" in out
 
 
 @pytest.mark.parametrize("bad", ["memory", "proposed", "invalid", "root"])

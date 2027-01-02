@@ -10,7 +10,7 @@ decisions are checked for a file. Those changes are reported separately.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Optional
 
@@ -18,15 +18,18 @@ from mneme.context_builder import DEFAULT_MAX_DECISIONS
 from mneme.decision_retriever import DecisionRetriever, ScoredDecision
 from mneme.enforcer import _top_nonzero, check_prompt
 from mneme.legacy_constraints import repository_texts
-from mneme.schemas import Decision
+from mneme.rule_identity import rule_id_for
+from mneme.schemas import Decision, Rule
 
 PREVIEW_SCHEMA = "mneme.constraint_preview/v1"
 _FILES_SHOWN = 5
 _NUMERIC = "FORBID_NUMERIC_ABOVE"
 
-# (decision id, kind, rule text); the kinds are ``Violation.kind`` plus
-# "guidance" for constraint text that never produces a match.
-RuleKey = tuple[str, str, str]
+# (decision id, kind, rule text, ADR-030 rule id). Kinds are ``Violation.kind``
+# plus "guidance" for constraint text that never produces a match. The rule id
+# is empty for legacy text; it keeps two typed rules with the same value and
+# different paths apart.
+RuleKey = tuple[str, str, str, str]
 
 
 @dataclass
@@ -34,15 +37,15 @@ class RuleChange:
     """One rule's result under the proposed file compared with the current."""
 
     key: RuleKey
-    change: str  # "added", "removed", "edited" or "unedited"
-    rule_type: Optional[str] = None
+    change: str  # "added", "removed" or "unedited"
+    rule: Optional[Rule] = None  # typed rules only
     newly_matched: list[str] = field(default_factory=list)
     no_longer_matched: list[str] = field(default_factory=list)
 
     @property
     def previewed(self) -> bool:
         """Numeric rules need a complete-source audit, not a text check."""
-        return self.rule_type != _NUMERIC
+        return self.rule is None or self.rule.type != _NUMERIC
 
     @property
     def is_side_effect(self) -> bool:
@@ -61,28 +64,14 @@ def _constraint_kind(text: str) -> str:
     return "constraint" if is_ban else "guidance"
 
 
-def _rule_definitions(decision: Decision) -> dict[RuleKey, list]:
-    """Every rule line of a decision, with what defines its behaviour."""
-    definitions: dict[RuleKey, list] = {}
-    for c in decision.constraints:
-        definitions.setdefault((decision.id, _constraint_kind(c), c), []).append(None)
-    for a in decision.anti_patterns:
-        definitions.setdefault((decision.id, "anti_pattern", a), []).append(None)
-    for r in decision.rules:
-        definitions.setdefault((decision.id, "typed_rule", r.value), []).append(r)
-    return definitions
-
-
-def _all_definitions(decisions: list[Decision]) -> dict[RuleKey, list]:
-    return {k: v for d in decisions for k, v in _rule_definitions(d).items()}
-
-
-def _change_kind(before: Optional[list], after: Optional[list]) -> str:
-    if before is None:
-        return "added"
-    if after is None:
-        return "removed"
-    return "unedited" if before == after else "edited"
+def _rules_of(decision: Decision) -> dict[RuleKey, Optional[Rule]]:
+    """Every rule line of a decision. Equal keys behave identically."""
+    i = decision.id
+    return {
+        **{(i, _constraint_kind(c), c, ""): None for c in decision.constraints},
+        **{(i, "anti_pattern", a, ""): None for a in decision.anti_patterns},
+        **{(i, "typed_rule", r.value, rule_id_for(i, r)): r for r in decision.rules},
+    }
 
 
 class _Side:
@@ -90,7 +79,7 @@ class _Side:
 
     def __init__(self, decisions: list[Decision]) -> None:
         self.decisions = {d.id: d for d in decisions}
-        self.definitions = {d.id: _rule_definitions(d) for d in decisions}
+        self.rules = {k: r for d in decisions for k, r in _rules_of(d).items()}
         self._retriever = DecisionRetriever(decisions)
 
     def gated_ids(self, rel: str) -> set[str]:
@@ -106,27 +95,10 @@ class _Side:
             if i in self.decisions
         ]
         result = check_prompt(text, scored, top=DEFAULT_MAX_DECISIONS, input_path=path)
-        return {(v.decision_id, v.kind, v.rule) for v in result.violations}
-
-
-def _edited_ids(before: _Side, after: _Side) -> set[str]:
-    return {
-        i
-        for i in before.definitions.keys() | after.definitions.keys()
-        if before.definitions.get(i) != after.definitions.get(i)
-    }
-
-
-def _as_stored_at(decisions: list[Decision], like: list[Decision]) -> list[Decision]:
-    """Treat proposed decisions as stored where the current ones are.
-
-    The checker exempts a policy's own file from its typed rules, and the
-    proposed file will replace the current one.
-    """
-    stored_at = next((d.memory_path for d in like), None)
-    if stored_at is None:
-        return decisions
-    return [replace(d, memory_path=stored_at) for d in decisions]
+        return {
+            (v.decision_id, v.kind, v.rule, v.rule_id if v.kind == "typed_rule" else "")
+            for v in result.violations
+        }
 
 
 def compare_decisions(
@@ -138,13 +110,14 @@ def compare_decisions(
     """Compare both decision sets on every file's whole current content.
 
     A decision whose rules and retrieval tier are the same on both sides
-    gives the same result, so only the others are checked. ``exclude`` is the
-    proposed file itself, when it sits inside the repository.
+    gives the same result, so only the others are checked. Load ``proposed``
+    with ``stored_at`` set to the current file, so each policy's own files stay
+    exempt from its rules. ``exclude`` is the proposed file itself, when it
+    sits inside the repository.
     """
-    before, after = _Side(current), _Side(_as_stored_at(proposed, current))
-    definitions = (_all_definitions(current), _all_definitions(proposed))
-    changes = _declared_changes(*definitions)
-    edited = _edited_ids(before, after)
+    before, after = _Side(current), _Side(proposed)
+    changes = _declared_changes(before.rules, after.rules)
+    edited = {decision_id for decision_id, *_ in changes}
     evaluated, skipped = 0, []
     for rel, text in repository_texts(root):
         path = root / rel
@@ -159,22 +132,20 @@ def compare_decisions(
         old = before.matches(ids, gated[0], text, path)
         new = after.matches(ids, gated[1], text, path)
         for key in old ^ new:
-            change = changes.setdefault(key, RuleChange(key, "unedited"))
+            change = changes.setdefault(
+                key, RuleChange(key, "unedited", after.rules.get(key))
+            )
             (change.newly_matched if key in new else change.no_longer_matched).append(rel)
     return Preview(list(changes.values()), evaluated, skipped)
 
 
 def _declared_changes(
-    before: dict[RuleKey, list], after: dict[RuleKey, list]
+    before: dict[RuleKey, Optional[Rule]], after: dict[RuleKey, Optional[Rule]]
 ) -> dict[RuleKey, RuleChange]:
-    """Every rule the owner added, removed or edited, in file order."""
-    changes = {}
-    for key in [*before, *(k for k in after if k not in before)]:
-        kind = _change_kind(before.get(key), after.get(key))
-        if kind != "unedited":
-            rule = (after.get(key) or before[key])[0]
-            changes[key] = RuleChange(key, kind, getattr(rule, "type", None))
-    return changes
+    """Every rule removed or added, in file order. An edit is one of each."""
+    removed = {k: RuleChange(k, "removed", r) for k, r in before.items() if k not in after}
+    added = {k: RuleChange(k, "added", r) for k, r in after.items() if k not in before}
+    return removed | added
 
 
 def _side_effects(preview: Preview) -> list[RuleChange]:
@@ -185,9 +156,18 @@ def _declared(preview: Preview) -> list[RuleChange]:
     return [r for r in preview.rules if not r.is_side_effect]
 
 
-def _identity(rule: RuleChange) -> dict:
-    decision_id, kind, text = rule.key
-    return {"decision_id": decision_id, "kind": kind, "rule": text}
+def _identity(change: RuleChange) -> dict:
+    decision_id, kind, text, rule_id = change.key
+    identity = {"decision_id": decision_id, "kind": kind, "rule": text}
+    if change.rule is not None:
+        include = change.rule.include_paths
+        identity |= {
+            "rule_id": rule_id,
+            "rule_type": change.rule.type,
+            "include_paths": None if include is None else list(include),
+            "exclude_paths": list(change.rule.exclude_paths),
+        }
+    return identity
 
 
 def preview_payload(preview: Preview) -> dict:
@@ -198,7 +178,6 @@ def preview_payload(preview: Preview) -> dict:
         "rules": [
             {
                 **_identity(r),
-                "rule_type": r.rule_type,
                 "change": r.change,
                 "previewed": r.previewed,
                 "newly_matched": r.newly_matched if r.previewed else None,
@@ -228,8 +207,10 @@ def _file_lines(label: str, files: list[str]) -> list[str]:
 
 
 def _rule_lines(rule: RuleChange) -> list[str]:
-    decision_id, kind, text = rule.key
+    decision_id, kind, text, _rule_id = rule.key
     lines = [f"  {rule.change}: {decision_id} ({kind})", f"    \"{text}\""]
+    if rule.rule is not None and rule.rule.is_path_scoped:
+        lines.append(f"    only in: {', '.join(rule.rule.include_paths)}")
     if not rule.previewed:
         return lines + ["    Numeric rule: not previewed. Use mneme check --source-file."]
     if kind == "guidance":
@@ -241,10 +222,9 @@ def _rule_lines(rule: RuleChange) -> list[str]:
 
 
 def render_preview(preview: Preview) -> str:
-    if not preview.rules:
-        return "No rule changes, and no file changes result."
-    lines = ["Rules you changed:"]
-    for rule in _declared(preview):
+    declared = _declared(preview)
+    lines = ["Rules you changed:"] if declared else ["No rule changes."]
+    for rule in declared:
         lines += _rule_lines(rule)
     side_effects = _side_effects(preview)
     if side_effects:

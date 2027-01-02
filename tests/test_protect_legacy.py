@@ -225,3 +225,19 @@ def test_cli_bad_repo_root_is_an_error_even_with_nothing_to_report(tmp_path):
     memory = _memory(tmp_path, DECISIONS[2:])
     assert main(["protect", "legacy", "--memory", str(memory),
                  "--repo-root", str(tmp_path / "nope")]) == 2
+
+
+def test_surrounding_whitespace_does_not_hide_matches(tmp_path, repo):
+    decisions = _load(_memory(tmp_path, [
+        _decision("creds", ["config"], [f"  {BAN} "])]))
+    (item,) = find_legacy_constraints(decisions)
+    assert scan_repository(decisions, repo).matches[item.key] == ["config/app.yaml"]
+
+
+def test_json_never_overwrites_a_file(tmp_path, capsys):
+    memory = _memory(tmp_path, DECISIONS)
+    before = memory.read_bytes()
+    assert main(["protect", "legacy", "--memory", str(memory),
+                 "--json", str(memory)]) == 2
+    assert memory.read_bytes() == before
+    assert "already exists" in capsys.readouterr().err

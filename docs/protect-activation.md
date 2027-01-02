@@ -178,8 +178,8 @@ mneme protect preview --memory .mneme/project_memory.json \
   --proposed-memory edited_memory.json --repo-root .
 ```
 
-For each rule you added, removed or edited, it lists the files that newly match
-and no longer match. It also warns about rules you did **not** edit whose
+For each rule you added or removed, it lists the files that newly match and no
+longer match. An edited rule appears as one removed and one added. It also warns about rules you did **not** edit whose
 result changes. That happens because Mneme uses decision wording to choose
 which decisions' multi-word rules to check for a file.
 
@@ -191,6 +191,7 @@ Limits:
   as the report above.
 - "Matches" includes multi-word "no X" matches that are advisory through
   2027-02-28.
+- `--json` never overwrites an existing file.
 - Numeric rules are listed but not previewed. Use `mneme check --source-file`.
 - `--json FILE` writes the `mneme.constraint_preview/v1` report.
 

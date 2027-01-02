@@ -57,8 +57,13 @@ class MemoryStore:
         path: Path to the project memory JSON file.
     """
 
-    def __init__(self, path: str | Path) -> None:
+    def __init__(self, path: str | Path, stored_at: str | Path | None = None) -> None:
+        """``stored_at`` resolves policy paths as if the file sat there.
+
+        For previewing an edited copy before it replaces the original.
+        """
         self.path = Path(path)
+        self._location = Path(stored_at) if stored_at is not None else self.path
         self._memory: ProjectMemory | None = None
         # The exact validated authority snapshot used for runtime projection.
         # Preview consumers must not re-read the path and risk a changed file.
@@ -126,12 +131,12 @@ class MemoryStore:
             decisions = verify_compatibility_snapshot(
                 data,
                 index,
-                self.path,
+                self._location,
             )
         else:
             index = None
             native_decisions = [
-                runtime_decision_from_memory_record(d, self.path)
+                runtime_decision_from_memory_record(d, self._location)
                 for d in data.get("decisions", [])
             ]
             if any(
