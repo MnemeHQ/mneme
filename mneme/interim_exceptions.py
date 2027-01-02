@@ -60,14 +60,19 @@ def interim_879_active(
     return current <= INTERIM_879_EXPIRES
 
 
+def is_multi_term_no_constraint(text: str) -> bool:
+    """True for a ``"no X"`` constraint with two or more significant terms."""
+    m = _NO_X.match((text or "").strip())
+    if not m:
+        return False
+    return len(_rule_terms(m.group(1).strip(), min_len=3)) >= 2
+
+
 def is_multi_term_constraint(v: Violation) -> bool:
     """The exception's predicate: a multi-term ``"no X"`` constraint WARN."""
     if v.kind != "constraint" or v.severity != Severity.WARN:
         return False
-    m = _NO_X.match((v.rule or "").strip())
-    if not m:
-        return False
-    return len(_rule_terms(m.group(1).strip(), min_len=3)) >= 2
+    return is_multi_term_no_constraint(v.rule)
 
 
 def _derive_verdict(violations: list[Violation]) -> Severity:

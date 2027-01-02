@@ -138,6 +138,38 @@ Re-run `mneme audit` to observe the new Protected decision.
 $ mneme audit --memory .mneme/project_memory.json --repo-root .
 ```
 
+## Find legacy "no X" constraints
+
+A constraint such as `no API keys in code` matches a file that contains any
+single word of it, so it can block harmless files
+([#879](https://github.com/MnemeHQ/mneme/issues/879)). Through 2027-02-28 UTC
+these matches are advisory. From 2027-03-01 they block in strict mode again.
+
+```bash
+mneme protect legacy --memory .mneme/project_memory.json --repo-root .
+```
+
+The report lists each multi-word "no X" constraint, the files it would block,
+and whether its wording reads like a historical note. For each one, the
+decision owner chooses ([ADR-036](adr/ADR-036-owner-led-constraint-migration.md)):
+
+- replace it with an exact typed rule, which blocks;
+- reword it as guidance or move it to the rationale, which never blocks;
+- leave it unchanged.
+
+Limits:
+
+- It is read-only, and the historical-note flag is a prompt, not a
+  classification.
+- It checks each file's whole current content. A real edit is checked only on
+  the lines it adds.
+- It uses repository-relative paths, as the session-end check does. The
+  pre-write hook can use absolute paths and match different files
+  ([#902](https://github.com/MnemeHQ/mneme/issues/902)).
+- Binary, unreadable and larger than 256 KiB files are counted as not evaluated.
+- Without `--repo-root` it only lists the constraints. `--json FILE` writes the
+  `mneme.legacy_constraints/v1` report.
+
 ## Boundaries
 
 - One decision per activation; there is no "protect everything".
