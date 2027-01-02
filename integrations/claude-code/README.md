@@ -70,8 +70,8 @@ The same command also serves two more surfaces (ADR-021):
   the session. Requires git; otherwise the boundary reports itself inactive.
 
 **Retrieval note:** `mneme check` uses keyword-based retrieval. The query
-is `"edit to <file_path>"` — tokens from the file name contribute to
-which decisions are retrieved. Decisions whose scope, id, or text share
+is `"edit to <file_path>"`, relative to the project — tokens from that path
+contribute to which decisions are retrieved. Decisions whose scope, id, or text share
 tokens with the file name score higher. For reliable enforcement on all
 decisions, use `/mneme-context` before large edits to confirm the right
 decisions are in scope.

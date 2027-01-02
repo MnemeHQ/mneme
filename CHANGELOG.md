@@ -11,6 +11,11 @@
   the decision file with the current one. It shows which files each changed
   rule starts or stops matching, and warns when rules you did not edit change
   result (ADR-036).
+- **Fix: folder names no longer change which rules are checked (#902).** The
+  Claude Code pre-write hook now looks up decisions by the project-relative
+  path, as the session-end check does. Before, the full path was used, so the
+  same edit could be blocked in one folder and allowed in another. Some
+  multi-word rules will now be checked on files where they were missed before.
 
 ## v0.12.1 — 2026-12-21
 
