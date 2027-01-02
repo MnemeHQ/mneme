@@ -162,6 +162,7 @@ GATE_GOVERNANCE_PATHS: tuple[str, ...] = (
     "tests/test_setup_state.py",
     "tests/test_setup_audit_parity.py",
     "tests/test_protection_activation.py",
+    "tests/test_protect_legacy.py",
     "tests/test_packaging_contract.py",
     "tests/test_mcp_registry_metadata.py",
     "tests/test_check_mcp_directory_listings.py",

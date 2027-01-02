@@ -1181,6 +1181,37 @@ def _cmd_protect_list(args: argparse.Namespace) -> int:
     return 0
 
 
+def _write_json_report(file: str, payload: dict) -> None:
+    out = Path(file)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+
+
+def _cmd_protect_legacy(args: argparse.Namespace) -> int:
+    from mneme.legacy_constraints import (
+        RepositoryScanError,
+        find_legacy_constraints,
+        render_report,
+        report_payload,
+        scan_repository,
+    )
+    loaded = _require_memory(args.memory)
+    if loaded is None:
+        return 2
+    _memory_path, decisions = loaded
+    found = find_legacy_constraints(decisions)
+    try:
+        scan = scan_repository(decisions, Path(args.repo_root)) if args.repo_root else None
+    except RepositoryScanError as exc:
+        return _error_exit(str(exc))
+    if args.json:
+        _write_json_report(args.json, report_payload(found, scan))
+        print(f"Legacy constraint report written: {args.json}")
+    else:
+        print(render_report(found, scan))
+    return 0
+
+
 def _cmd_protect_status(args: argparse.Namespace) -> int:
     from mneme.protection import ProtectionError, protection_status
     loaded = _require_memory(args.memory)
@@ -2681,6 +2712,24 @@ def _build_parser() -> argparse.ArgumentParser:
     p_protect_list.add_argument("--repo-root", dest="repo_root", default=None,
                                 help=_REPO_ROOT_HELP)
     p_protect_list.set_defaults(func=_cmd_protect_list)
+
+    p_protect_legacy = protect_sub.add_parser(
+        "legacy",
+        help=(
+            "Read-only report of multi-word \"no X\" constraints, which match "
+            "on any single word; never changes anything"
+        ),
+    )
+    p_protect_legacy.add_argument("--memory", required=True, help="Path to project_memory.json")
+    p_protect_legacy.add_argument(
+        "--repo-root", dest="repo_root", default=None,
+        help="Git repository to scan for files these constraints would block",
+    )
+    p_protect_legacy.add_argument(
+        "--json", metavar="FILE", default=None,
+        help="Write the mneme.legacy_constraints/v1 JSON report to FILE",
+    )
+    p_protect_legacy.set_defaults(func=_cmd_protect_legacy)
 
     p_protect_status = protect_sub.add_parser(
         "status",

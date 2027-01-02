@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- **New: `mneme protect legacy`.** A read-only report of multi-word "no X"
+  constraints, which match on any single word and block again from 2027-03-01.
+  With `--repo-root` it shows the files each one would block. It flags wording
+  that reads like a historical note and lists the owner's choices (ADR-036).
+  It changes nothing, and #879 stays open.
+
 ## v0.12.1 — 2026-12-21
 
 **Temporary mitigation: multi-word "no X" constraints no longer block (#890).**
