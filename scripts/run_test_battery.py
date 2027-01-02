@@ -232,6 +232,7 @@ GATE_SHIPPED_PATHS: tuple[str, ...] = (
     "tests/integrations/test_numeric_g2_per_rule_attribution.py",
     "tests/integrations/test_d3_evidence_attribution.py",
     "tests/integrations/test_memory_selection.py",
+    "tests/integrations/test_adapter_query_path.py",
     "tests/integrations/test_p2_first_consumer_parity.py",
     "tests/integrations/test_p2_first_same_selection.py",
 )

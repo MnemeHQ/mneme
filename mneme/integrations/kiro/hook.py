@@ -64,6 +64,7 @@ from mneme.integrations.claude_code.hook import (
     _CHECK_TIMEOUT_SECONDS,
     _child_env,
     _is_stale_runtime,
+    _query_label,
     format_applicability_reason,
     format_reason,
     introduced_content,
@@ -194,7 +195,7 @@ def _run_check(
             sys.executable, "-m", "mneme", "check",
             "--memory", str(memory),
             "--input", input_path,
-            "--query", f"edit to {rel}",
+            "--query", f"edit to {_query_label(rel, target_path, memory)}",
             "--mode", mode,
             "--json",
         ]

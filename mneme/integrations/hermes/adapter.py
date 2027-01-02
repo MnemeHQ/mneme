@@ -47,6 +47,7 @@ from mneme.integrations.claude_code.hook import (
     ToolEvent,
     _CHECK_TIMEOUT_SECONDS,
     _child_env,
+    _query_label,
     _resolve_target,
     format_applicability_reason,
     format_reason,
@@ -386,7 +387,7 @@ class MnemeHermes:
             sys.executable, "-m", "mneme", "check",
             "--memory", str(memory),
             "--input", input_path,
-            "--query", f"edit to {rel}",
+            "--query", f"edit to {_query_label(rel, target_path, memory)}",
             "--mode", mode,
             "--json",
         ]

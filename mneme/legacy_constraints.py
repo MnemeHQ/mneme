@@ -132,9 +132,7 @@ def _covered_matches(
 def scan_repository(decisions: list[Decision], root: Path) -> RepositoryScan:
     """Check every file's current content against the covered constraints.
 
-    The query uses the repository-relative path, as the Claude Code hooks
-    do. An integration that sends an absolute path (#902) can retrieve, and
-    therefore match, differently.
+    The query uses the repository-relative path, as the integrations do.
 
     Multi-word rules apply only to the retrieved top decisions (ADR-017).
     Retrieval sees the full decisions; matching then sees only their covered
