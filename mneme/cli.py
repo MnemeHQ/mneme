@@ -1212,6 +1212,32 @@ def _cmd_protect_legacy(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_protect_preview(args: argparse.Namespace) -> int:
+    from mneme.constraint_preview import (
+        compare_decisions,
+        preview_payload,
+        render_preview,
+    )
+    from mneme.legacy_constraints import RepositoryScanError
+
+    current = _require_memory(args.memory)
+    proposed = _require_memory(args.proposed_memory)
+    if current is None or proposed is None:
+        return 2
+    try:
+        preview = compare_decisions(
+            current[1], proposed[1], Path(args.repo_root), exclude=proposed[0]
+        )
+    except RepositoryScanError as exc:
+        return _error_exit(str(exc))
+    if args.json:
+        _write_json_report(args.json, preview_payload(preview))
+        print(f"Constraint preview written: {args.json}")
+    else:
+        print(render_preview(preview))
+    return 0
+
+
 def _cmd_protect_status(args: argparse.Namespace) -> int:
     from mneme.protection import ProtectionError, protection_status
     loaded = _require_memory(args.memory)
@@ -2730,6 +2756,28 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Write the mneme.legacy_constraints/v1 JSON report to FILE",
     )
     p_protect_legacy.set_defaults(func=_cmd_protect_legacy)
+
+    p_protect_preview = protect_sub.add_parser(
+        "preview",
+        help=(
+            "Read-only comparison of an edited decision file with the current "
+            "one: which files each rule starts or stops matching"
+        ),
+    )
+    p_protect_preview.add_argument("--memory", required=True, help="Current project_memory.json")
+    p_protect_preview.add_argument(
+        "--proposed-memory", dest="proposed_memory", required=True,
+        help="Edited copy of the decision file",
+    )
+    p_protect_preview.add_argument(
+        "--repo-root", dest="repo_root", required=True,
+        help="Git repository to compare both files over",
+    )
+    p_protect_preview.add_argument(
+        "--json", metavar="FILE", default=None,
+        help="Write the mneme.constraint_preview/v1 JSON report to FILE",
+    )
+    p_protect_preview.set_defaults(func=_cmd_protect_preview)
 
     p_protect_status = protect_sub.add_parser(
         "status",

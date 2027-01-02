@@ -7,6 +7,10 @@
   With `--repo-root` it shows the files each one would block. It flags wording
   that reads like a historical note and lists the owner's choices (ADR-036).
   It changes nothing, and #879 stays open.
+- **New: `mneme protect preview`.** A read-only comparison of an edited copy of
+  the decision file with the current one. It shows which files each changed
+  rule starts or stops matching, and warns when rules you did not edit change
+  result (ADR-036).
 
 ## v0.12.1 — 2026-12-21
 
