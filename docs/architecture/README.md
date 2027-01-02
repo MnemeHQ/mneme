@@ -179,10 +179,15 @@ and future architecture contracts.
   - #879 stays open;
   - each implementation stage needs separate authorization.
 - [ADR-036](../adr/ADR-036-owner-led-constraint-migration.md) is
-  **accepted as an approach only**. Decision owners migrate legacy multi-term
+  **accepted**. Decision owners migrate legacy multi-term
   `"no X"` constraints one at a time: convert them to an exact typed rule, keep them as guidance or a
-  historical record, or leave them unchanged. Nothing is implemented:
-  the report and preview need separate authorization, and #879 stays open.
+  historical record, or leave them unchanged. Its read-only tooling shipped in
+  `mneme-hq==0.13.0`: `mneme protect legacy` (#903) and `mneme protect preview`
+  (#904). Neither grants authority, changes a decision or alters enforcement.
+  No new rule type is implemented, and #879 stays open.
+- Integrations build the retrieval query from the policy-root-relative path
+  (#902, shipped in `mneme-hq==0.13.0`), so folders above the project do not
+  affect which retrieval-gated rules are evaluated.
 
 Do not collapse these states in documentation or implementation. A proposed ADR
 can explain intended direction, but it is not a governing contract until its

@@ -1,6 +1,11 @@
 # Changelog
 
-## Unreleased
+## v0.13.0 — 2027-01-01
+
+**Act before 2027-03-01:** the 0.12.1 exception for multi-word "no X"
+constraints still ends on 2027-02-28 (UTC). Run `mneme protect legacy` to see
+what would block. Notes: `docs/releases/v0.13.0.md`.
+
 
 - **New: `mneme protect legacy`.** A read-only report of multi-word "no X"
   constraints, which match on any single word and block again from 2027-03-01.
@@ -16,7 +21,9 @@
   integrations now look up decisions by the project-relative path, as the
   session-end check does. Before, the full path was used, so the same edit could
   be blocked in one folder and allowed in another. Some multi-word rules will now
-  be checked on files where they were missed before.
+  be checked on files where they were missed before, and multi-word anti-patterns
+  block there in strict mode.
+- The source distribution no longer includes Mneme's own test files (#895).
 
 ## v0.12.1 — 2026-12-21
 

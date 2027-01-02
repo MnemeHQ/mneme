@@ -144,6 +144,12 @@ Then explicitly activate it:
 mneme protect activate <decision-id> --memory .mneme/project_memory.json
 ```
 
+Constraints worded as "no X" with several words can match harmless files. List them, and the files they would block:
+
+```bash
+mneme protect legacy --memory .mneme/project_memory.json --repo-root .
+```
+
 Mneme only reports a decision as **Protected** after it can verify that real enforcement is in place. The full activation contract is documented in [Protection Activation](docs/protect-activation.md).
 
 [Try the Architecture Audit →](https://mnemehq.com/audit/)
