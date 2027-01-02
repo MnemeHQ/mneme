@@ -70,7 +70,7 @@ def find_legacy_constraints(decisions: list[Decision]) -> list[LegacyConstraint]
     ]
 
 
-def _repository_texts(root: Path) -> Iterator[tuple[str, Optional[str]]]:
+def repository_texts(root: Path) -> Iterator[tuple[str, Optional[str]]]:
     """Yield each listed file with its text, or ``None`` when unreadable.
 
     The listing and size limit are the session-end check's own.
@@ -147,7 +147,7 @@ def scan_repository(decisions: list[Decision], root: Path) -> RepositoryScan:
     if not covered:
         return scan
     retriever = DecisionRetriever(decisions)
-    for rel, text in _repository_texts(root):
+    for rel, text in repository_texts(root):
         if text is None:
             scan.skipped.append(rel)
             continue
